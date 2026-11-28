@@ -1,3 +1,10 @@
+## [3.6.11](https://github.com/martynvdijke/dnd/compare/v3.6.10...v3.6.11) (2026-11-28)
+
+
+### Bug Fixes
+
+* **deps:** update github.com/dop251/goja digest to 516d13c ([#270](https://github.com/martynvdijke/dnd/issues/270)) ([f77cd07](https://github.com/martynvdijke/dnd/commit/f77cd074e26c9eaec18ceaeaf8d9f041acd40ac6))
+
 ## [3.6.10](https://github.com/martynvdijke/dnd/compare/v3.6.9...v3.6.10) (2026-11-28)
 
 ## [3.6.9](https://github.com/martynvdijke/dnd/compare/v3.6.8...v3.6.9) (2026-11-27)
