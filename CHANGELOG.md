@@ -1,3 +1,12 @@
+## [3.6.12](https://github.com/martynvdijke/dnd/compare/v3.6.11...v3.6.12) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([49cfc57](https://github.com/martynvdijke/dnd/commit/49cfc57bb728c1b462889015f38f1bb84a2af772))
+* **telegram:** adapt to the bot API getMe response type ([344d00a](https://github.com/martynvdijke/dnd/commit/344d00a5a2e3f5e709c3ac19139dc9a7db13659f))
+* **trmnl:** poll the configured instance instead of example URLs ([262a4d1](https://github.com/martynvdijke/dnd/commit/262a4d1e759e3c8ea55e4e1faf37d2b81943819a))
+
 ## [3.6.11](https://github.com/martynvdijke/dnd/compare/v3.6.10...v3.6.11) (2026-11-28)
 
 
