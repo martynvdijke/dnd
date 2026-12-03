@@ -163,8 +163,8 @@ func GetChat(chatID int64) (*tgmodels.ChatFullInfo, error) {
 	return chat, err
 }
 
-func GetMe() (*tgmodels.User, error) {
-	var user *tgmodels.User
+func GetMe() (*tgmodels.BotFullInfo, error) {
+	var user *tgmodels.BotFullInfo
 	err := withBot(context.Background(), func(ctx context.Context, c *tgbot.Bot) error {
 		var err error
 		user, err = c.GetMe(ctx)
