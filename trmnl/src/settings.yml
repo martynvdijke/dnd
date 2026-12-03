@@ -4,7 +4,7 @@ no_screen_padding: 'no'
 dark_mode: 'no'
 polling_verb: get
 framework_version: latest
-polling_url: "https://dnd.example.com/api/trmnl/character-stats\r\nhttps://dnd.example.com/api/trmnl/campaign-stats\r\nhttps://dnd.example.com/api/trmnl/characters\r\nhttps://dnd.example.com/api/trmnl/combat"
+polling_url: "{{url}}/api/trmnl/character-stats?character_id={{character_id}}\r\n{{url}}/api/trmnl/campaign-stats?character_id={{character_id}}\r\n{{url}}/api/trmnl/characters\r\n{{url}}/api/trmnl/combat?campaign_id={{campaign_id}}"
 id: 443731
 refresh_interval: 1440
 custom_fields:
@@ -13,7 +13,7 @@ custom_fields:
     name: Instance URL
     description: Base URL of your Villum instance (e.g. dnd.example.com)
     placeholder: https://dnd.example.com
-    help_text: Used for asset references when polling from this instance.
+    help_text: The full base URL of your Villum instance, including http:// or https://.
   - keyname: character_id
     field_type: string
     name: Character ID
