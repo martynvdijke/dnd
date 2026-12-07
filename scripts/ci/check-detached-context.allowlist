@@ -1,0 +1,2 @@
+handlers/push_fcm.go:135 # FCM service-account parsing builds a cached token source shared by all sends and is not tied to one request
+handlers/push_fcm.go:316 # FCM fan-out also runs from background reminder goroutines, so delivery must outlive the triggering request

@@ -24,6 +24,15 @@ void main() {
     expect(manifest, isNot(contains('android:usesCleartextTraffic="true"')));
   });
 
+  test('manifest requests notification permission and names a default channel', () {
+    expect(manifest, contains('android.permission.POST_NOTIFICATIONS'));
+    expect(
+      manifest,
+      contains('com.google.firebase.messaging.default_notification_channel_id'),
+    );
+    expect(manifest, contains('villum_default'));
+  });
+
   test('debug manifest permits cleartext HTTP for self-hosted backends', () {
     expect(debugManifest, contains('android:usesCleartextTraffic="true"'));
   });

@@ -1,7 +1,10 @@
 package xyz.vandijke.dnd
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.webkit.CookieManager
 import io.flutter.embedding.android.FlutterActivity
@@ -20,7 +23,22 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ensureNotificationChannel()
         captureSharedIntent(intent)
+    }
+
+    // FCM notification messages are posted to the channel named in
+    // AndroidManifest.xml, so it must exist before the first message arrives.
+    private fun ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        manager.createNotificationChannel(
+            NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                "Notifications",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+        )
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -123,5 +141,10 @@ class MainActivity : FlutterActivity() {
 
     private fun writePending(json: String) {
         pendingFile().writeText(json)
+    }
+
+    companion object {
+        // Must match com.google.firebase.messaging.default_notification_channel_id.
+        private const val NOTIFICATION_CHANNEL_ID = "villum_default"
     }
 }
