@@ -271,6 +271,49 @@
       <button class="btn btn-outline-primary ms-2" onclick="testPushNotification()" data-testid="push-test-send"><i class="fa-solid fa-paper-plane me-1" aria-hidden="true"></i>Test Push</button>
     </div>
   </div>
+  <div class="card mt-3">
+    <div class="card-header"><i class="fa-brands fa-android me-2" aria-hidden="true"></i>Firebase Cloud Messaging (Android App)</div>
+    <div class="card-body">
+      <p class="text-muted small">The Android app fetches these client options at runtime, so it ships without a google-services.json. The service account is used by the server to send through the FCM HTTP v1 API and is stored encrypted.</p>
+      <div class="form-check form-switch mb-3">
+        <input class="form-check-input" type="checkbox" id="fcmEnabled">
+        <label class="form-check-label" for="fcmEnabled">Enable Android push (FCM)</label>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="fcmServiceAccount">Service Account JSON</label>
+        <textarea id="fcmServiceAccount" class="form-control font-monospace" rows="5" placeholder='{"type":"service_account","project_id":"…","client_email":"…","private_key":"…"}'></textarea>
+        <div class="form-text" id="fcmServiceAccountHint">Paste the Firebase service-account JSON. Leave blank to keep the stored key.</div>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <label class="form-label" for="fcmProjectId">Firebase Project ID</label>
+          <input type="text" id="fcmProjectId" class="form-control" placeholder="dnd-prod">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="fcmClientEmail">Service Account Email</label>
+          <input type="text" id="fcmClientEmail" class="form-control" placeholder="firebase-adminsdk@…iam.gserviceaccount.com">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="firebaseSenderId">Messaging Sender ID</label>
+          <input type="text" id="firebaseSenderId" class="form-control" placeholder="1234567890">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="firebaseApiKey">Firebase API Key</label>
+          <input type="text" id="firebaseApiKey" class="form-control" placeholder="AIza…">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="firebaseAppId">Firebase App ID</label>
+          <input type="text" id="firebaseAppId" class="form-control" placeholder="1:1234567890:android:abc123">
+        </div>
+      </div>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="fcmClearServiceAccount">
+        <label class="form-check-label" for="fcmClearServiceAccount">Clear the stored service account (disables FCM)</label>
+      </div>
+      <button class="btn btn-gold" onclick="savePushSettings()"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Save FCM Settings</button>
+      <button class="btn btn-outline-primary ms-2" onclick="testFcmNotification()"><i class="fa-solid fa-paper-plane me-1" aria-hidden="true"></i>Test FCM</button>
+    </div>
+  </div>
 </div>
 
 <div id="adminTelegram" style="display:none">

@@ -21,6 +21,7 @@ func RegisterAdminRoutes(r *gin.RouterGroup) {
 	r.GET("/push-settings", GetPushSettings)
 	r.POST("/push-settings", SavePushSettings)
 	r.POST("/test-push", TestPush)
+	r.POST("/test-fcm", TestFCM)
 
 	// WLED smart-light integration
 	r.GET("/wled-settings", GetWLEDSettings)

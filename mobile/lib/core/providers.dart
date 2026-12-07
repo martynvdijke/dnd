@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'auth_store.dart';
@@ -8,6 +10,8 @@ import '../data/models/character_summary.dart';
 import '../data/models/campaign.dart';
 import '../data/api/character_api.dart';
 import '../data/api/campaign_api.dart';
+import '../src/notifications/push_api.dart';
+import '../src/notifications/push_service.dart';
 export '../data/controllers/character_controller.dart' show characterProvider;
 export '../data/controllers/combat_controller.dart' show combatProvider;
 export '../data/controllers/battlemap_controller.dart' show battlemapProvider;
@@ -36,6 +40,15 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   final url = ref.watch(serverUrlProvider);
   return ApiClient(baseUrl: url, store: store);
 });
+
+/// Android push for the signed-in server. Rebuilt when the API client changes
+/// (sign-in, sign-out or a different server), which also drops stale Firebase
+/// listeners through [PushService.dispose].
+final pushServiceProvider = Provider<PushService>((ref) {
+  final service = PushService(PushApi(ref.watch(apiClientProvider)));
+  ref.onDispose(service.dispose);
+  return service;
+});
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final store = ref.watch(authStoreProvider);
   return AuthRepository(
@@ -62,9 +75,22 @@ class AuthController extends Notifier<AuthState> {
       final restored = await ref.read(authRepositoryProvider).restore();
       if (!ref.mounted) return;
       state = restored;
+      if (restored is AuthAuthenticated) _startPush();
     } catch (_) {
       // Corrupt storage or an unreachable server: keep the sign-in fallback.
     }
+  }
+
+  /// Starts Android push after a session exists. Push never blocks sign-in:
+  /// an unconfigured server or a denied permission leaves it quietly off.
+  void _startPush() {
+    unawaited(() async {
+      try {
+        await ref.read(pushServiceProvider).start();
+      } catch (_) {
+        // Push is a best-effort companion to the authenticated session.
+      }
+    }());
   }
 
   Future<void> checkSetup(String serverUrl) async {
@@ -93,6 +119,7 @@ class AuthController extends Notifier<AuthState> {
     );
     if (!ref.mounted) return;
     state = AuthAuthenticated(user, serverUrl);
+    _startPush();
   }
 
   Future<void> restore() async {
@@ -100,6 +127,7 @@ class AuthController extends Notifier<AuthState> {
     final s = await repo.restore();
     if (!ref.mounted) return;
     state = s;
+    if (s is AuthAuthenticated) _startPush();
   }
 
   Future<void> loginWithSession({
@@ -113,9 +141,16 @@ class AuthController extends Notifier<AuthState> {
     );
     if (!ref.mounted) return;
     state = AuthAuthenticated(user, serverUrl);
+    _startPush();
   }
 
   Future<void> logout() async {
+    // Unregister this device while the session is still valid, then clear it.
+    try {
+      await ref.read(pushServiceProvider).stop();
+    } catch (_) {
+      // A missing token or an offline server must not block sign-out.
+    }
     await ref.read(authRepositoryProvider).logout();
     if (!ref.mounted) return;
     state = const AuthUnauthenticated();

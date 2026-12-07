@@ -46,6 +46,9 @@ type PushPayload struct {
 	Body  string `json:"body"`
 	URL   string `json:"url"`
 	Tag   string `json:"tag,omitempty"`
+	// Data carries extra string values to FCM; it is omitted from the Web Push
+	// JSON so existing service workers see the same shape as before.
+	Data map[string]string `json:"-"`
 }
 
 // ─── Settings accessors ───
@@ -210,14 +213,18 @@ func SendPushToUser(userID int64, payload PushPayload) int {
 	return sent
 }
 
-// subscribedUnmutedMemberIDs returns campaign members that have at least one
-// subscription and have not muted the campaign.
-func subscribedUnmutedMemberIDs(campaignID int64) ([]int64, error) {
+// notifiableUnmutedMemberIDs returns campaign members that have at least one
+// push target (browser subscription or Android device) and have not muted the
+// campaign.
+func notifiableUnmutedMemberIDs(campaignID int64) ([]int64, error) {
 	rows, err := db.DB.Query(`
 		SELECT DISTINCT cm.user_id FROM campaign_members cm
 		WHERE cm.campaign_id = ?
 		  AND NOT EXISTS (SELECT 1 FROM push_mutes m WHERE m.user_id = cm.user_id AND m.campaign_id = cm.campaign_id)
-		  AND EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = cm.user_id)`,
+		  AND (
+			EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = cm.user_id)
+			OR EXISTS (SELECT 1 FROM push_devices d WHERE d.user_id = cm.user_id)
+		  )`,
 		campaignID)
 	if err != nil {
 		return nil, err
@@ -238,7 +245,7 @@ func subscribedUnmutedMemberIDs(campaignID int64) ([]int64, error) {
 // unmuted members. Fire-and-forget: callers must not block on delivery.
 func NotifyCampaignRecapPublished(campaignID, recapID int64, recapTitle string) {
 	go func() {
-		members, err := subscribedUnmutedMemberIDs(campaignID)
+		members, err := notifiableUnmutedMemberIDs(campaignID)
 		if err != nil || len(members) == 0 {
 			return
 		}
@@ -250,13 +257,17 @@ func NotifyCampaignRecapPublished(campaignID, recapID int64, recapTitle string) 
 		}
 		for _, memberID := range members {
 			SendPushToUser(memberID, payload)
+			SendFCMToUser(memberID, payload)
 		}
 	}()
 }
 
-// SendTestPushToUser sends an admin test push to the caller's own devices.
+// SendTestPushToUser sends an admin test push to the caller's own devices on
+// every configured channel (browser Web Push and Android FCM).
 func SendTestPushToUser(userID int64) (int, error) {
-	if _, ok := loadVAPID(); !ok {
+	_, webOK := loadVAPID()
+	_, fcmOK := loadFCMConfig()
+	if !webOK && !fcmOK {
 		return 0, errors.New("push is not configured")
 	}
 	payload := PushPayload{
@@ -265,7 +276,12 @@ func SendTestPushToUser(userID int64) (int, error) {
 		URL:   "/",
 		Tag:   "villum-test",
 	}
-	return SendPushToUser(userID, payload), nil
+	sent := 0
+	if webOK {
+		sent += SendPushToUser(userID, payload)
+	}
+	sent += SendFCMToUser(userID, payload)
+	return sent, nil
 }
 
 // ─── Subscription & mute endpoints ───
@@ -400,6 +416,7 @@ func GetPushSettings(c *gin.Context) {
 	pub, hasPub := appSetting(settingVapidPublicKey)
 	_, hasPriv := appSetting(settingVapidPrivateKey)
 	subject, _ := appSetting(settingVapidSubject)
+	fcm := currentFCMAdminView()
 	c.JSON(http.StatusOK, gin.H{
 		"public_key":        pub,
 		"has_public_key":    hasPub && pub != "",
@@ -407,6 +424,17 @@ func GetPushSettings(c *gin.Context) {
 		"subject":           subject,
 		"lead_minutes":      pushReminderLeadMinutes(),
 		"session_lead_days": pushSessionReminderLeadDays(),
+
+		// Firebase Cloud Messaging (Android app). The service account is only
+		// reported as configured, never returned.
+		"fcm_enabled":               fcm.Enabled,
+		"fcm_ready":                 fcm.Ready,
+		"fcm_project_id":            fcm.ProjectID,
+		"fcm_client_email":          fcm.ClientEmail,
+		"has_fcm_service_account":   fcm.HasServiceAccount,
+		"firebase_api_key":          fcm.APIKey,
+		"firebase_app_id":           fcm.AppID,
+		"firebase_messaging_sender": fcm.SenderID,
 	})
 }
 
@@ -415,6 +443,16 @@ type savePushSettingsRequest struct {
 	LeadMinutes     *int   `json:"lead_minutes"`
 	SessionLeadDays *int   `json:"session_lead_days"`
 	GenerateKeys    bool   `json:"generate_keys"`
+
+	// FCM block. All fields are optional; sending none leaves FCM untouched.
+	FCMEnabled             *bool  `json:"fcm_enabled"`
+	FCMProjectID           string `json:"fcm_project_id"`
+	FCMClientEmail         string `json:"fcm_client_email"`
+	FCMServiceAccount      string `json:"fcm_service_account"`
+	ClearFCMServiceAccount bool   `json:"clear_fcm_service_account"`
+	FirebaseAPIKey         string `json:"firebase_api_key"`
+	FirebaseAppID          string `json:"firebase_app_id"`
+	FirebaseSenderID       string `json:"firebase_messaging_sender_id"`
 }
 
 // SavePushSettings persists subject + lead times and auto-generates VAPID
@@ -424,6 +462,10 @@ func SavePushSettings(c *gin.Context) {
 	var req savePushSettingsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
+		return
+	}
+	if err := saveFCMSettings(req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -610,15 +652,16 @@ func scanLocalSessionReminders(now time.Time) {
 	}
 }
 
-// notifyEventMembers fans a reminder out to subscribed, unmuted members of a
-// campaign (synchronous variant used by the scheduler loop).
+// notifyEventMembers fans a reminder out to every notifiable, unmuted member
+// of a campaign (synchronous variant used by the scheduler loop).
 func notifyEventMembers(campaignID int64, payload PushPayload) {
-	members, err := subscribedUnmutedMemberIDs(campaignID)
+	members, err := notifiableUnmutedMemberIDs(campaignID)
 	if err != nil {
 		return
 	}
 	for _, memberID := range members {
 		SendPushToUser(memberID, payload)
+		SendFCMToUser(memberID, payload)
 	}
 }
 
@@ -644,7 +687,9 @@ func StartPushReminderScheduler(stop <-chan struct{}) {
 			case <-stop:
 				return
 			case now := <-ticker.C:
-				if _, ok := loadVAPID(); !ok {
+				_, webOK := loadVAPID()
+				_, fcmOK := loadFCMConfig()
+				if !webOK && !fcmOK {
 					continue
 				}
 				scanFeedEventReminders(now)

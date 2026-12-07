@@ -44,7 +44,7 @@ func TestMigrateHash(t *testing.T) {
 	sort.Strings(parts)
 	h := sha256.Sum256([]byte(strings.Join(parts, "\n")))
 	got := fmt.Sprintf("%x", h)
-	want := "27393d2bfdfc66be9c906bc3367b0cfe2c7e11d5ec2144dfe09477154d216c11"
+	want := "75073c9996a4b79102d8e9274f924a65b54a7d80ea43d5082a47d6caf41da9c5"
 	if got != want {
 		t.Fatalf("sqlite_master hash mismatch got %s want %s", got, want)
 	}

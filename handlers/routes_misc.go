@@ -77,6 +77,11 @@ func RegisterMiscAuthRoutes(r *gin.RouterGroup) {
 	r.POST("/push/unsubscribe", UnsubscribePush)
 	r.GET("/push/vapid-public-key", GetVapidPublicKey)
 
+	// Android FCM: runtime Firebase config + device token lifecycle
+	r.GET("/push/config", GetPushConfig)
+	r.POST("/push/devices", RegisterPushDevice)
+	r.DELETE("/push/devices", UnregisterPushDevice)
+
 	// Dice
 	r.POST("/roll", HandleRoll)
 	r.POST("/roll/check", HandleCheckRoll)

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,10 +10,15 @@ import 'core/auth_repository.dart';
 import 'core/config.dart';
 import 'core/providers.dart';
 import 'features/ink/ink_queue.dart';
+import 'src/notifications/push_service.dart';
 import 'src/telemetry/telemetry.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Registered before the app starts so a data message that wakes the
+  // background isolate finds a handler. The tray draws notification messages
+  // by itself.
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   runApp(const ProviderScope(child: TelemetryBootstrap(child: VillumApp())));
 }
 
@@ -60,17 +66,45 @@ class VillumApp extends ConsumerStatefulWidget {
 
 class _VillumAppState extends ConsumerState<VillumApp>
     with WidgetsBindingObserver {
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  StreamSubscription<RemoteMessage>? _pushMessages;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _drainSharedPages());
+    // Android draws notification messages in the tray only in the background;
+    // in the foreground the same message is shown inside the app.
+    ref.listenManual<PushService>(pushServiceProvider, (_, service) {
+      _pushMessages?.cancel();
+      _pushMessages = service.foregroundMessages.listen(_showForegroundPush);
+    }, fireImmediately: true);
   }
 
   @override
   void dispose() {
+    _pushMessages?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _showForegroundPush(RemoteMessage message) {
+    final notification = message.notification;
+    final title = (notification?.title ?? message.data['title'] ?? '')
+        .toString()
+        .trim();
+    final body = (notification?.body ?? message.data['body'] ?? '')
+        .toString()
+        .trim();
+    if (title.isEmpty && body.isEmpty) return;
+    final messenger = _messengerKey.currentState;
+    if (messenger == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(title.isEmpty ? body : '$title\n$body')),
+      );
   }
 
   @override
@@ -101,6 +135,7 @@ class _VillumAppState extends ConsumerState<VillumApp>
       darkTheme: VillumTheme.dark,
       themeMode: ThemeMode.dark,
       routerConfig: router,
+      scaffoldMessengerKey: _messengerKey,
       debugShowCheckedModeBanner: false,
     );
   }

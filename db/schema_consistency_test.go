@@ -72,6 +72,7 @@ var rawOnlyTables = map[string]string{
 	"password_reset_tokens":          "raw-managed via db/migrations — self-service password reset tokens",
 	"pregen_characters":              "raw-managed via db/migrations — pre-generated characters",
 	"prep_checklist":                 "raw-managed via db/migrations — DM prep checklist",
+	"push_devices":                   "raw-managed via db/migrations — Android FCM device tokens",
 	"push_mutes":                     "raw-managed via db/migrations — push notification mutes",
 	"push_reminder_log":              "raw-managed via db/migrations — push reminder log",
 	"push_subscriptions":             "raw-managed via db/migrations — push subscriptions",

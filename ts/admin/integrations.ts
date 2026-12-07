@@ -90,6 +90,17 @@ async function loadPushSettings() {
     (document.getElementById('pushSubject') as HTMLInputElement).value = s.subject || '';
     (document.getElementById('pushLeadMinutes') as HTMLInputElement).value = s.lead_minutes ?? 60;
     (document.getElementById('pushSessionLeadDays') as HTMLInputElement).value = s.session_lead_days ?? 1;
+    (document.getElementById('fcmEnabled') as HTMLInputElement).checked = !!s.fcm_enabled;
+    (document.getElementById('fcmProjectId') as HTMLInputElement).value = s.fcm_project_id || '';
+    (document.getElementById('fcmClientEmail') as HTMLInputElement).value = s.fcm_client_email || '';
+    (document.getElementById('firebaseSenderId') as HTMLInputElement).value = s.firebase_messaging_sender || '';
+    (document.getElementById('firebaseApiKey') as HTMLInputElement).value = s.firebase_api_key || '';
+    (document.getElementById('firebaseAppId') as HTMLInputElement).value = s.firebase_app_id || '';
+    const account = document.getElementById('fcmServiceAccount') as HTMLTextAreaElement;
+    account.value = '';
+    account.placeholder = s.has_fcm_service_account
+      ? 'A service account is stored (leave blank to keep)'
+      : '{"type":"service_account","project_id":"…","client_email":"…","private_key":"…"}';
   } catch {}
 }
 expose('savePushSettings', async function () {
@@ -99,16 +110,36 @@ expose('savePushSettings', async function () {
       lead_minutes: +(document.getElementById('pushLeadMinutes') as HTMLInputElement).value || undefined,
       session_lead_days: +(document.getElementById('pushSessionLeadDays') as HTMLInputElement).value,
       generate_keys: (document.getElementById('pushGenerateKeys') as HTMLInputElement).checked,
+      fcm_enabled: (document.getElementById('fcmEnabled') as HTMLInputElement).checked,
+      fcm_project_id: (document.getElementById('fcmProjectId') as HTMLInputElement).value,
+      fcm_client_email: (document.getElementById('fcmClientEmail') as HTMLInputElement).value,
+      fcm_service_account: (document.getElementById('fcmServiceAccount') as HTMLTextAreaElement).value,
+      clear_fcm_service_account: (document.getElementById('fcmClearServiceAccount') as HTMLInputElement).checked,
+      firebase_api_key: (document.getElementById('firebaseApiKey') as HTMLInputElement).value,
+      firebase_app_id: (document.getElementById('firebaseAppId') as HTMLInputElement).value,
+      firebase_messaging_sender_id: (document.getElementById('firebaseSenderId') as HTMLInputElement).value,
     });
     (document.getElementById('pushPublicKey') as HTMLInputElement).value = s.public_key || '';
     (document.getElementById('pushGenerateKeys') as HTMLInputElement).checked = false;
+    (document.getElementById('fcmClearServiceAccount') as HTMLInputElement).checked = false;
+    (document.getElementById('fcmServiceAccount') as HTMLTextAreaElement).value = '';
     toast('Push settings saved');
   } catch (e: any) { renderError(e); }
 });
 expose('testPushNotification', async function () {
   try {
     const r = await api('POST', '/api/admin/test-push');
-    toast(`Test push sent to ${r.sent} subscription${r.sent === 1 ? '' : 's'}`);
+    toast(`Test push sent to ${r.sent} device${r.sent === 1 ? '' : 's'}`);
+  } catch (e: any) { renderError(e); }
+});
+expose('testFcmNotification', async function () {
+  try {
+    const r = await api('POST', '/api/admin/test-fcm');
+    if (r.sent > 0) {
+      toast(`Test FCM sent to ${r.sent} device${r.sent === 1 ? '' : 's'}`);
+    } else {
+      toast('No Android device is registered for this account yet', true);
+    }
   } catch (e: any) { renderError(e); }
 });
 function wledDeviceRow(d: any = {}): HTMLDivElement {
