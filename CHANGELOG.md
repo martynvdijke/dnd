@@ -1,3 +1,17 @@
+# [3.7.0](https://github.com/martynvdijke/dnd/compare/v3.6.13...v3.7.0) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ci:** allowlist background FCM contexts ([cbb6456](https://github.com/martynvdijke/dnd/commit/cbb6456d5b8d072bab131c6191a4d0a1b46ea765))
+* resolve manifest merger conflict in debug cleartext overlay ([f18f9a8](https://github.com/martynvdijke/dnd/commit/f18f9a8e1cf4623d54a75bfa749ba3fcf89946df))
+* restrict android cleartext traffic to debug builds ([ecd415c](https://github.com/martynvdijke/dnd/commit/ecd415ca024fca7793c7a9c64ed60ee3cbe07257))
+
+
+### Features
+
+* **notifications:** enable Firebase Cloud Messaging ([23b317c](https://github.com/martynvdijke/dnd/commit/23b317c3a5b515851290adbc53b53160aef08925))
+
 ## [3.6.13](https://github.com/martynvdijke/dnd/compare/v3.6.12...v3.6.13) (2026-12-06)
 
 
