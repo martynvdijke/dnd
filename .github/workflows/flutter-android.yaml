@@ -46,7 +46,10 @@ jobs:
 
       - name: Analyze
         working-directory: mobile
-        run: flutter analyze
+        # Flutter 3.50 reports package:flutter/material.dart as deprecated in favour
+        # of package:material_ui; migrating is a separate change, so keep infos
+        # non-fatal while warnings and errors still fail the build.
+        run: flutter analyze --no-fatal-infos
 
       - name: Run tests
         working-directory: mobile

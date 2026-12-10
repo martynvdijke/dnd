@@ -201,12 +201,14 @@ func TestUnlinkCompendiumPreservesData(t *testing.T) {
 	}
 }
 
-// Regression: deleting a character with child rows (spell, item, npc link, session) must succeed.
+// Regression: deleting a character with child rows (campaign link, combat entry,
+// spell, item, npc link, session) must succeed.
 func TestDeleteCharacterWithChildren(t *testing.T) {
 	testutil.NewDB(t)
 	defer testutil.CloseDB(t)
 	testutil.SeedUser(t, 1, "admin", "admin")
-	testutil.SeedCharacter(t, 1, 1, "Hero", "Elf", "Wizard")
+	testutil.SeedCampaign(t, 1, "Test Campaign", "Party", 1)
+	testutil.SeedCharacterInCampaign(t, 1, 1, 1, "Hero", "Elf", "Wizard")
 
 	for _, stmt := range []string{
 		"INSERT INTO npcs(id, user_id, name, race, class) VALUES(1, 1, 'Bob', 'Human', 'Commoner')",
@@ -214,6 +216,7 @@ func TestDeleteCharacterWithChildren(t *testing.T) {
 		"INSERT INTO inventory(character_id, name, quantity) VALUES(1, 'Sword', 1)",
 		"INSERT INTO character_npcs(character_id, npc_id, relationship) VALUES(1, 1, 'ally')",
 		"INSERT INTO sessions(character_id, title) VALUES(1, 'Session 1')",
+		"INSERT INTO combat_entries(id, character_id, campaign_id, name) VALUES(1, 1, 1, 'Hero')",
 	} {
 		if _, err := db.DB.Exec(stmt); err != nil {
 			t.Fatalf("seed child row: %v", err)
@@ -226,9 +229,11 @@ func TestDeleteCharacterWithChildren(t *testing.T) {
 	w := testutil.Delete(t, r, "/api/characters/1")
 	testutil.AssertStatus(t, w, 200)
 
-	var count int
-	db.DB.QueryRow("SELECT COUNT(*) FROM characters WHERE id=1").Scan(&count)
-	if count != 0 {
-		t.Fatalf("character still exists after delete")
+	for _, table := range []string{"characters", "campaign_characters", "combat_entries"} {
+		var count int
+		db.DB.QueryRow("SELECT COUNT(*) FROM " + table).Scan(&count)
+		if count != 0 {
+			t.Fatalf("%s still has rows after delete (count=%d)", table, count)
+		}
 	}
 }
