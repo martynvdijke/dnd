@@ -109,8 +109,11 @@ class SecureAuthStore implements AuthStore {
   Future<void> write(StoredAuth auth) async {
     await _storage.write(key: _kUrl, value: auth.serverUrl);
     await _storage.write(key: _kSession, value: auth.sessionId);
-    if (auth.apiToken != null) {
+    if (auth.apiToken != null && auth.apiToken!.isNotEmpty) {
       await _storage.write(key: _kToken, value: auth.apiToken);
+    } else {
+      // Never leave a token from a previous session/user behind.
+      await _storage.delete(key: _kToken);
     }
     await _storage.write(key: _kUserId, value: auth.userId.toString());
     await _storage.write(key: _kUsername, value: auth.username);

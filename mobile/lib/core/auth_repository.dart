@@ -37,7 +37,12 @@ class AuthNeedsSetup extends AuthState {
 class AuthAuthenticated extends AuthState {
   final UserSession user;
   final String serverUrl;
-  const AuthAuthenticated(this.user, this.serverUrl);
+
+  /// True when the stored session could not be revalidated because the server
+  /// was unreachable (offline, timeout or 5xx). The session is kept and the app
+  /// runs on cached identity instead of dropping to onboarding.
+  final bool offline;
+  const AuthAuthenticated(this.user, this.serverUrl, {this.offline = false});
 }
 
 class AuthRepository {
@@ -109,19 +114,25 @@ class AuthRepository {
       username: userMap['username'] as String,
       role: userMap['role'] as String,
     );
+    // Mint the bearer token before the final persist so a token failure never
+    // leaves a thrown error over an already-stored login.
+    String? apiToken;
+    try {
+      apiToken = await client.mintApiToken(sessionId);
+    } catch (_) {
+      // Best effort: the stored session stays valid and the first mutation
+      // retries token provisioning lazily.
+    }
     await store.write(
       StoredAuth(
         serverUrl: serverUrl,
         sessionId: sessionId,
-        apiToken: null,
+        apiToken: apiToken,
         userId: user.id,
         username: user.username,
         role: user.role,
       ),
     );
-    // Ensure the bearer token the rest of the app uses.
-    final authedClient = clientFactory(serverUrl);
-    await authedClient.ensureApiToken();
     return user;
   }
 
@@ -157,19 +168,25 @@ class AuthRepository {
       username: userMap['username'] as String,
       role: userMap['role'] as String,
     );
-    // persist
+    // Mint the bearer token before persisting, so a failed mint never leaves a
+    // half-written login behind: either both land, or the session lands without
+    // a token and the first mutation retries provisioning lazily.
+    String? apiToken;
+    try {
+      apiToken = await client.mintApiToken(session);
+    } catch (_) {
+      apiToken = null;
+    }
     await store.write(
       StoredAuth(
         serverUrl: serverUrl,
         sessionId: session,
+        apiToken: apiToken,
         userId: user.id,
         username: user.username,
         role: user.role,
       ),
     );
-    // ensure token using a client that reads new store
-    final authedClient = clientFactory(serverUrl);
-    await authedClient.ensureApiToken();
     return user;
   }
 
@@ -181,43 +198,68 @@ class AuthRepository {
     if (stored.serverUrl.isEmpty) {
       return const AuthUnauthenticated();
     }
-    // Validate session: GET /api/user/me or check-setup? Use /api/user/me if available, fallback to csrf-token check
     final client = clientFactory(stored.serverUrl);
     try {
       final resp = await client.dio.get('/api/user/me');
-      if (resp.statusCode == 200) {
-        final data = resp.data;
-        UserSession user;
-        if (data is Map && data['user'] != null) {
-          final u = data['user'] as Map;
-          user = UserSession(
-            id: u['id'] as int,
-            username: u['username'] as String,
-            role: u['role'] as String,
-          );
-        } else if (data is Map && data['id'] != null) {
-          user = UserSession(
-            id: data['id'] as int,
-            username: data['username'] as String,
-            role: data['role'] as String,
-          );
-        } else {
-          user = UserSession(
-            id: stored.userId,
-            username: stored.username,
-            role: stored.role,
-          );
+      final code = resp.statusCode ?? 0;
+      if (code >= 200 && code < 300) {
+        final user = _userFromResponse(resp.data, stored);
+        // A session restored without a bearer token (mint failed at sign-in)
+        // gets one now. Failure is not fatal: the first mutation retries it.
+        try {
+          await client.ensureApiToken();
+        } catch (_) {
+          // Keep the authenticated session; token minting is best effort.
         }
         return AuthAuthenticated(user, stored.serverUrl);
-      } else if (resp.statusCode == 401) {
-        return const AuthUnauthenticated();
-      } else {
-        // treat as unauthenticated
+      }
+      if (code == 401 || code == 403) {
+        // The server definitively rejected the session: drop it.
+        await store.clear();
         return const AuthUnauthenticated();
       }
+      // 5xx or any unexpected status is transient from the app's point of view.
+      return _offlineFromStored(stored);
     } catch (_) {
-      return const AuthUnauthenticated();
+      // Network error, timeout or TLS failure: keep the stored session so the
+      // app does not flap to onboarding while the server is unreachable.
+      return _offlineFromStored(stored);
     }
+  }
+
+  UserSession _userFromResponse(dynamic data, StoredAuth stored) {
+    if (data is Map && data['user'] != null) {
+      final u = data['user'] as Map;
+      return UserSession(
+        id: (u['id'] as num).toInt(),
+        username: u['username'] as String,
+        role: u['role'] as String,
+      );
+    }
+    if (data is Map && data['id'] != null) {
+      return UserSession(
+        id: (data['id'] as num).toInt(),
+        username: data['username'] as String,
+        role: data['role'] as String,
+      );
+    }
+    return UserSession(
+      id: stored.userId,
+      username: stored.username,
+      role: stored.role,
+    );
+  }
+
+  AuthAuthenticated _offlineFromStored(StoredAuth stored) {
+    return AuthAuthenticated(
+      UserSession(
+        id: stored.userId,
+        username: stored.username,
+        role: stored.role,
+      ),
+      stored.serverUrl,
+      offline: true,
+    );
   }
 
   Future<void> logout() async {

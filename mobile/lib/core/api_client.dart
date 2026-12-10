@@ -32,6 +32,10 @@ String deriveCsrfToken(String sessionId) {
 }
 
 class ApiClient {
+  /// Marks a request that carries its own auth headers (the pre-persist token
+  /// mint during login), so the interceptor leaves it untouched.
+  static const _authSkipKey = 'authSkip';
+
   final String baseUrl;
   final AuthStore store;
   final Dio dio;
@@ -46,14 +50,31 @@ class ApiClient {
     this.dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          if (options.extra[_authSkipKey] == true) {
+            handler.next(options);
+            return;
+          }
           final auth = await store.read();
           if (auth != null) {
             options.headers['Cookie'] = 'session=${auth.sessionId}';
             final method = options.method.toUpperCase();
             if (method != 'GET' && method != 'HEAD' && method != 'OPTIONS') {
               options.headers['X-CSRF-Token'] = deriveCsrfToken(auth.sessionId);
-              if (auth.apiToken != null && auth.apiToken!.isNotEmpty) {
-                options.headers['Authorization'] = 'Bearer ${auth.apiToken}';
+              var token = auth.apiToken;
+              // A session restored while the token mint failed at sign-in has
+              // no bearer token. Mint one on the first mutation instead of
+              // sending a token-less write.
+              if ((token == null || token.isEmpty) &&
+                  !_isTokenRequest(options.path)) {
+                try {
+                  await ensureApiToken();
+                  token = (await store.read())?.apiToken;
+                } catch (_) {
+                  // Best effort: fall through and let the server answer.
+                }
+              }
+              if (token != null && token.isNotEmpty) {
+                options.headers['Authorization'] = 'Bearer $token';
               }
             }
           }
@@ -61,6 +82,13 @@ class ApiClient {
         },
       ),
     );
+  }
+
+  /// True for the token-provisioning endpoint itself, which must never trigger
+  /// the lazy mint above (it would recurse).
+  static bool _isTokenRequest(String path) {
+    final clean = path.split('?').first;
+    return clean == '/api/tokens' || clean.endsWith('/api/tokens');
   }
 
   Future<void> ensureApiToken() {
@@ -75,21 +103,44 @@ class ApiClient {
     final auth = await store.read();
     if (auth == null) return;
     if (auth.apiToken != null && auth.apiToken!.isNotEmpty) return;
-    // A single retry: token provisioning is the gate for every mutation, so a
-    // transient failure must not leave the session token-less.
+    final token = await _requestApiToken();
+    await store.write(auth.copyWith(apiToken: token));
+  }
+
+  /// Mints a bearer token for [sessionId] without reading or writing the store,
+  /// so a fresh login can persist the session and its token in a single write.
+  ///
+  /// The caller supplies the cookie/CSRF headers explicitly because the
+  /// session has not been persisted yet when this runs.
+  Future<String> mintApiToken(String sessionId) {
+    return _requestApiToken(sessionId: sessionId);
+  }
+
+  /// Requests an API token from the server, retrying once. Uses the persisted
+  /// session when [sessionId] is omitted, or an explicit one otherwise.
+  Future<String> _requestApiToken({String? sessionId}) async {
+    final explicit = sessionId != null && sessionId.isNotEmpty;
     Response? last;
     for (var attempt = 0; attempt < 2; attempt++) {
       last = await dio.post(
         '/api/tokens',
         data: {'name': 'mobile', 'expires_in_days': 0},
+        options: Options(
+          headers: {
+            if (explicit) ...{
+              'Cookie': 'session=$sessionId',
+              'X-CSRF-Token': deriveCsrfToken(sessionId),
+            },
+          },
+          extra: {if (explicit) _authSkipKey: true},
+        ),
       );
       final code = last.statusCode ?? 0;
       if (code >= 200 && code < 300) {
         final data = last.data;
         final token = data is Map ? data['token'] as String? : null;
         if (token != null && token.isNotEmpty) {
-          await store.write(auth.copyWith(apiToken: token));
-          return;
+          return token;
         }
         throw ApiException(
           code,

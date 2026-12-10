@@ -58,12 +58,16 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 });
 
 class AuthController extends Notifier<AuthState> {
+  Timer? _offlineRetryTimer;
+  int _offlineRetryAttempt = 0;
+
   @override
   AuthState build() {
     // Cold start restores the persisted session instead of always landing on
     // onboarding. The provider stays synchronous: an authenticated state is
-    // published as soon as validation finishes, and any failure leaves the
-    // unauthenticated fallback that routes to onboarding.
+    // published as soon as validation finishes; a transient server problem
+    // restores an offline-but-authenticated state instead of onboarding.
+    ref.onDispose(() => _offlineRetryTimer?.cancel());
     _restoreFromStorage();
     return const AuthUnauthenticated();
   }
@@ -74,11 +78,58 @@ class AuthController extends Notifier<AuthState> {
       if (stored == null || stored.serverUrl.isEmpty) return;
       final restored = await ref.read(authRepositoryProvider).restore();
       if (!ref.mounted) return;
-      state = restored;
-      if (restored is AuthAuthenticated) _startPush();
+      _applyRestored(restored);
     } catch (_) {
-      // Corrupt storage or an unreachable server: keep the sign-in fallback.
+      // Corrupt storage: keep the sign-in fallback.
     }
+  }
+
+  /// Publishes a resolved auth state, (re)starting push and the offline retry
+  /// loop as appropriate.
+  void _applyRestored(AuthState restored) {
+    state = restored;
+    if (restored is! AuthAuthenticated) {
+      _offlineRetryTimer?.cancel();
+      return;
+    }
+    if (restored.offline) {
+      _scheduleOfflineRetry();
+      return;
+    }
+    _offlineRetryAttempt = 0;
+    _offlineRetryTimer?.cancel();
+    _startPush();
+  }
+
+  /// Retries session validation with a bounded backoff while the server is
+  /// unreachable, so an offline launch recovers without a restart.
+  void _scheduleOfflineRetry() {
+    _offlineRetryTimer?.cancel();
+    const delays = [
+      Duration(seconds: 3),
+      Duration(seconds: 8),
+      Duration(seconds: 20),
+      Duration(seconds: 45),
+      Duration(seconds: 90),
+    ];
+    final index = _offlineRetryAttempt < delays.length
+        ? _offlineRetryAttempt
+        : delays.length - 1;
+    final delay = delays[index];
+    _offlineRetryAttempt++;
+    _offlineRetryTimer = Timer(delay, () async {
+      if (!ref.mounted) return;
+      final current = state;
+      if (current is! AuthAuthenticated || !current.offline) return;
+      try {
+        final restored = await ref.read(authRepositoryProvider).restore();
+        if (!ref.mounted) return;
+        _applyRestored(restored);
+      } catch (_) {
+        if (!ref.mounted) return;
+        _scheduleOfflineRetry();
+      }
+    });
   }
 
   /// Starts Android push after a session exists. Push never blocks sign-in:
@@ -126,8 +177,7 @@ class AuthController extends Notifier<AuthState> {
     final repo = ref.read(authRepositoryProvider);
     final s = await repo.restore();
     if (!ref.mounted) return;
-    state = s;
-    if (s is AuthAuthenticated) _startPush();
+    _applyRestored(s);
   }
 
   Future<void> loginWithSession({
