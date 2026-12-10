@@ -1,3 +1,10 @@
+## [3.7.2](https://github.com/martynvdijke/dnd/compare/v3.7.1...v3.7.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **auth:** keep login across restarts and offline starts ([b4518df](https://github.com/martynvdijke/dnd/commit/b4518dfb5499349332b781c4af4eb31a3b646d72))
+
 ## [3.7.1](https://github.com/martynvdijke/dnd/compare/v3.7.0...v3.7.1) (2026-12-10)
 
 
