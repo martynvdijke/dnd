@@ -31,7 +31,25 @@ func TestMatchesAnyTag(t *testing.T) {
 			name:     "description matches tag",
 			event:    Event{Title: "Game Night", Description: "One-shot session for new players"},
 			tags:     []string{"one-shot"},
-			expected: false,
+			expected: true,
+		},
+		{
+			name:     "description matches hyphenless tag",
+			event:    Event{Title: "Game Night", Description: "One-shot session for new players"},
+			tags:     []string{"oneshot"},
+			expected: true,
+		},
+		{
+			name:     "ampersand title matches short tag",
+			event:    Event{Title: "D&D Session", Description: ""},
+			tags:     []string{"dnd"},
+			expected: true,
+		},
+		{
+			name:     "ampersand title matches expanded tag",
+			event:    Event{Title: "D&D Session", Description: ""},
+			tags:     []string{"dandd"},
+			expected: true,
 		},
 		{
 			name:     "no match",
@@ -64,10 +82,10 @@ func TestMatchesAnyTag(t *testing.T) {
 			expected: true,
 		},
 		{
-			name:     "description only does not match",
+			name:     "description only matches",
 			event:    Event{Title: "Game Night", Description: "DND content inside"},
 			tags:     []string{"dnd"},
-			expected: false,
+			expected: true,
 		},
 		{
 			name:     "whitespace tag skipped",

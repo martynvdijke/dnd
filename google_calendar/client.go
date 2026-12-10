@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
@@ -184,7 +185,7 @@ func NewOAuthClient(ctx context.Context, clientID, clientSecret, refreshToken st
 }
 
 // FetchUpcomingEvents queries events from the given calendar starting from now.
-// Tags are used to filter events (case-insensitive OR match on title).
+// Tags are used to filter events (case-insensitive OR match on title or description).
 // If tags is nil or empty, all events are returned (when filterMode is "text" or "both").
 // colorLabels are comma-separated GCal color IDs or names. If empty, color filter is a pass-through.
 // filterMode controls how filters combine: "text" (tags only), "color" (colors only), "both" (AND).
@@ -271,20 +272,57 @@ func filterEventsByMode(events []Event, tags []string, colorLabels []string, fil
 	}
 }
 
-// MatchesAnyTag checks if the event title contains any of the given tags (case-insensitive).
+// MatchesAnyTag reports whether the event title or description contains any of
+// the given tags. Matching is case-insensitive and ignores punctuation and
+// whitespace, so "dnd" matches "D&D" and "oneshot" matches "one-shot".
 // Exported so it can be reused for iCal-sourced events.
 func MatchesAnyTag(e Event, tags []string) bool {
-	title := strings.ToLower(e.Title)
+	if len(tags) == 0 {
+		return false
+	}
+
+	text := e.Title + " " + e.Description
+	// "&" is read as "and" or just "n" (D&D -> dandd or dnd), so fold both
+	// spellings before stripping punctuation.
+	haystacks := []string{
+		normalizeTagText(strings.ReplaceAll(text, "&", "n")),
+		normalizeTagText(strings.ReplaceAll(text, "&", "and")),
+	}
+
 	for _, tag := range tags {
-		t := strings.ToLower(strings.TrimSpace(tag))
-		if t == "" {
+		tag = strings.TrimSpace(tag)
+		if tag == "" {
 			continue
 		}
-		if strings.Contains(title, t) {
-			return true
+		needles := []string{
+			normalizeTagText(strings.ReplaceAll(tag, "&", "n")),
+			normalizeTagText(strings.ReplaceAll(tag, "&", "and")),
+		}
+		for _, needle := range needles {
+			if needle == "" {
+				continue
+			}
+			for _, haystack := range haystacks {
+				if strings.Contains(haystack, needle) {
+					return true
+				}
+			}
 		}
 	}
 	return false
+}
+
+// normalizeTagText lowercases text and keeps only letters and digits, making
+// matching insensitive to punctuation and whitespace.
+func normalizeTagText(s string) string {
+	s = strings.ToLower(s)
+	var b strings.Builder
+	for _, r := range s {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 // toEvent converts a Google Calendar API event to our simplified Event struct.
