@@ -579,7 +579,17 @@ func DeleteCharacter(c *gin.Context) {
 
 	// Delete child records first (Ent auto-migration creates FK constraints with NoAction,
 	// so we must delete children manually before the parent character record).
+	// This runs in a transaction so a failure cannot leave the character half-deleted.
+	ctx := c.Request.Context()
+	tx, err := db.DB.BeginTx(ctx, nil)
+	if err != nil {
+		WriteError(c, http.StatusInternalServerError, err)
+		return
+	}
+	defer func() { _ = tx.Rollback() }()
+
 	for _, table := range []string{
+		"campaign_characters", "combat_entries",
 		"character_currency", "character_classes", "character_proficiencies",
 		"character_locations", "character_npcs", "sessions", "quests", "journal",
 		"rest_log", "character_conditions", "character_feats", "companions",
@@ -587,9 +597,16 @@ func DeleteCharacter(c *gin.Context) {
 		"character_resources", "downtime_activities", "level_up_plans",
 		"character_spellcasting", "character_features", "spells", "inventory",
 	} {
-		db.DB.Exec("DELETE FROM "+table+" WHERE character_id = ?", id)
+		if _, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE character_id = ?", id); err != nil {
+			WriteError(c, http.StatusInternalServerError, err)
+			return
+		}
 	}
-	if err := db.Client.Character.DeleteOneID(id).Exec(c.Request.Context()); err != nil {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM characters WHERE id = ?", id); err != nil {
+		WriteError(c, http.StatusInternalServerError, err)
+		return
+	}
+	if err := tx.Commit(); err != nil {
 		WriteError(c, http.StatusInternalServerError, err)
 		return
 	}
