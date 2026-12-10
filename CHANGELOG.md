@@ -1,3 +1,10 @@
+## [3.7.1](https://github.com/martynvdijke/dnd/compare/v3.7.0...v3.7.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* remove campaign and combat links when deleting a character ([#276](https://github.com/martynvdijke/dnd/issues/276)) ([16eec23](https://github.com/martynvdijke/dnd/commit/16eec23282564577a353f8206f43955c756b6c82))
+
 # [3.7.0](https://github.com/martynvdijke/dnd/compare/v3.6.13...v3.7.0) (2026-12-07)
 
 
