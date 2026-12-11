@@ -1,3 +1,10 @@
+## [3.7.4](https://github.com/martynvdijke/dnd/compare/v3.7.3...v3.7.4) (2026-12-11)
+
+
+### Bug Fixes
+
+* **play-store:** fail the release when the Play upload fails ([c80e64d](https://github.com/martynvdijke/dnd/commit/c80e64d90faa63ef0b0edabf32ea5b1b93ed5b30))
+
 ## [3.7.3](https://github.com/martynvdijke/dnd/compare/v3.7.2...v3.7.3) (2026-12-11)
 
 
