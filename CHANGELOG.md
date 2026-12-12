@@ -1,3 +1,10 @@
+## [3.7.5](https://github.com/martynvdijke/dnd/compare/v3.7.4...v3.7.5) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** update github.com/dop251/goja digest to 69b1258 ([#278](https://github.com/martynvdijke/dnd/issues/278)) ([3f429ef](https://github.com/martynvdijke/dnd/commit/3f429ef0f3e9c5e99d42cb41a99895b349dd14dd))
+
 ## [3.7.4](https://github.com/martynvdijke/dnd/compare/v3.7.3...v3.7.4) (2026-12-11)
 
 
