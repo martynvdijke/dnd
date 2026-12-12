@@ -10,6 +10,7 @@ import '../../data/models/character.dart';
 import '../../data/models/currency.dart';
 import '../../data/models/inventory_item.dart';
 import '../../data/models/spell.dart';
+import '../shared/app_version_label.dart';
 import '../shared/hp_bar.dart';
 import '../shared/section_header.dart';
 import '../shared/stat_block.dart';
@@ -160,6 +161,10 @@ class _CharacterSheetScreenState extends ConsumerState<CharacterSheetScreen>
             child: _selectedId == null
                 ? const LoadingState(message: 'Select a character')
                 : _CharacterTabs(characterId: _selectedId!, tab: _tab),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: AppVersionLabel(),
           ),
         ],
       ),
