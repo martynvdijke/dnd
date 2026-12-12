@@ -1,3 +1,10 @@
+# [3.8.0](https://github.com/martynvdijke/dnd/compare/v3.7.5...v3.8.0) (2026-12-12)
+
+
+### Features
+
+* **app:** show the app version in settings ([22a80d8](https://github.com/martynvdijke/dnd/commit/22a80d8af04b57d69dc7ce2057ed7e93aa126281))
+
 ## [3.7.5](https://github.com/martynvdijke/dnd/compare/v3.7.4...v3.7.5) (2026-12-12)
 
 
