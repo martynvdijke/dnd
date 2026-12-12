@@ -1,3 +1,10 @@
+# [3.9.0](https://github.com/martynvdijke/dnd/compare/v3.8.0...v3.9.0) (2026-12-12)
+
+
+### Features
+
+* **mobile:** support light mode with OS and in-app override ([#279](https://github.com/martynvdijke/dnd/issues/279)) ([fe1a9ef](https://github.com/martynvdijke/dnd/commit/fe1a9efbe78df13c4c908db8cf2ad042efe7bc88)), closes [#B8963E](https://github.com/martynvdijke/dnd/issues/B8963E)
+
 # [3.8.0](https://github.com/martynvdijke/dnd/compare/v3.7.5...v3.8.0) (2026-12-12)
 
 
