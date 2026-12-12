@@ -19,8 +19,9 @@ class HpBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     final ratio = max <= 0 ? 0.0 : (current / max).clamp(0.0, 1.0);
-    final color = VillumTheme.hpColor(ratio);
+    final color = p.hpFor(ratio);
     final tempRatio = max <= 0 ? 0.0 : (tempHp / max).clamp(0.0, 1.0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -31,7 +32,7 @@ class HpBar extends StatelessWidget {
             height: height,
             child: Stack(
               children: [
-                Container(color: VillumTheme.inkMid),
+                Container(color: p.inset),
                 FractionallySizedBox(
                   widthFactor: ratio,
                   child: Container(
@@ -46,10 +47,10 @@ class HpBar extends StatelessWidget {
                     widthFactor: (ratio + tempRatio).clamp(0.0, 1.0),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: VillumTheme.hpTemp.withValues(alpha: 0.45),
+                        color: p.hpTemp.withValues(alpha: 0.45),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: VillumTheme.hpTemp.withValues(alpha: 0.6),
+                          color: p.hpTemp.withValues(alpha: 0.6),
                           width: 1,
                         ),
                       ),
@@ -93,7 +94,7 @@ class HpBar extends StatelessWidget {
               style: GoogleFonts.lora(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: VillumTheme.parchment,
+                color: p.textPrimary,
               ),
             ),
             if (tempHp > 0) ...[
@@ -101,18 +102,16 @@ class HpBar extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: VillumTheme.hpTemp.withValues(alpha: 0.18),
+                  color: p.hpTemp.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: VillumTheme.hpTemp.withValues(alpha: 0.35),
-                  ),
+                  border: Border.all(color: p.hpTemp.withValues(alpha: 0.35)),
                 ),
                 child: Text(
                   '+$tempHp temp',
                   style: GoogleFonts.lora(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: VillumTheme.hpTemp,
+                    color: p.hpTemp,
                   ),
                 ),
               ),
@@ -144,6 +143,7 @@ class HpStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     Widget btn(int delta, {bool temp = false}) => SizedBox(
       height: 48,
       child: temp
@@ -153,10 +153,8 @@ class HpStepper extends StatelessWidget {
                 onAdjust(delta, temp: true);
               },
               style: OutlinedButton.styleFrom(
-                foregroundColor: VillumTheme.hpTemp,
-                side: BorderSide(
-                  color: VillumTheme.hpTemp.withValues(alpha: 0.5),
-                ),
+                foregroundColor: p.hpTemp,
+                side: BorderSide(color: p.hpTemp.withValues(alpha: 0.5)),
               ),
               child: Text(
                 '+${delta}T',
@@ -169,9 +167,7 @@ class HpStepper extends StatelessWidget {
                 onAdjust(delta);
               },
               style: FilledButton.styleFrom(
-                backgroundColor: delta < 0
-                    ? VillumTheme.hpDying
-                    : VillumTheme.hpHealthy,
+                backgroundColor: delta < 0 ? p.hpDying : p.hpHealthy,
                 foregroundColor: Colors.white,
                 minimumSize: const Size(48, 48),
               ),
@@ -214,10 +210,7 @@ class HpStepper extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'Tap to damage or heal. +T adds temporary HP.',
-          style: GoogleFonts.lora(
-            fontSize: 11,
-            color: VillumTheme.parchmentMuted,
-          ),
+          style: GoogleFonts.lora(fontSize: 11, color: p.textSecondary),
         ),
       ],
     );
@@ -239,6 +232,7 @@ class DeathSaveTracker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     Widget pip(bool filled, Color color) => Container(
       width: 22,
       height: 22,
@@ -248,27 +242,23 @@ class DeathSaveTracker extends StatelessWidget {
         border: Border.all(color: color, width: 1.4),
       ),
       child: filled
-          ? Icon(Icons.check, size: 12, color: VillumTheme.ink)
+          ? Icon(Icons.check, size: 12, color: p.onSemanticFill)
           : null,
     );
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: VillumTheme.hpDying.withValues(alpha: 0.12),
+        color: p.hpDying.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: VillumTheme.hpDying.withValues(alpha: 0.35)),
+        border: Border.all(color: p.hpDying.withValues(alpha: 0.35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.warning_rounded,
-                size: 18,
-                color: VillumTheme.hpDying,
-              ),
+              Icon(Icons.warning_rounded, size: 18, color: p.hpDying),
               const SizedBox(width: 8),
               Text(
                 'DEATH SAVES',
@@ -276,16 +266,13 @@ class DeathSaveTracker extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1,
-                  color: VillumTheme.hpDying,
+                  color: p.hpDying,
                 ),
               ),
               const Spacer(),
               Text(
                 '$successes successes · $failures failures',
-                style: GoogleFonts.lora(
-                  fontSize: 11,
-                  color: VillumTheme.parchmentMuted,
-                ),
+                style: GoogleFonts.lora(fontSize: 11, color: p.textSecondary),
               ),
             ],
           ),
@@ -294,27 +281,21 @@ class DeathSaveTracker extends StatelessWidget {
             children: [
               Text(
                 'Success',
-                style: GoogleFonts.lora(
-                  fontSize: 12,
-                  color: VillumTheme.parchmentMuted,
-                ),
+                style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
               ),
               const SizedBox(width: 8),
               for (int i = 0; i < 3; i++) ...[
-                pip(i < successes, VillumTheme.hpHealthy),
+                pip(i < successes, p.hpHealthy),
                 const SizedBox(width: 6),
               ],
               const Spacer(),
               Text(
                 'Failure',
-                style: GoogleFonts.lora(
-                  fontSize: 12,
-                  color: VillumTheme.parchmentMuted,
-                ),
+                style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
               ),
               const SizedBox(width: 8),
               for (int i = 0; i < 3; i++) ...[
-                pip(i < failures, VillumTheme.hpDying),
+                pip(i < failures, p.hpDying),
                 if (i < 2) const SizedBox(width: 6),
               ],
             ],
@@ -328,7 +309,7 @@ class DeathSaveTracker extends StatelessWidget {
                     child: OutlinedButton(
                       onPressed: onSuccess,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: VillumTheme.hpHealthy,
+                        foregroundColor: p.hpHealthy,
                       ),
                       child: const Text('Add success'),
                     ),
@@ -340,7 +321,7 @@ class DeathSaveTracker extends StatelessWidget {
                     child: OutlinedButton(
                       onPressed: onFailure,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: VillumTheme.hpDying,
+                        foregroundColor: p.hpDying,
                       ),
                       child: const Text('Add failure'),
                     ),

@@ -38,6 +38,7 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     // Listen for battlemap_update WS
     ref.listen(wsEventsProvider, (prev, next) {
       next.whenData((ev) {
@@ -76,17 +77,19 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
       ),
       body: Column(
         children: [
-          _campaignPicker(isDm),
+          _campaignPicker(isDm, context),
           Expanded(
-            child: _campaignId == null ? _emptyCampaign() : _mapBody(isDm),
+            child: _campaignId == null
+                ? _emptyCampaign()
+                : _mapBody(isDm, context),
           ),
         ],
       ),
       floatingActionButton: _campaignId == null || !isDm
           ? null
           : FloatingActionButton.extended(
-              backgroundColor: VillumTheme.gold,
-              foregroundColor: VillumTheme.ink,
+              backgroundColor: p.gold,
+              foregroundColor: p.onGold,
               onPressed: () => _addTokenDialog(),
               icon: const Icon(Icons.add_location_alt),
               label: const Text('Add token'),
@@ -97,7 +100,8 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
   bool _isDm(AuthState authState) =>
       authState is AuthAuthenticated && authState.user.isDm;
 
-  Widget _campaignPicker(bool isDm) {
+  Widget _campaignPicker(bool isDm, BuildContext context) {
+    final p = VillumPalette.of(context);
     final async = ref.watch(campaignsListProvider);
     return async.when(
       loading: () => const LinearProgressIndicator(minHeight: 2),
@@ -105,11 +109,7 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            const Icon(
-              Icons.error_outline,
-              size: 18,
-              color: VillumTheme.hpDying,
-            ),
+            Icon(Icons.error_outline, size: 18, color: p.hpDying),
             const SizedBox(width: 8),
             Expanded(
               child: Text(e.toString(), style: GoogleFonts.lora(fontSize: 12)),
@@ -127,15 +127,12 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
             padding: const EdgeInsets.all(12),
             child: Text(
               'No campaigns yet.',
-              style: GoogleFonts.lora(
-                fontSize: 12,
-                color: VillumTheme.parchmentMuted,
-              ),
+              style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
             ),
           );
         }
         return Container(
-          color: VillumTheme.surfaceDark,
+          color: p.surface,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(
             children: [
@@ -171,24 +168,20 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: VillumTheme.surfaceElevated,
+                    color: p.elevated,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: VillumTheme.inkLight),
+                    border: Border.all(color: p.border),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.visibility,
-                        size: 14,
-                        color: VillumTheme.parchmentMuted,
-                      ),
+                      Icon(Icons.visibility, size: 14, color: p.textSecondary),
                       const SizedBox(width: 4),
                       Text(
                         'Player view',
                         style: GoogleFonts.lora(
                           fontSize: 11,
-                          color: VillumTheme.parchmentMuted,
+                          color: p.textSecondary,
                         ),
                       ),
                     ],
@@ -208,7 +201,8 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
     subtitle: 'Pick a campaign to load its battlemap. Tokens are shared live with the table.',
   );
 
-  Widget _mapBody(bool isDm) {
+  Widget _mapBody(bool isDm, BuildContext context) {
+    final p = VillumPalette.of(context);
     final async = ref.watch(battlemapProvider(_campaignId!));
     return async.when(
       loading: () => const LoadingState(message: 'Loading battlemap…'),
@@ -255,7 +249,7 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
                     decoration: BoxDecoration(
                       color: const Color(0xFF2A2520),
                       border: Border.all(
-                        color: VillumTheme.gold.withValues(alpha: 0.35),
+                        color: p.gold.withValues(alpha: 0.35),
                         width: 2,
                       ),
                       borderRadius: BorderRadius.circular(8),
@@ -294,7 +288,7 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
                       height: _mapSize.height,
                       child: Stack(
                         children: tokens
-                            .map((t) => _tokenWidget(t, isDm))
+                            .map((t) => _tokenWidget(t, isDm, context))
                             .toList(),
                       ),
                     ),
@@ -310,9 +304,9 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: VillumTheme.surfaceCard.withValues(alpha: 0.92),
+                      color: p.card.withValues(alpha: 0.92),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: VillumTheme.inkLight),
+                      border: Border.all(color: p.border),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -320,8 +314,8 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
                         Container(
                           width: 10,
                           height: 10,
-                          decoration: const BoxDecoration(
-                            color: VillumTheme.gold,
+                          decoration: BoxDecoration(
+                            color: p.gold,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -330,21 +324,17 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
                           '${tokens.length} tokens',
                           style: GoogleFonts.lora(
                             fontSize: 12,
-                            color: VillumTheme.parchment,
+                            color: p.textPrimary,
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Icon(
-                          Icons.open_with,
-                          size: 14,
-                          color: VillumTheme.parchmentMuted,
-                        ),
+                        Icon(Icons.open_with, size: 14, color: p.textSecondary),
                         const SizedBox(width: 4),
                         Text(
                           'Drag to move',
                           style: GoogleFonts.lora(
                             fontSize: 11,
-                            color: VillumTheme.parchmentMuted,
+                            color: p.textSecondary,
                           ),
                         ),
                       ],
@@ -361,17 +351,17 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: VillumTheme.ink.withValues(alpha: 0.85),
+                        color: p.imageScrim.withValues(alpha: 0.85),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: VillumTheme.gold.withValues(alpha: 0.3),
+                          color: p.gold.withValues(alpha: 0.3),
                         ),
                       ),
                       child: Text(
                         'Tap & drag your token — any member may move',
                         style: GoogleFonts.lora(
                           fontSize: 11,
-                          color: VillumTheme.parchmentMuted,
+                          color: p.textSecondary,
                         ),
                       ),
                     ),
@@ -384,13 +374,14 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
     );
   }
 
-  Widget _tokenWidget(BattlemapToken token, bool isDm) {
+  Widget _tokenWidget(BattlemapToken token, bool isDm, BuildContext context) {
+    final p = VillumPalette.of(context);
     final left = token.x * _mapSize.width - 22;
     final top = token.y * _mapSize.height - 22;
     final max = token.hpMax ?? 10;
     final cur = token.hpCurrent ?? max;
     final hpRatio = max > 0 ? (cur / max).clamp(0.0, 1.0) : 1.0;
-    final hpColor = VillumTheme.hpColor(hpRatio);
+    final hpColor = p.hpFor(hpRatio);
     final tokenColor = _parseColor(token.color);
 
     return Positioned(
@@ -481,16 +472,16 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: VillumTheme.ink.withValues(alpha: 0.9),
+                      color: p.imageScrim.withValues(alpha: 0.9),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: VillumTheme.inkLight),
+                      border: Border.all(color: p.border),
                     ),
                     child: Text(
                       token.name,
                       style: GoogleFonts.lora(
                         fontSize: 9,
                         fontWeight: FontWeight.w700,
-                        color: VillumTheme.parchment,
+                        color: p.textPrimary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -505,7 +496,7 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
                       width: 14,
                       height: 14,
                       decoration: BoxDecoration(
-                        color: VillumTheme.hpDying,
+                        color: p.hpDying,
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 1.2),
                       ),

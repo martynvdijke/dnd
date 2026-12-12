@@ -81,25 +81,26 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _campaignPicker(),
+            _campaignPicker(context),
             const SectionHeader(
               title: 'Attack Roller',
               icon: Icons.sports_kabaddi,
             ),
-            _rollerCard(),
-            if (_lastResult != null) _resultCard(_lastResult!),
+            _rollerCard(context),
+            if (_lastResult != null) _resultCard(_lastResult!, context),
             const SectionHeader(
               title: 'Initiative Tracker',
               icon: Icons.format_list_numbered,
             ),
-            _initiativeSection(),
+            _initiativeSection(context),
           ],
         ),
       ),
     );
   }
 
-  Widget _campaignPicker() {
+  Widget _campaignPicker(BuildContext context) {
+    final p = VillumPalette.of(context);
     final async = ref.watch(campaignsListProvider);
     return async.when(
       loading: () => const LinearProgressIndicator(minHeight: 2),
@@ -107,11 +108,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            const Icon(
-              Icons.error_outline,
-              size: 18,
-              color: VillumTheme.hpDying,
-            ),
+            Icon(Icons.error_outline, size: 18, color: p.hpDying),
             const SizedBox(width: 8),
             Expanded(
               child: Text(e.toString(), style: GoogleFonts.lora(fontSize: 12)),
@@ -129,10 +126,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Text(
               'No campaigns — initiative needs a campaign.',
-              style: GoogleFonts.lora(
-                fontSize: 12,
-                color: VillumTheme.parchmentMuted,
-              ),
+              style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
             ),
           );
         }
@@ -147,7 +141,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
           });
         }
         return Container(
-          color: VillumTheme.surfaceDark,
+          color: p.surface,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: DropdownButtonFormField<int>(
             key: ValueKey(selected),
@@ -171,11 +165,13 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
     );
   }
 
-  Widget _rollerCard() {
+  Widget _rollerCard(BuildContext context) {
+    final p = VillumPalette.of(context);
     final charsAsync = ref.watch(charactersListProvider);
     final entries = _campaignId == null
         ? const <CombatEntry>[]
-        : ref.watch(combatProvider(_campaignId!)).value ?? const <CombatEntry>[];
+        : ref.watch(combatProvider(_campaignId!)).value ??
+              const <CombatEntry>[];
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12),
       child: Padding(
@@ -187,16 +183,13 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
           ),
           error: (e, _) => Text(
             'Characters unavailable: $e',
-            style: GoogleFonts.lora(fontSize: 12, color: VillumTheme.hpDying),
+            style: GoogleFonts.lora(fontSize: 12, color: p.hpDying),
           ),
           data: (list) {
             if (list.isEmpty) {
               return Text(
                 'No characters — create one in the Villum web app.',
-                style: GoogleFonts.lora(
-                  fontSize: 12,
-                  color: VillumTheme.parchmentMuted,
-                ),
+                style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
               );
             }
             final attacker = _resolveAttacker(list);
@@ -237,7 +230,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                     'tracker or another character.',
                     style: GoogleFonts.lora(
                       fontSize: 12,
-                      color: VillumTheme.parchmentMuted,
+                      color: p.textSecondary,
                     ),
                   )
                 else
@@ -298,7 +291,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                             value: _apply,
                             onChanged: (v) =>
                                 setState(() => _apply = v ?? true),
-                            activeColor: VillumTheme.gold,
+                            activeColor: p.gold,
                           ),
                           Text(
                             'Apply damage',
@@ -313,12 +306,12 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                             ? null
                             : () => _roll(attacker, target),
                         icon: _rolling
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 16,
                                 height: 16,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: VillumTheme.ink,
+                                  color: p.onGold,
                                 ),
                               )
                             : const Icon(Icons.casino, size: 18),
@@ -329,10 +322,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                 ),
                 Text(
                   'Advantage rolls twice and takes the higher.',
-                  style: GoogleFonts.lora(
-                    fontSize: 10,
-                    color: VillumTheme.parchmentMuted,
-                  ),
+                  style: GoogleFonts.lora(fontSize: 10, color: p.textSecondary),
                 ),
               ],
             );
@@ -435,7 +425,9 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
     } catch (e) {
       if (!mounted) return;
       final message = e is ApiException
-          ? (e.statusCode == 0 ? e.message : 'HTTP ${e.statusCode} — ${e.message}')
+          ? (e.statusCode == 0
+                ? e.message
+                : 'HTTP ${e.statusCode} — ${e.message}')
           : e.toString();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -451,8 +443,9 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
     }
   }
 
-  Widget _resultCard(AttackResult r) {
-    final hitColor = r.hit ? VillumTheme.hpHealthy : VillumTheme.hpDying;
+  Widget _resultCard(AttackResult r, BuildContext context) {
+    final p = VillumPalette.of(context);
+    final hitColor = r.hit ? p.hpHealthy : p.hpDying;
     final hitLabel = r.critical
         ? 'CRITICAL HIT!'
         : r.fumble
@@ -495,10 +488,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                 const SizedBox(width: 8),
                 Text(
                   'vs AC ${r.targetAc}',
-                  style: GoogleFonts.lora(
-                    fontSize: 12,
-                    color: VillumTheme.parchmentMuted,
-                  ),
+                  style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
                 ),
                 const Spacer(),
                 Icon(
@@ -528,7 +518,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                     title: 'Damage',
                     value: r.hit ? '${r.damage}' : '—',
                     subtitle: r.hit ? r.damageType : 'No damage',
-                    accent: r.hit ? VillumTheme.gold : VillumTheme.inkLight,
+                    accent: r.hit ? p.gold : p.neutralEmphasis,
                   ),
                 ),
               ],
@@ -539,7 +529,8 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
     );
   }
 
-  Widget _initiativeSection() {
+  Widget _initiativeSection(BuildContext context) {
+    final p = VillumPalette.of(context);
     if (_campaignId == null) {
       return const Padding(
         padding: EdgeInsets.symmetric(horizontal: 12),
@@ -584,15 +575,13 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                     horizontal: 12,
                     vertical: 4,
                   ),
-                  color: e.isActive
-                      ? VillumTheme.gold.withValues(alpha: 0.12)
-                      : null,
+                  color: e.isActive ? p.gold.withValues(alpha: 0.12) : null,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                     side: BorderSide(
                       color: e.isActive
-                          ? VillumTheme.gold.withValues(alpha: 0.5)
-                          : VillumTheme.inkLight,
+                          ? p.gold.withValues(alpha: 0.5)
+                          : p.border,
                       width: e.isActive ? 1.2 : 0.8,
                     ),
                   ),
@@ -601,14 +590,10 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: e.isActive
-                            ? VillumTheme.gold
-                            : VillumTheme.surfaceElevated,
+                        color: e.isActive ? p.gold : p.elevated,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: e.isActive
-                              ? VillumTheme.gold
-                              : VillumTheme.inkLight,
+                          color: e.isActive ? p.gold : p.border,
                         ),
                       ),
                       child: Center(
@@ -617,9 +602,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                           style: GoogleFonts.cinzel(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
-                            color: e.isActive
-                                ? VillumTheme.ink
-                                : VillumTheme.parchment,
+                            color: e.isActive ? p.onGold : p.textPrimary,
                           ),
                         ),
                       ),
@@ -641,7 +624,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: VillumTheme.gold,
+                              color: p.gold,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -649,7 +632,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                               style: GoogleFonts.cinzel(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w900,
-                                color: VillumTheme.ink,
+                                color: p.onGold,
                               ),
                             ),
                           ),
@@ -659,19 +642,14 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                       'HP ${e.hpCurrent}/${e.hpMax} · AC ${e.ac}',
                       style: GoogleFonts.lora(
                         fontSize: 11,
-                        color: VillumTheme.parchmentMuted,
+                        color: p.textSecondary,
                       ),
                     ),
                     trailing: e.isActive
-                        ? const Icon(
-                            Icons.play_arrow_rounded,
-                            color: VillumTheme.gold,
-                          )
+                        ? Icon(Icons.play_arrow_rounded, color: p.gold)
                         : Text(
                             '#${e.turnOrder + 1}',
-                            style: GoogleFonts.lora(
-                              color: VillumTheme.parchmentMuted,
-                            ),
+                            style: GoogleFonts.lora(color: p.textSecondary),
                           ),
                   ),
                 ),

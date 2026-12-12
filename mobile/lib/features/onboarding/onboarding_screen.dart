@@ -16,12 +16,16 @@ import 'oidc_webview_screen.dart';
 /// Opens the identity provider and resolves to the `session` cookie value, or
 /// `null` when the user backed out. Overridable so widget tests can exercise
 /// the flow without a platform WebView.
-typedef SsoSessionLauncher =
-    Future<String?> Function(BuildContext context, String serverUrl);
+typedef SsoSessionLauncher = Future<String?> Function(
+  BuildContext context,
+  String serverUrl,
+);
 
 Future<String?> _pushOidcWebView(BuildContext context, String serverUrl) =>
     Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => OidcWebViewScreen(serverUrl: serverUrl)),
+      MaterialPageRoute(
+        builder: (_) => OidcWebViewScreen(serverUrl: serverUrl),
+      ),
     );
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -161,10 +165,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       final launcher = widget.ssoLauncher ?? _pushOidcWebView;
       final session = await launcher(context, url);
       if (session == null || session.isEmpty) return;
-      await ref.read(authControllerProvider.notifier).loginWithSession(
-            serverUrl: url,
-            sessionId: session,
-          );
+      await ref
+          .read(authControllerProvider.notifier)
+          .loginWithSession(serverUrl: url, sessionId: session);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
     } catch (e) {
@@ -264,6 +267,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     final isSetup = _needsSetup == true;
     final busy = _loggingIn || _ssoBusy;
     // OIDC cannot create the first admin, so only offer SSO once setup is done.
@@ -288,16 +292,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       width: 72,
                       height: 72,
                       decoration: BoxDecoration(
-                        color: VillumTheme.gold.withValues(alpha: 0.14),
+                        color: p.gold.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(
-                          color: VillumTheme.gold.withValues(alpha: 0.35),
+                          color: p.gold.withValues(alpha: 0.35),
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.shield_rounded,
                         size: 36,
-                        color: VillumTheme.gold,
+                        color: p.gold,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -307,21 +311,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         fontSize: 28,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 3,
-                        color: VillumTheme.parchment,
+                        color: p.textPrimary,
                       ),
                     ),
                     Text(
                       'Pocket companion for the table',
                       style: GoogleFonts.lora(
                         fontSize: 13,
-                        color: VillumTheme.parchmentMuted,
+                        color: p.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Container(
                       height: 1,
                       width: 120,
-                      color: VillumTheme.gold.withValues(alpha: 0.35),
+                      color: p.gold.withValues(alpha: 0.35),
                     ),
                   ],
                 ),
@@ -329,23 +333,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               const SizedBox(height: 24),
               if (alreadyIn)
                 Card(
-                  color: VillumTheme.hpHealthy.withValues(alpha: 0.12),
+                  color: p.hpHealthy.withValues(alpha: 0.12),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Row(
                       children: [
-                        const Icon(
-                          Icons.check_circle,
-                          color: VillumTheme.hpHealthy,
-                        ),
+                        Icon(Icons.check_circle, color: p.hpHealthy),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             // ignore: unnecessary_cast
                             'Signed in as ${alreadyIn ? (authState as AuthAuthenticated).user.username : ''}',
-                            style: GoogleFonts.lora(
-                              color: VillumTheme.parchment,
-                            ),
+                            style: GoogleFonts.lora(color: p.textPrimary),
                           ),
                         ),
                       ],
@@ -359,17 +358,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.8,
-                  color: VillumTheme.gold,
+                  color: p.gold,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Use the default instance below, or enter another '
                 'self-hosted DnD server.',
-                style: GoogleFonts.lora(
-                  fontSize: 12,
-                  color: VillumTheme.parchmentMuted,
-                ),
+                style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
               ),
               const SizedBox(height: 8),
               TextField(
@@ -389,14 +385,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: isSetup
-                        ? VillumTheme.gold.withValues(alpha: 0.12)
-                        : VillumTheme.surfaceCard,
+                    color: isSetup ? p.gold.withValues(alpha: 0.12) : p.card,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: isSetup
-                          ? VillumTheme.gold.withValues(alpha: 0.3)
-                          : VillumTheme.inkLight,
+                      color: isSetup ? p.gold.withValues(alpha: 0.3) : p.border,
                     ),
                   ),
                   child: Row(
@@ -404,7 +396,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       Icon(
                         isSetup ? Icons.person_add_alt_1 : Icons.login,
                         size: 18,
-                        color: VillumTheme.gold,
+                        color: p.gold,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -414,7 +406,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               : 'Server is ready — log in with your Villum account.',
                           style: GoogleFonts.lora(
                             fontSize: 12,
-                            color: VillumTheme.parchmentMuted,
+                            color: p.textSecondary,
                           ),
                         ),
                       ),
@@ -432,12 +424,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     key: const Key('sso-sign-in'),
                     onPressed: _ssoBusy ? null : _oidcLogin,
                     icon: _ssoBusy
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: VillumTheme.ink,
+                              color: p.onGold,
                             ),
                           )
                         : const Icon(Icons.shield_outlined, size: 20),
@@ -452,10 +444,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 Text(
                   'Opens your identity provider in a secure sign-in window.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.lora(
-                    fontSize: 11,
-                    color: VillumTheme.parchmentMuted,
-                  ),
+                  style: GoogleFonts.lora(fontSize: 11, color: p.textSecondary),
                 ),
                 const SizedBox(height: 18),
               ],
@@ -466,25 +455,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 style: GoogleFonts.cinzel(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: VillumTheme.parchment,
+                  color: p.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
               if (isSetup)
                 Text(
                   'There is no self-service registration. This creates the server\'s first admin.',
-                  style: GoogleFonts.lora(
-                    fontSize: 12,
-                    color: VillumTheme.parchmentMuted,
-                  ),
+                  style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
                 )
               else if (ssoAvailable)
                 Text(
                   'Recovery only — most servers have password login turned off.',
-                  style: GoogleFonts.lora(
-                    fontSize: 12,
-                    color: VillumTheme.parchmentMuted,
-                  ),
+                  style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
                 ),
               const SizedBox(height: 12),
               TextField(
@@ -520,27 +503,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: VillumTheme.hpDying.withValues(alpha: 0.12),
+                    color: p.hpDying.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: VillumTheme.hpDying.withValues(alpha: 0.35),
+                      color: p.hpDying.withValues(alpha: 0.35),
                     ),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.error_outline,
-                        size: 18,
-                        color: VillumTheme.hpDying,
-                      ),
+                      Icon(Icons.error_outline, size: 18, color: p.hpDying),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           _error!,
                           style: GoogleFonts.lora(
                             fontSize: 13,
-                            color: VillumTheme.parchment,
+                            color: p.textPrimary,
                           ),
                         ),
                       ),
@@ -555,12 +534,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ? OutlinedButton(
                         onPressed: busy ? null : _login,
                         child: _loggingIn
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: VillumTheme.gold,
+                                  color: p.gold,
                                 ),
                               )
                             : const Text('Log in with password'),
@@ -568,12 +547,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     : FilledButton(
                         onPressed: busy ? null : _login,
                         child: _loggingIn
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: VillumTheme.ink,
+                                  color: p.onGold,
                                 ),
                               )
                             : Text(isSetup ? 'Create admin & enter' : 'Log in'),
@@ -596,7 +575,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 'for example https://villum.example.com.',
                 style: GoogleFonts.lora(
                   fontSize: 11,
-                  color: VillumTheme.parchmentMuted.withValues(alpha: 0.8),
+                  color: p.textSecondary.withValues(alpha: 0.8),
                 ),
                 textAlign: TextAlign.center,
               ),

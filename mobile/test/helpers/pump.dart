@@ -19,12 +19,14 @@ import 'fake_api.dart';
 /// In tests we disable it and provide a fallback theme that doesn't require bundled font assets.
 /// If allowRuntimeFetching=false throws (fonts not bundled), we gracefully keep default fetching off
 /// by using a test theme that avoids GoogleFonts calls.
-ThemeData testTheme() {
+ThemeData testTheme({Brightness brightness = Brightness.dark}) {
   try {
     GoogleFonts.config.allowRuntimeFetching = false;
   } catch (_) {}
   try {
-    return VillumTheme.dark;
+    return brightness == Brightness.light
+        ? VillumTheme.light
+        : VillumTheme.dark;
   } catch (_) {
     return ThemeData.dark(useMaterial3: true).copyWith(
       colorScheme: const ColorScheme.dark(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/theme.dart';
@@ -47,6 +48,7 @@ class _CharacterSheetScreenState extends ConsumerState<CharacterSheetScreen>
   @override
   Widget build(BuildContext context) {
     final charsAsync = ref.watch(charactersListProvider);
+    final p = VillumPalette.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -56,9 +58,9 @@ class _CharacterSheetScreenState extends ConsumerState<CharacterSheetScreen>
         bottom: TabBar(
           controller: _tab,
           isScrollable: true,
-          labelColor: VillumTheme.gold,
-          unselectedLabelColor: VillumTheme.parchmentMuted,
-          indicatorColor: VillumTheme.gold,
+          labelColor: p.gold,
+          unselectedLabelColor: p.textSecondary,
+          indicatorColor: p.gold,
           labelStyle: GoogleFonts.cinzel(
             fontSize: 11,
             fontWeight: FontWeight.w800,
@@ -90,6 +92,11 @@ class _CharacterSheetScreenState extends ConsumerState<CharacterSheetScreen>
               }
             },
           ),
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings',
+            onPressed: () => context.push('/settings'),
+          ),
         ],
       ),
       body: Column(
@@ -120,7 +127,7 @@ class _CharacterSheetScreenState extends ConsumerState<CharacterSheetScreen>
               }
               final selected = _selectedId;
               return Container(
-                color: VillumTheme.surfaceDark,
+                color: p.surface,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,
@@ -146,7 +153,7 @@ class _CharacterSheetScreenState extends ConsumerState<CharacterSheetScreen>
                             '${c.name} · Lv${c.level} ${c.class_}',
                             style: GoogleFonts.lora(
                               fontSize: 14,
-                              color: VillumTheme.parchment,
+                              color: p.textPrimary,
                             ),
                           ),
                         ),
@@ -177,25 +184,25 @@ class _PickerError extends StatelessWidget {
   final VoidCallback onRetry;
   const _PickerError({required this.message, required this.onRetry});
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(12),
-    child: Row(
-      children: [
-        const Icon(Icons.error_outline, color: VillumTheme.hpDying, size: 18),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            message,
-            style: GoogleFonts.lora(
-              fontSize: 12,
-              color: VillumTheme.parchmentMuted,
+  Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          Icon(Icons.error_outline, color: p.hpDying, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
             ),
           ),
-        ),
-        TextButton(onPressed: onRetry, child: const Text('Retry')),
-      ],
-    ),
-  );
+          TextButton(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      ),
+    );
+  }
 }
 
 class _CharacterTabs extends ConsumerWidget {
@@ -229,197 +236,204 @@ class _CoreTab extends StatelessWidget {
   final Character c;
   const _CoreTab({required this.c});
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.only(bottom: 24),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Card(
-          margin: const EdgeInsets.fromLTRB(12, 12, 12, 6),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: VillumTheme.gold.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: VillumTheme.gold.withValues(alpha: 0.28),
+  Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Card(
+            margin: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: p.gold.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: p.gold.withValues(alpha: 0.28)),
                     ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      c.name.isNotEmpty ? c.name[0].toUpperCase() : '?',
-                      style: GoogleFonts.cinzel(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: VillumTheme.gold,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        c.name,
+                    child: Center(
+                      child: Text(
+                        c.name.isNotEmpty ? c.name[0].toUpperCase() : '?',
                         style: GoogleFonts.cinzel(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: VillumTheme.parchment,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: p.gold,
                         ),
                       ),
-                      Text(
-                        '${c.race} · ${c.class_} ${c.subclass.isNotEmpty ? '(${c.subclass})' : ''} · Lv ${c.level}',
-                        style: GoogleFonts.lora(
-                          fontSize: 12,
-                          color: VillumTheme.parchmentMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 6,
-                        children: [
-                          _badge('AC ${c.ac}', Icons.shield),
-                          _badge(
-                            'PB +${c.proficiencyBonus}',
-                            Icons.star_border,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          c.name,
+                          style: GoogleFonts.cinzel(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: p.textPrimary,
                           ),
-                          _badge('${c.speed} ft', Icons.directions_walk),
-                        ],
+                        ),
+                        Text(
+                          '${c.race} · ${c.class_} ${c.subclass.isNotEmpty ? '(${c.subclass})' : ''} · Lv ${c.level}',
+                          style: GoogleFonts.lora(
+                            fontSize: 12,
+                            color: p.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 6,
+                          children: [
+                            _badge(context, 'AC ${c.ac}', Icons.shield),
+                            _badge(
+                              context,
+                              'PB +${c.proficiencyBonus}',
+                              Icons.star_border,
+                            ),
+                            _badge(
+                              context,
+                              '${c.speed} ft',
+                              Icons.directions_walk,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SectionHeader(title: 'Ability Scores', icon: Icons.grid_view),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 1.35,
+              children: [
+                StatTile(label: 'STR', score: c.str, modifier: c.strMod),
+                StatTile(label: 'DEX', score: c.dex, modifier: c.dexMod),
+                StatTile(label: 'CON', score: c.con, modifier: c.conMod),
+                StatTile(label: 'INT', score: c.int_, modifier: c.intMod),
+                StatTile(label: 'WIS', score: c.wis, modifier: c.wisMod),
+                StatTile(label: 'CHA', score: c.cha, modifier: c.chaMod),
+              ],
+            ),
+          ),
+          const SectionHeader(
+            title: 'Saving Throws & Skills',
+            subtitle: 'Ability modifiers only',
+            icon: Icons.checklist,
+          ),
+          Card(
+            margin: const EdgeInsets.symmetric(horizontal: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  // The server payload has no per-save proficiency data, so the
+                  // sheet shows the base ability modifier and says so rather than
+                  // inventing proficiency dots or a bonus.
+                  _saveRow(context, 'STR save', c.strMod),
+                  _saveRow(context, 'DEX save', c.dexMod),
+                  _saveRow(context, 'CON save', c.conMod),
+                  _saveRow(context, 'INT save', c.intMod),
+                  _saveRow(context, 'WIS save', c.wisMod),
+                  _saveRow(context, 'CHA save', c.chaMod),
+                  const Divider(),
+                  Row(
+                    children: [
+                      Icon(Icons.visibility_outlined, size: 16, color: p.gold),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Passive Perception ${c.passivePerception}',
+                        style: GoogleFonts.lora(
+                          fontSize: 13,
+                          color: p.textPrimary,
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-        const SectionHeader(title: 'Ability Scores', icon: Icons.grid_view),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 1.35,
-            children: [
-              StatTile(label: 'STR', score: c.str, modifier: c.strMod),
-              StatTile(label: 'DEX', score: c.dex, modifier: c.dexMod),
-              StatTile(label: 'CON', score: c.con, modifier: c.conMod),
-              StatTile(label: 'INT', score: c.int_, modifier: c.intMod),
-              StatTile(label: 'WIS', score: c.wis, modifier: c.wisMod),
-              StatTile(label: 'CHA', score: c.cha, modifier: c.chaMod),
-            ],
-          ),
-        ),
-        const SectionHeader(
-          title: 'Saving Throws & Skills',
-          subtitle: 'Ability modifiers only',
-          icon: Icons.checklist,
-        ),
-        Card(
-          margin: const EdgeInsets.symmetric(horizontal: 12),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                // The server payload has no per-save proficiency data, so the
-                // sheet shows the base ability modifier and says so rather than
-                // inventing proficiency dots or a bonus.
-                _saveRow('STR save', c.strMod),
-                _saveRow('DEX save', c.dexMod),
-                _saveRow('CON save', c.conMod),
-                _saveRow('INT save', c.intMod),
-                _saveRow('WIS save', c.wisMod),
-                _saveRow('CHA save', c.chaMod),
-                const Divider(),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.visibility_outlined,
-                      size: 16,
-                      color: VillumTheme.gold,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Passive Perception ${c.passivePerception}',
-                      style: GoogleFonts.lora(
-                        fontSize: 13,
-                        color: VillumTheme.parchment,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            child: Text(
+              'Base ability modifiers — save proficiencies are managed in the Villum web app.',
+              style: GoogleFonts.lora(fontSize: 11, color: p.textSecondary),
             ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-          child: Text(
-            'Base ability modifiers — save proficiencies are managed in the Villum web app.',
+        ],
+      ),
+    );
+  }
+
+  Widget _badge(BuildContext context, String label, IconData icon) {
+    final p = VillumPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: p.elevated,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: p.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: p.gold),
+          const SizedBox(width: 4),
+          Text(
+            label,
             style: GoogleFonts.lora(
               fontSize: 11,
-              color: VillumTheme.parchmentMuted,
+              fontWeight: FontWeight.w600,
+              color: p.textPrimary,
             ),
           ),
-        ),
-      ],
-    ),
-  );
-  Widget _badge(String label, IconData icon) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-    decoration: BoxDecoration(
-      color: VillumTheme.surfaceElevated,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: VillumTheme.inkLight),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 11, color: VillumTheme.gold),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: GoogleFonts.lora(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: VillumTheme.parchment,
+        ],
+      ),
+    );
+  }
+
+  Widget _saveRow(BuildContext context, String label, int mod) {
+    final p = VillumPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          const SizedBox(width: 18),
+          Expanded(
+            child: Text(
+              label,
+              style: GoogleFonts.lora(fontSize: 13, color: p.textPrimary),
+            ),
           ),
-        ),
-      ],
-    ),
-  );
-  Widget _saveRow(String label, int mod) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      children: [
-        const SizedBox(width: 18),
-        Expanded(
-          child: Text(
-            label,
-            style: GoogleFonts.lora(fontSize: 13, color: VillumTheme.parchment),
+          Text(
+            mod >= 0 ? '+$mod' : '$mod',
+            style: GoogleFonts.lora(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: p.textPrimary,
+            ),
           ),
-        ),
-        Text(
-          mod >= 0 ? '+$mod' : '$mod',
-          style: GoogleFonts.lora(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: VillumTheme.parchment,
-          ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class _CombatTab extends ConsumerWidget {
@@ -508,6 +522,7 @@ class _CombatTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = VillumPalette.of(context);
     final atZero = c.hpCurrent <= 0;
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -528,7 +543,7 @@ class _CombatTab extends ConsumerWidget {
                         style: GoogleFonts.cinzel(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: VillumTheme.parchment,
+                          color: p.textPrimary,
                         ),
                       ),
                       const Spacer(),
@@ -538,14 +553,14 @@ class _CombatTab extends ConsumerWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: VillumTheme.surfaceElevated,
+                          color: p.elevated,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           'AC ${c.ac} · Init ${c.initiative >= 0 ? '+${c.initiative}' : '${c.initiative}'}',
                           style: GoogleFonts.lora(
                             fontSize: 11,
-                            color: VillumTheme.parchmentMuted,
+                            color: p.textSecondary,
                           ),
                         ),
                       ),
@@ -578,7 +593,7 @@ class _CombatTab extends ConsumerWidget {
                       'The server rolls the d20 and records the result.',
                       style: GoogleFonts.lora(
                         fontSize: 11,
-                        color: VillumTheme.parchmentMuted,
+                        color: p.textSecondary,
                       ),
                     ),
                   ],
@@ -614,10 +629,7 @@ class _CombatTab extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
               'Short rest recovers some features; long rest restores HP, slots & hit dice.',
-              style: GoogleFonts.lora(
-                fontSize: 11,
-                color: VillumTheme.parchmentMuted,
-              ),
+              style: GoogleFonts.lora(fontSize: 11, color: p.textSecondary),
             ),
           ),
           const SectionHeader(
@@ -639,7 +651,7 @@ class _CombatTab extends ConsumerWidget {
                     'No conditions reported by the server.',
                     style: GoogleFonts.lora(
                       fontSize: 12,
-                      color: VillumTheme.parchmentMuted,
+                      color: p.textSecondary,
                     ),
                   ),
               ],
@@ -660,7 +672,7 @@ class _CombatTab extends ConsumerWidget {
                     style: GoogleFonts.lora(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: VillumTheme.parchment,
+                      color: p.textPrimary,
                     ),
                   ),
                   const Spacer(),
@@ -816,6 +828,7 @@ class _SpellsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = VillumPalette.of(context);
     final sc = c.spellcasting;
     final preparedSpells = c.spells
         .where((s) => s.prepared || s.alwaysPrepared)
@@ -838,18 +851,14 @@ class _SpellsTab extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(
-                          Icons.auto_fix_high,
-                          size: 18,
-                          color: VillumTheme.gold,
-                        ),
+                        Icon(Icons.auto_fix_high, size: 18, color: p.gold),
                         const SizedBox(width: 8),
                         Text(
                           'Spellcasting · ${sc.ability.toUpperCase()}',
                           style: GoogleFonts.cinzel(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: VillumTheme.parchment,
+                            color: p.textPrimary,
                           ),
                         ),
                         const Spacer(),
@@ -857,7 +866,7 @@ class _SpellsTab extends ConsumerWidget {
                           'DC ${sc.saveDc} · +${sc.attackBonus} to hit',
                           style: GoogleFonts.lora(
                             fontSize: 11,
-                            color: VillumTheme.parchmentMuted,
+                            color: p.textSecondary,
                           ),
                         ),
                       ],
@@ -881,7 +890,7 @@ class _SpellsTab extends ConsumerWidget {
                         'No spell slots configured.',
                         style: GoogleFonts.lora(
                           fontSize: 12,
-                          color: VillumTheme.parchmentMuted,
+                          color: p.textSecondary,
                         ),
                       ),
                   ],
@@ -905,8 +914,11 @@ class _SpellsTab extends ConsumerWidget {
               icon: Icons.bolt_outlined,
             ),
             ...preparedSpells.map(
-              (s) =>
-                  _spellTile(s, onTap: () => _chooseSlotLevel(ref, context, s)),
+              (s) => _spellTile(
+                context,
+                s,
+                onTap: () => _chooseSlotLevel(ref, context, s),
+              ),
             ),
           ],
           SectionHeader(
@@ -928,71 +940,78 @@ class _SpellsTab extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 'All known spells are prepared.',
-                style: GoogleFonts.lora(
-                  fontSize: 12,
-                  color: VillumTheme.parchmentMuted,
-                ),
+                style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
               ),
             )
           else
             ...knownSpells.map(
-              (s) =>
-                  _spellTile(s, onTap: () => _chooseSlotLevel(ref, context, s)),
+              (s) => _spellTile(
+                context,
+                s,
+                onTap: () => _chooseSlotLevel(ref, context, s),
+              ),
             ),
         ],
       ),
     );
   }
 
-  Widget _spellTile(Spell s, {required VoidCallback onTap}) => Card(
-    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-    child: ListTile(
-      onTap: onTap,
-      leading: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: VillumTheme.gold.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Center(
-          child: Text(
-            s.level == 0 ? 'C' : '${s.level}',
-            style: GoogleFonts.cinzel(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: VillumTheme.gold,
+  Widget _spellTile(
+    BuildContext context,
+    Spell s, {
+    required VoidCallback onTap,
+  }) {
+    final p = VillumPalette.of(context);
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: ListTile(
+        onTap: onTap,
+        leading: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: p.gold.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Center(
+            child: Text(
+              s.level == 0 ? 'C' : '${s.level}',
+              style: GoogleFonts.cinzel(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: p.gold,
+              ),
             ),
           ),
         ),
-      ),
-      title: Text(s.name, style: GoogleFonts.lora(fontWeight: FontWeight.w600)),
-      subtitle: Text(
-        [s.school, s.castingTime].where((e) => e.isNotEmpty).join(' · '),
-        style: GoogleFonts.lora(
-          fontSize: 11,
-          color: VillumTheme.parchmentMuted,
+        title: Text(
+          s.name,
+          style: GoogleFonts.lora(fontWeight: FontWeight.w600),
         ),
-      ),
-      trailing: s.prepared || s.alwaysPrepared
-          ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: VillumTheme.hpHealthy.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                s.alwaysPrepared && !s.prepared ? 'Always' : 'Prepared',
-                style: GoogleFonts.lora(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: VillumTheme.hpHealthy,
+        subtitle: Text(
+          [s.school, s.castingTime].where((e) => e.isNotEmpty).join(' · '),
+          style: GoogleFonts.lora(fontSize: 11, color: p.textSecondary),
+        ),
+        trailing: s.prepared || s.alwaysPrepared
+            ? Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: p.hpHealthy.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-              ),
-            )
-          : const Icon(Icons.chevron_right, size: 18),
-    ),
-  );
+                child: Text(
+                  s.alwaysPrepared && !s.prepared ? 'Always' : 'Prepared',
+                  style: GoogleFonts.lora(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: p.hpHealthy,
+                  ),
+                ),
+              )
+            : const Icon(Icons.chevron_right, size: 18),
+      ),
+    );
+  }
 }
 
 /// One spell level's slots: used/total, the server's pip state, and the cast
@@ -1011,6 +1030,7 @@ class _SlotRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     final remaining = (max - used).clamp(0, max);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1020,28 +1040,23 @@ class _SlotRow extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: VillumTheme.gold.withValues(alpha: 0.14),
+                color: p.gold.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: VillumTheme.gold.withValues(alpha: 0.25),
-                ),
+                border: Border.all(color: p.gold.withValues(alpha: 0.25)),
               ),
               child: Text(
                 'LVL $level',
                 style: GoogleFonts.cinzel(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: VillumTheme.gold,
+                  color: p.gold,
                 ),
               ),
             ),
             const SizedBox(width: 8),
             Text(
               '$used / $max used',
-              style: GoogleFonts.lora(
-                fontSize: 12,
-                color: VillumTheme.parchmentMuted,
-              ),
+              style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
             ),
             const Spacer(),
             if (remaining > 0)
@@ -1076,18 +1091,14 @@ class _SlotRow extends StatelessWidget {
                 height: 18,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isUsed ? Colors.transparent : VillumTheme.gold,
+                  color: isUsed ? Colors.transparent : p.goldFill,
                   border: Border.all(
-                    color: isUsed ? VillumTheme.inkLight : VillumTheme.gold,
+                    color: isUsed ? p.border : p.gold,
                     width: 1.4,
                   ),
                 ),
                 child: isUsed
-                    ? const Icon(
-                        Icons.close,
-                        size: 10,
-                        color: VillumTheme.parchmentMuted,
-                      )
+                    ? Icon(Icons.close, size: 10, color: p.textSecondary)
                     : null,
               ),
             );
@@ -1104,6 +1115,7 @@ class _InventoryTab extends ConsumerWidget {
   const _InventoryTab({required this.c, required this.characterId});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = VillumPalette.of(context);
     final items = c.inventory;
     final cur = c.currency;
     return SingleChildScrollView(
@@ -1128,18 +1140,18 @@ class _InventoryTab extends ConsumerWidget {
                         'The server returned no coin for this character.',
                         style: GoogleFonts.lora(
                           fontSize: 12,
-                          color: VillumTheme.parchmentMuted,
+                          color: p.textSecondary,
                         ),
                       ),
                     )
                   else
                     Row(
                       children: [
-                        _coin('CP', cur.cp, const Color(0xFFB87333)),
-                        _coin('SP', cur.sp, const Color(0xFFC0C0C0)),
-                        _coin('EP', cur.ep, const Color(0xFF8CA68E)),
-                        _coin('GP', cur.gp, VillumTheme.gold),
-                        _coin('PP', cur.pp, const Color(0xFFE5E4E2)),
+                        _coin(context, 'CP', cur.cp, const Color(0xFFB87333)),
+                        _coin(context, 'SP', cur.sp, const Color(0xFFC0C0C0)),
+                        _coin(context, 'EP', cur.ep, const Color(0xFF8CA68E)),
+                        _coin(context, 'GP', cur.gp, p.gold),
+                        _coin(context, 'PP', cur.pp, const Color(0xFFE5E4E2)),
                       ],
                     ),
                   const SizedBox(height: 10),
@@ -1167,10 +1179,7 @@ class _InventoryTab extends ConsumerWidget {
               child: Text(
                 '${items.length} item${items.length == 1 ? '' : 's'} · '
                 '${_totalWeight(items).toStringAsFixed(1)} lb carried',
-                style: GoogleFonts.lora(
-                  fontSize: 11,
-                  color: VillumTheme.parchmentMuted,
-                ),
+                style: GoogleFonts.lora(fontSize: 11, color: p.textSecondary),
               ),
             ),
           if (items.isEmpty)
@@ -1199,76 +1208,65 @@ class _InventoryTab extends ConsumerWidget {
   double _totalWeight(List<InventoryItem> items) =>
       items.fold(0, (sum, it) => sum + it.weight * it.quantity);
 
-  Widget _itemTile(
-    BuildContext context,
-    WidgetRef ref,
-    InventoryItem it,
-  ) => Card(
-    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-    child: ListTile(
-      onTap: () => _editItem(context, ref, item: it),
-      leading: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: it.isEquipped
-              ? VillumTheme.gold.withValues(alpha: 0.18)
-              : VillumTheme.surfaceElevated,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: it.isEquipped
-                ? VillumTheme.gold.withValues(alpha: 0.4)
-                : VillumTheme.inkLight,
-          ),
-        ),
-        child: Icon(
-          it.isEquipped ? Icons.check : Icons.inventory_2_outlined,
-          size: 18,
-          color: it.isEquipped ? VillumTheme.gold : VillumTheme.parchmentMuted,
-        ),
-      ),
-      title: Text(
-        '${it.name} ×${it.quantity}',
-        style: GoogleFonts.lora(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(
-        [
-          if (it.isEquipped) 'Equipped',
-          it.category,
-          it.description,
-        ].where((e) => e.isNotEmpty).join(' · '),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.lora(
-          fontSize: 11,
-          color: VillumTheme.parchmentMuted,
-        ),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '${it.weight} lb',
-            style: GoogleFonts.lora(
-              fontSize: 11,
-              color: VillumTheme.parchmentMuted,
+  Widget _itemTile(BuildContext context, WidgetRef ref, InventoryItem it) {
+    final p = VillumPalette.of(context);
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: ListTile(
+        onTap: () => _editItem(context, ref, item: it),
+        leading: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: it.isEquipped ? p.gold.withValues(alpha: 0.18) : p.elevated,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: it.isEquipped ? p.gold.withValues(alpha: 0.4) : p.border,
             ),
           ),
-          IconButton(
-            tooltip: it.isEquipped ? 'Unequip' : 'Equip',
-            onPressed: () =>
-                _setEquipped(context, ref, it, equipped: !it.isEquipped),
-            icon: Icon(
-              it.isEquipped ? Icons.check_circle : Icons.radio_button_unchecked,
-              color: it.isEquipped
-                  ? VillumTheme.gold
-                  : VillumTheme.parchmentMuted,
-            ),
+          child: Icon(
+            it.isEquipped ? Icons.check : Icons.inventory_2_outlined,
+            size: 18,
+            color: it.isEquipped ? p.gold : p.textSecondary,
           ),
-        ],
+        ),
+        title: Text(
+          '${it.name} ×${it.quantity}',
+          style: GoogleFonts.lora(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          [
+            if (it.isEquipped) 'Equipped',
+            it.category,
+            it.description,
+          ].where((e) => e.isNotEmpty).join(' · '),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.lora(fontSize: 11, color: p.textSecondary),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${it.weight} lb',
+              style: GoogleFonts.lora(fontSize: 11, color: p.textSecondary),
+            ),
+            IconButton(
+              tooltip: it.isEquipped ? 'Unequip' : 'Equip',
+              onPressed: () =>
+                  _setEquipped(context, ref, it, equipped: !it.isEquipped),
+              icon: Icon(
+                it.isEquipped
+                    ? Icons.check_circle
+                    : Icons.radio_button_unchecked,
+                color: it.isEquipped ? p.gold : p.textSecondary,
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   /// Equip/unequip goes through the full-item PUT, so the server's own copy is
   /// flipped and every other field is carried over untouched.
@@ -1415,40 +1413,43 @@ class _InventoryTab extends ConsumerWidget {
     }
   }
 
-  Widget _coin(String label, int value, Color color) => Expanded(
-    child: Column(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color.withValues(alpha: 0.18),
-            border: Border.all(color: color.withValues(alpha: 0.5)),
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: GoogleFonts.cinzel(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                color: color,
+  Widget _coin(BuildContext context, String label, int value, Color color) {
+    final p = VillumPalette.of(context);
+    return Expanded(
+      child: Column(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color.withValues(alpha: 0.18),
+              border: Border.all(color: color.withValues(alpha: 0.5)),
+            ),
+            child: Center(
+              child: Text(
+                label,
+                style: GoogleFonts.cinzel(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          '$value',
-          style: GoogleFonts.lora(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: VillumTheme.parchment,
+          const SizedBox(height: 4),
+          Text(
+            '$value',
+            style: GoogleFonts.lora(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: p.textPrimary,
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 
   /// Refetches the character first so the dialog is seeded with the server's
   /// current coin, then submits the complete five-coin map. Editing one coin
@@ -1510,99 +1511,102 @@ class _FeaturesTab extends StatelessWidget {
   final Character c;
   const _FeaturesTab({required this.c});
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.only(bottom: 24),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeader(
-          title: 'Features & Traits',
-          icon: Icons.auto_awesome_outlined,
-        ),
-        if (c.features.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12),
-            child: EmptyState(
-              icon: Icons.emoji_events_outlined,
-              title: 'No features',
-              subtitle: 'Racial traits and class features appear here.',
-            ),
-          )
-        else
-          ...c.features.map(
-            (f) => Card(
-              margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: ExpansionTile(
-                title: Text(
-                  f.name,
-                  style: GoogleFonts.lora(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  '${f.source} · Lv ${f.levelGained}',
-                  style: GoogleFonts.lora(
-                    fontSize: 11,
-                    color: VillumTheme.parchmentMuted,
+  Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHeader(
+            title: 'Features & Traits',
+            icon: Icons.auto_awesome_outlined,
+          ),
+          if (c.features.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12),
+              child: EmptyState(
+                icon: Icons.emoji_events_outlined,
+                title: 'No features',
+                subtitle: 'Racial traits and class features appear here.',
+              ),
+            )
+          else
+            ...c.features.map(
+              (f) => Card(
+                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                child: ExpansionTile(
+                  title: Text(
+                    f.name,
+                    style: GoogleFonts.lora(fontWeight: FontWeight.w600),
                   ),
-                ),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                    child: Text(
-                      f.description,
-                      style: GoogleFonts.lora(
-                        fontSize: 13,
-                        color: VillumTheme.parchmentMuted,
+                  subtitle: Text(
+                    '${f.source} · Lv ${f.levelGained}',
+                    style: GoogleFonts.lora(
+                      fontSize: 11,
+                      color: p.textSecondary,
+                    ),
+                  ),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                      child: Text(
+                        f.description,
+                        style: GoogleFonts.lora(
+                          fontSize: 13,
+                          color: p.textSecondary,
+                        ),
                       ),
                     ),
+                  ],
+                ),
+              ),
+            ),
+          const SectionHeader(title: 'Notes', icon: Icons.notes_outlined),
+          Card(
+            margin: const EdgeInsets.symmetric(horizontal: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (c.background.isNotEmpty)
+                    Text(
+                      c.background,
+                      style: GoogleFonts.cinzel(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: p.gold,
+                      ),
+                    ),
+                  if (c.background.isNotEmpty) const SizedBox(height: 6),
+                  Text(
+                    c.alignment.isNotEmpty
+                        ? 'Alignment: ${c.alignment}'
+                        : 'No notes yet.',
+                    style: GoogleFonts.lora(
+                      fontSize: 13,
+                      color: p.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Edit notes in the Villum web app.'),
+                      ),
+                    ),
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: const Text('Edit'),
                   ),
                 ],
               ),
             ),
           ),
-        const SectionHeader(title: 'Notes', icon: Icons.notes_outlined),
-        Card(
-          margin: const EdgeInsets.symmetric(horizontal: 12),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (c.background.isNotEmpty)
-                  Text(
-                    c.background,
-                    style: GoogleFonts.cinzel(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: VillumTheme.gold,
-                    ),
-                  ),
-                if (c.background.isNotEmpty) const SizedBox(height: 6),
-                Text(
-                  c.alignment.isNotEmpty
-                      ? 'Alignment: ${c.alignment}'
-                      : 'No notes yet.',
-                  style: GoogleFonts.lora(
-                    fontSize: 13,
-                    color: VillumTheme.parchmentMuted,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Edit notes in the Villum web app.'),
-                    ),
-                  ),
-                  icon: const Icon(Icons.edit_outlined, size: 16),
-                  label: const Text('Edit'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 /// The values the add/edit-item dialog hands back to [_CharacterSheetScreenState].
