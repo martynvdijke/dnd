@@ -8,6 +8,7 @@ class LoadingState extends StatelessWidget {
   const LoadingState({super.key, this.message});
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -23,10 +24,7 @@ class LoadingState extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 message!,
-                style: GoogleFonts.lora(
-                  fontSize: 14,
-                  color: VillumTheme.parchmentMuted,
-                ),
+                style: GoogleFonts.lora(fontSize: 14, color: p.textSecondary),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -43,6 +41,7 @@ class ErrorState extends StatelessWidget {
   const ErrorState({super.key, required this.message, this.onRetry});
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -53,15 +52,13 @@ class ErrorState extends StatelessWidget {
               width: 56,
               height: 56,
               decoration: BoxDecoration(
-                color: VillumTheme.hpDying.withValues(alpha: 0.14),
+                color: p.hpDying.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: VillumTheme.hpDying.withValues(alpha: 0.3),
-                ),
+                border: Border.all(color: p.hpDying.withValues(alpha: 0.3)),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.warning_amber_rounded,
-                color: VillumTheme.hpDying,
+                color: p.hpDying,
                 size: 28,
               ),
             ),
@@ -71,16 +68,13 @@ class ErrorState extends StatelessWidget {
               style: GoogleFonts.cinzel(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: VillumTheme.parchment,
+                color: p.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               message,
-              style: GoogleFonts.lora(
-                fontSize: 13,
-                color: VillumTheme.parchmentMuted,
-              ),
+              style: GoogleFonts.lora(fontSize: 13, color: p.textSecondary),
               textAlign: TextAlign.center,
             ),
             if (onRetry != null) ...[
@@ -112,6 +106,7 @@ class EmptyState extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -122,11 +117,11 @@ class EmptyState extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: VillumTheme.surfaceCard,
+                color: p.card,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: VillumTheme.inkLight),
+                border: Border.all(color: p.border),
               ),
-              child: Icon(icon, size: 32, color: VillumTheme.parchmentMuted),
+              child: Icon(icon, size: 32, color: p.textSecondary),
             ),
             const SizedBox(height: 16),
             Text(
@@ -134,17 +129,14 @@ class EmptyState extends StatelessWidget {
               style: GoogleFonts.cinzel(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: VillumTheme.parchment,
+                color: p.textPrimary,
               ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
             Text(
               subtitle,
-              style: GoogleFonts.lora(
-                fontSize: 13,
-                color: VillumTheme.parchmentMuted,
-              ),
+              style: GoogleFonts.lora(fontSize: 13, color: p.textSecondary),
               textAlign: TextAlign.center,
             ),
             if (action != null) ...[const SizedBox(height: 18), action!],
@@ -167,33 +159,27 @@ class PermissionState extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 40,
-              color: VillumTheme.gold.withValues(alpha: 0.7),
-            ),
+            Icon(icon, size: 40, color: p.gold.withValues(alpha: 0.7)),
             const SizedBox(height: 12),
             Text(
               title,
               style: GoogleFonts.cinzel(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: VillumTheme.parchment,
+                color: p.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               message,
-              style: GoogleFonts.lora(
-                fontSize: 13,
-                color: VillumTheme.parchmentMuted,
-              ),
+              style: GoogleFonts.lora(fontSize: 13, color: p.textSecondary),
               textAlign: TextAlign.center,
             ),
           ],

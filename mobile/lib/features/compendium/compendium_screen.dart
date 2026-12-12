@@ -103,6 +103,7 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -151,8 +152,8 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
                       setState(() => _selectedType = null);
                       _search();
                     },
-                    selectedColor: VillumTheme.gold.withValues(alpha: 0.22),
-                    checkmarkColor: VillumTheme.gold,
+                    selectedColor: p.gold.withValues(alpha: 0.22),
+                    checkmarkColor: p.gold,
                   );
                 }
                 final t = _types[i - 1];
@@ -164,20 +165,21 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
                     setState(() => _selectedType = sel ? null : t);
                     _search();
                   },
-                  selectedColor: VillumTheme.gold.withValues(alpha: 0.22),
-                  checkmarkColor: VillumTheme.gold,
+                  selectedColor: p.gold.withValues(alpha: 0.22),
+                  checkmarkColor: p.gold,
                 );
               },
             ),
           ),
           const Divider(height: 1),
-          Expanded(child: _body()),
+          Expanded(child: _body(context)),
         ],
       ),
     );
   }
 
-  Widget _body() {
+  Widget _body(BuildContext context) {
+    final p = VillumPalette.of(context);
     if (_error != null) {
       return ErrorState(message: _error!, onRetry: _search);
     }
@@ -227,41 +229,39 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
       itemBuilder: (ctx, i) {
         final r = _results[i];
         return ListTile(
-          leading: _typeIcon(r.type),
+          leading: _typeIcon(context, r.type),
           title: Text(
             r.name,
             style: GoogleFonts.lora(fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
             _subtitle(r),
-            style: GoogleFonts.lora(
-              fontSize: 12,
-              color: VillumTheme.parchmentMuted,
-            ),
+            style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
           ),
           trailing: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: VillumTheme.surfaceElevated,
+              color: p.elevated,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: VillumTheme.inkLight),
+              border: Border.all(color: p.border),
             ),
             child: Text(
               r.type.toUpperCase(),
               style: GoogleFonts.cinzel(
                 fontSize: 9,
                 fontWeight: FontWeight.w800,
-                color: VillumTheme.gold,
+                color: p.gold,
               ),
             ),
           ),
-          onTap: () => _openDetail(r),
+          onTap: () => _openDetail(context, r),
         );
       },
     );
   }
 
-  Widget _typeIcon(String type) {
+  Widget _typeIcon(BuildContext context, String type) {
+    final p = VillumPalette.of(context);
     IconData icon;
     Color color;
     switch (type) {
@@ -271,11 +271,11 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
         break;
       case 'monster':
         icon = Icons.pets;
-        color = VillumTheme.hpDying;
+        color = p.hpDying;
         break;
       case 'equipment':
         icon = Icons.shield_outlined;
-        color = VillumTheme.gold;
+        color = p.gold;
         break;
       case 'race':
         icon = Icons.face;
@@ -287,7 +287,7 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
         break;
       default:
         icon = Icons.article_outlined;
-        color = VillumTheme.parchmentMuted;
+        color = p.textSecondary;
     }
     return Container(
       width: 40,
@@ -314,10 +314,11 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
     return r.type;
   }
 
-  void _openDetail(CompendiumSearchResult r) {
+  void _openDetail(BuildContext context, CompendiumSearchResult r) {
+    final p = VillumPalette.of(context);
     showModalBottomSheet(
       context: context,
-      backgroundColor: VillumTheme.surfaceCard,
+      backgroundColor: p.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -329,7 +330,7 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
           children: [
             Row(
               children: [
-                _typeIcon(r.type),
+                _typeIcon(ctx, r.type),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -346,7 +347,7 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
                         _subtitle(r),
                         style: GoogleFonts.lora(
                           fontSize: 12,
-                          color: VillumTheme.parchmentMuted,
+                          color: p.textSecondary,
                         ),
                       ),
                     ],
@@ -357,10 +358,7 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
             const SizedBox(height: 12),
             Text(
               'Full details live in the Villum web app. This preview shows the indexed compendium hit — tap Open to view it on the server.',
-              style: GoogleFonts.lora(
-                fontSize: 12,
-                color: VillumTheme.parchmentMuted,
-              ),
+              style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
             ),
             const SizedBox(height: 14),
             SizedBox(

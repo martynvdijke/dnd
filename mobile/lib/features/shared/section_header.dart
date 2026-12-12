@@ -20,6 +20,7 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     return Padding(
       padding: padding,
       child: Row(
@@ -29,13 +30,11 @@ class SectionHeader extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: VillumTheme.gold.withValues(alpha: 0.14),
+                color: p.gold.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: VillumTheme.gold.withValues(alpha: 0.28),
-                ),
+                border: Border.all(color: p.gold.withValues(alpha: 0.28)),
               ),
-              child: Icon(icon, size: 16, color: VillumTheme.gold),
+              child: Icon(icon, size: 16, color: p.gold),
             ),
             const SizedBox(width: 10),
           ],
@@ -49,7 +48,7 @@ class SectionHeader extends StatelessWidget {
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.2,
-                    color: VillumTheme.goldLight,
+                    color: p.goldLight,
                   ),
                 ),
                 if (subtitle != null)
@@ -59,7 +58,7 @@ class SectionHeader extends StatelessWidget {
                       subtitle!,
                       style: GoogleFonts.lora(
                         fontSize: 12,
-                        color: VillumTheme.parchmentMuted,
+                        color: p.textSecondary,
                       ),
                     ),
                   ),
@@ -77,6 +76,7 @@ class VillumDivider extends StatelessWidget {
   const VillumDivider({super.key});
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     return Container(
       height: 1,
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -84,7 +84,7 @@ class VillumDivider extends StatelessWidget {
         gradient: LinearGradient(
           colors: [
             Colors.transparent,
-            VillumTheme.gold.withValues(alpha: 0.35),
+            p.gold.withValues(alpha: 0.35),
             Colors.transparent,
           ],
         ),

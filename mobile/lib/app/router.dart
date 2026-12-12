@@ -11,6 +11,7 @@ import '../features/compendium/compendium_screen.dart';
 import '../features/dm_tools/dm_tools_screen.dart';
 import '../features/ink/ink_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
+import '../features/settings/settings_screen.dart';
 
 // Refresh listenable that rebuilds GoRouter when auth state changes.
 class AuthRefresh extends ChangeNotifier {
@@ -65,6 +66,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           return OnboardingScreen(forceSetup: setup);
         },
       ),
+      GoRoute(path: '/settings', builder: (c, s) => const SettingsScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => VillumShell(shell: shell),
         branches: [

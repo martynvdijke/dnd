@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/router.dart';
 import 'app/theme.dart';
+import 'app/theme_mode.dart';
 import 'core/auth_repository.dart';
 import 'core/config.dart';
 import 'core/providers.dart';
@@ -129,11 +130,13 @@ class _VillumAppState extends ConsumerState<VillumApp>
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(goRouterProvider);
+    // Both themes are complete; the user's choice (Settings) decides, and
+    // `system` follows the device. Persisted via themeModeProvider.
     return MaterialApp.router(
       title: 'Villum',
-      theme: VillumTheme.dark,
+      theme: VillumTheme.light,
       darkTheme: VillumTheme.dark,
-      themeMode: ThemeMode.dark,
+      themeMode: ref.watch(themeModeProvider).mode,
       routerConfig: router,
       scaffoldMessengerKey: _messengerKey,
       debugShowCheckedModeBanner: false,

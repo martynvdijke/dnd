@@ -43,6 +43,7 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     final isDm = _isDm(auth);
+    final p = VillumPalette.of(context);
 
     if (!isDm) {
       return Scaffold(
@@ -68,15 +69,15 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
         ),
         bottom: TabBar(
           controller: _tab,
-          labelColor: VillumTheme.gold,
-          unselectedLabelColor: VillumTheme.parchmentMuted,
-          indicatorColor: VillumTheme.gold,
+          labelColor: p.gold,
+          unselectedLabelColor: p.textSecondary,
+          indicatorColor: p.gold,
           labelStyle: GoogleFonts.cinzel(
             fontSize: 11,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.6,
           ),
-        tabs: const [
+          tabs: const [
             Tab(text: 'SCREEN'),
             Tab(text: 'GENERATORS'),
             Tab(text: 'AI DRAFT'),
@@ -96,7 +97,7 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
       ),
       body: Column(
         children: [
-          _campaignPicker(),
+          _campaignPicker(context),
           Expanded(
             child: TabBarView(
               controller: _tab,
@@ -112,7 +113,8 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
     );
   }
 
-  Widget _campaignPicker() {
+  Widget _campaignPicker(BuildContext context) {
+    final p = VillumPalette.of(context);
     final async = ref.watch(campaignsListProvider);
     return async.when(
       loading: () => const LinearProgressIndicator(minHeight: 2),
@@ -120,11 +122,7 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            const Icon(
-              Icons.error_outline,
-              size: 18,
-              color: VillumTheme.hpDying,
-            ),
+            Icon(Icons.error_outline, size: 18, color: p.hpDying),
             const SizedBox(width: 8),
             Expanded(
               child: Text(e.toString(), style: GoogleFonts.lora(fontSize: 12)),
@@ -143,15 +141,12 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
             padding: const EdgeInsets.all(12),
             child: Text(
               'No campaigns.',
-              style: GoogleFonts.lora(
-                fontSize: 12,
-                color: VillumTheme.parchmentMuted,
-              ),
+              style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
             ),
           );
         }
         return Container(
-          color: VillumTheme.surfaceDark,
+          color: p.surface,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: DropdownButtonFormField<int>(
             key: ValueKey(_campaignId),
@@ -194,6 +189,7 @@ class _DmScreenTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = VillumPalette.of(context);
     if (campaignId == null) {
       return const EmptyState(
         icon: Icons.dashboard_outlined,
@@ -231,10 +227,8 @@ class _DmScreenTab extends ConsumerWidget {
                             ),
                             decoration: BoxDecoration(
                               color: dm.combat.active
-                                  ? VillumTheme.hpHealthy.withValues(
-                                      alpha: 0.18,
-                                    )
-                                  : VillumTheme.surfaceElevated,
+                                  ? p.hpHealthy.withValues(alpha: 0.18)
+                                  : p.elevated,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -245,8 +239,8 @@ class _DmScreenTab extends ConsumerWidget {
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
                                 color: dm.combat.active
-                                    ? VillumTheme.hpHealthy
-                                    : VillumTheme.parchmentMuted,
+                                    ? p.hpHealthy
+                                    : p.textSecondary,
                               ),
                             ),
                           ),
@@ -254,17 +248,13 @@ class _DmScreenTab extends ConsumerWidget {
                           if (dm.ambience.track.isNotEmpty)
                             Row(
                               children: [
-                                const Icon(
-                                  Icons.music_note,
-                                  size: 14,
-                                  color: VillumTheme.gold,
-                                ),
+                                Icon(Icons.music_note, size: 14, color: p.gold),
                                 const SizedBox(width: 4),
                                 Text(
                                   dm.ambience.track,
                                   style: GoogleFonts.lora(
                                     fontSize: 11,
-                                    color: VillumTheme.parchmentMuted,
+                                    color: p.textSecondary,
                                   ),
                                 ),
                               ],
@@ -277,7 +267,7 @@ class _DmScreenTab extends ConsumerWidget {
                           'No active combat.',
                           style: GoogleFonts.lora(
                             fontSize: 12,
-                            color: VillumTheme.parchmentMuted,
+                            color: p.textSecondary,
                           ),
                         )
                       else
@@ -299,9 +289,7 @@ class _DmScreenTab extends ConsumerWidget {
                                   width: 28,
                                   height: 28,
                                   decoration: BoxDecoration(
-                                    color: isActive
-                                        ? VillumTheme.gold
-                                        : VillumTheme.surfaceElevated,
+                                    color: isActive ? p.gold : p.elevated,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Center(
@@ -311,8 +299,8 @@ class _DmScreenTab extends ConsumerWidget {
                                         fontSize: 11,
                                         fontWeight: FontWeight.w800,
                                         color: isActive
-                                            ? VillumTheme.ink
-                                            : VillumTheme.parchment,
+                                            ? p.onGold
+                                            : p.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -331,15 +319,15 @@ class _DmScreenTab extends ConsumerWidget {
                                   'HP $hpC/$hpM',
                                   style: GoogleFonts.lora(
                                     fontSize: 11,
-                                    color: VillumTheme.parchmentMuted,
+                                    color: p.textSecondary,
                                   ),
                                 ),
                                 if (isActive) ...[
                                   const SizedBox(width: 6),
-                                  const Icon(
+                                  Icon(
                                     Icons.play_arrow,
                                     size: 16,
-                                    color: VillumTheme.gold,
+                                    color: p.gold,
                                   ),
                                 ],
                               ],
@@ -358,14 +346,16 @@ class _DmScreenTab extends ConsumerWidget {
                     'No party members in this campaign.',
                     style: GoogleFonts.lora(
                       fontSize: 12,
-                      color: VillumTheme.parchmentMuted,
+                      color: p.textSecondary,
                     ),
                   ),
                 )
               else
-                ...dm.party.map((p) {
-                  final ratio = p.hpMax > 0 ? p.hpCurrent / p.hpMax : 1.0;
-                  final c = VillumTheme.hpColor(ratio);
+                ...dm.party.map((member) {
+                  final ratio = member.hpMax > 0
+                      ? member.hpCurrent / member.hpMax
+                      : 1.0;
+                  final c = p.hpFor(ratio);
                   return Card(
                     margin: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -387,7 +377,7 @@ class _DmScreenTab extends ConsumerWidget {
                             ),
                             child: Center(
                               child: Text(
-                                p.name.isNotEmpty ? p.name[0] : '?',
+                                member.name.isNotEmpty ? member.name[0] : '?',
                                 style: GoogleFonts.cinzel(
                                   fontWeight: FontWeight.w700,
                                   color: c,
@@ -401,24 +391,24 @@ class _DmScreenTab extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  p.name,
+                                  member.name,
                                   style: GoogleFonts.lora(
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 Text(
-                                  'HP ${p.hpCurrent}/${p.hpMax} · AC ${p.ac}',
+                                  'HP ${member.hpCurrent}/${member.hpMax} · AC ${member.ac}',
                                   style: GoogleFonts.lora(
                                     fontSize: 11,
-                                    color: VillumTheme.parchmentMuted,
+                                    color: p.textSecondary,
                                   ),
                                 ),
-                                if (p.conditions.isNotEmpty)
+                                if (member.conditions.isNotEmpty)
                                   Padding(
                                     padding: const EdgeInsets.only(top: 4),
                                     child: Wrap(
                                       spacing: 6,
-                                      children: p.conditions
+                                      children: member.conditions
                                           .map(
                                             (cond) => Container(
                                               padding:
@@ -427,8 +417,9 @@ class _DmScreenTab extends ConsumerWidget {
                                                     vertical: 2,
                                                   ),
                                               decoration: BoxDecoration(
-                                                color: VillumTheme.hpDying
-                                                    .withValues(alpha: 0.14),
+                                                color: p.hpDying.withValues(
+                                                  alpha: 0.14,
+                                                ),
                                                 borderRadius:
                                                     BorderRadius.circular(8),
                                               ),
@@ -436,7 +427,7 @@ class _DmScreenTab extends ConsumerWidget {
                                                 cond,
                                                 style: GoogleFonts.lora(
                                                   fontSize: 10,
-                                                  color: VillumTheme.hpDying,
+                                                  color: p.hpDying,
                                                 ),
                                               ),
                                             ),
@@ -451,7 +442,7 @@ class _DmScreenTab extends ConsumerWidget {
                             width: 44,
                             height: 6,
                             decoration: BoxDecoration(
-                              color: VillumTheme.inkMid,
+                              color: p.inset,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: FractionallySizedBox(
@@ -480,7 +471,7 @@ class _DmScreenTab extends ConsumerWidget {
                   padding: const EdgeInsets.all(14),
                   child: Row(
                     children: [
-                      const Icon(Icons.music_note, color: VillumTheme.gold),
+                      Icon(Icons.music_note, color: p.gold),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -500,7 +491,7 @@ class _DmScreenTab extends ConsumerWidget {
                                   : 'Idle',
                               style: GoogleFonts.lora(
                                 fontSize: 11,
-                                color: VillumTheme.parchmentMuted,
+                                color: p.textSecondary,
                               ),
                             ),
                           ],
@@ -588,6 +579,7 @@ class _GeneratorsTabState extends ConsumerState<_GeneratorsTab> {
 
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
@@ -609,7 +601,7 @@ class _GeneratorsTabState extends ConsumerState<_GeneratorsTab> {
                   label: Text(k),
                   selected: sel,
                   onSelected: (_) => setState(() => _selected = k),
-                  selectedColor: VillumTheme.gold.withValues(alpha: 0.22),
+                  selectedColor: p.gold.withValues(alpha: 0.22),
                 );
               }).toList(),
             ),
@@ -621,12 +613,12 @@ class _GeneratorsTabState extends ConsumerState<_GeneratorsTab> {
               child: FilledButton.icon(
                 onPressed: _loading ? null : _roll,
                 icon: _loading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: VillumTheme.ink,
+                          color: p.onGold,
                         ),
                       )
                     : const Icon(Icons.casino),
@@ -644,18 +636,14 @@ class _GeneratorsTabState extends ConsumerState<_GeneratorsTab> {
                   children: [
                     Row(
                       children: [
-                        const Icon(
-                          Icons.auto_awesome,
-                          size: 16,
-                          color: VillumTheme.gold,
-                        ),
+                        Icon(Icons.auto_awesome, size: 16, color: p.gold),
                         const SizedBox(width: 8),
                         Text(
                           _selected.toUpperCase(),
                           style: GoogleFonts.cinzel(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: VillumTheme.gold,
+                            color: p.gold,
                           ),
                         ),
                         const Spacer(),
@@ -677,7 +665,7 @@ class _GeneratorsTabState extends ConsumerState<_GeneratorsTab> {
                       style: GoogleFonts.lora(
                         fontSize: 14,
                         height: 1.45,
-                        color: VillumTheme.parchment,
+                        color: p.textPrimary,
                       ),
                     ),
                   ],
@@ -689,10 +677,7 @@ class _GeneratorsTabState extends ConsumerState<_GeneratorsTab> {
               padding: const EdgeInsets.all(24),
               child: Text(
                 'Pick a generator and roll.',
-                style: GoogleFonts.lora(
-                  fontSize: 12,
-                  color: VillumTheme.parchmentMuted,
-                ),
+                style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -826,6 +811,7 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
 
   @override
   Widget build(BuildContext context) {
+    final p = VillumPalette.of(context);
     return Column(
       children: [
         Padding(
@@ -836,12 +822,12 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: _status == 'drafting'
-                      ? VillumTheme.gold.withValues(alpha: 0.18)
+                      ? p.gold.withValues(alpha: 0.18)
                       : _status == 'chatting'
-                      ? VillumTheme.hpTemp.withValues(alpha: 0.18)
-                      : VillumTheme.surfaceElevated,
+                      ? p.hpTemp.withValues(alpha: 0.18)
+                      : p.elevated,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: VillumTheme.inkLight),
+                  border: Border.all(color: p.border),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -852,10 +838,10 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: _status == 'drafting'
-                            ? VillumTheme.gold
+                            ? p.gold
                             : _status == 'chatting'
-                            ? VillumTheme.hpTemp
-                            : VillumTheme.hpHealthy,
+                            ? p.hpTemp
+                            : p.hpHealthy,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -864,7 +850,7 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
                       style: GoogleFonts.cinzel(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
-                        color: VillumTheme.parchment,
+                        color: p.textPrimary,
                       ),
                     ),
                   ],
@@ -887,18 +873,14 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
-                        Icons.smart_toy_outlined,
-                        size: 40,
-                        color: VillumTheme.gold,
-                      ),
+                      Icon(Icons.smart_toy_outlined, size: 40, color: p.gold),
                       const SizedBox(height: 12),
                       Text(
                         'AI Draft Assistant',
                         style: GoogleFonts.cinzel(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: VillumTheme.parchment,
+                          color: p.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -906,7 +888,7 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
                         'Describe what you want to draft — an NPC, encounter, location, or lore note. The assistant will iterate with you, then commit it to your campaign.',
                         style: GoogleFonts.lora(
                           fontSize: 12,
-                          color: VillumTheme.parchmentMuted,
+                          color: p.textSecondary,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -925,11 +907,11 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
                     if (_session!.draft != null &&
                         i == _session!.messages.length) {
                       return Card(
-                        color: VillumTheme.gold.withValues(alpha: 0.08),
+                        color: p.gold.withValues(alpha: 0.08),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                           side: BorderSide(
-                            color: VillumTheme.gold.withValues(alpha: 0.3),
+                            color: p.gold.withValues(alpha: 0.3),
                           ),
                         ),
                         child: Padding(
@@ -942,7 +924,7 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
                                 style: GoogleFonts.cinzel(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
-                                  color: VillumTheme.gold,
+                                  color: p.gold,
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -950,7 +932,7 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
                                 _session!.draft.toString(),
                                 style: GoogleFonts.lora(
                                   fontSize: 13,
-                                  color: VillumTheme.parchment,
+                                  color: p.textPrimary,
                                 ),
                               ),
                             ],
@@ -975,20 +957,20 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
                         ),
                         decoration: BoxDecoration(
                           color: isUser
-                              ? VillumTheme.gold.withValues(alpha: 0.18)
-                              : VillumTheme.surfaceCard,
+                              ? p.gold.withValues(alpha: 0.18)
+                              : p.card,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isUser
-                                ? VillumTheme.gold.withValues(alpha: 0.3)
-                                : VillumTheme.inkLight,
+                                ? p.gold.withValues(alpha: 0.3)
+                                : p.border,
                           ),
                         ),
                         child: SelectableText(
                           m.content,
                           style: GoogleFonts.lora(
                             fontSize: 13,
-                            color: VillumTheme.parchment,
+                            color: p.textPrimary,
                           ),
                         ),
                       ),
@@ -1040,12 +1022,12 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
                     ),
                   ),
                   child: _busy
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: VillumTheme.ink,
+                            color: p.onGold,
                           ),
                         )
                       : const Icon(Icons.send, size: 18),
