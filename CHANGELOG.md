@@ -1,3 +1,10 @@
+## [3.9.2](https://github.com/martynvdijke/dnd/compare/v3.9.1...v3.9.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **mobile:** keep coin and compendium type colours legible in light mode ([#281](https://github.com/martynvdijke/dnd/issues/281)) ([cc74402](https://github.com/martynvdijke/dnd/commit/cc74402812ffd14d26eb1271010fe12d744d22b1)), closes [#C0C0C0](https://github.com/martynvdijke/dnd/issues/C0C0C0) [#E5E4E2](https://github.com/martynvdijke/dnd/issues/E5E4E2) [#4FC3F7](https://github.com/martynvdijke/dnd/issues/4FC3F7)
+
 ## [3.9.1](https://github.com/martynvdijke/dnd/compare/v3.9.0...v3.9.1) (2026-12-13)
 
 
