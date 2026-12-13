@@ -37,6 +37,13 @@ class VillumPalette extends ThemeExtension<VillumPalette> {
     required this.onSemanticFill,
     required this.conditionBg,
     required this.conditionFg,
+    required this.coinCopper,
+    required this.coinSilver,
+    required this.coinElectrum,
+    required this.coinPlatinum,
+    required this.compendiumSpell,
+    required this.compendiumRace,
+    required this.compendiumFeat,
     required this.neutralEmphasis,
     required this.imageScrim,
   });
@@ -115,6 +122,32 @@ class VillumPalette extends ThemeExtension<VillumPalette> {
   /// Condition chip label.
   final Color conditionFg;
 
+  /// The copper coin marker on the character sheet. Read as text and as a
+  /// hairline on an 18% tint of itself, so it has to carry its own weight.
+  final Color coinCopper;
+
+  /// The silver coin marker. Metals are hue, not brightness: on paper silver
+  /// and platinum land at nearly the same lightness and are told apart by cast.
+  final Color coinSilver;
+
+  /// The electrum coin marker.
+  final Color coinElectrum;
+
+  /// The platinum coin marker. Its gold sibling is [gold], which already
+  /// carries the right contrast in both modes.
+  final Color coinPlatinum;
+
+  /// Compendium type accents, used as an icon colour on a 14% tint of itself.
+  /// They label a content type, so they sit next to [textSecondary], not in
+  /// place of it: each clears graphical contrast (3:1) with room to spare.
+  final Color compendiumSpell;
+
+  /// Compendium type accent: race.
+  final Color compendiumRace;
+
+  /// Compendium type accent: feat.
+  final Color compendiumFeat;
+
   /// A mode-independent dim accent, for "nothing happened" states that stay
   /// quiet on a card.
   final Color neutralEmphasis;
@@ -149,6 +182,13 @@ class VillumPalette extends ThemeExtension<VillumPalette> {
     onSemanticFill: Color(0xFF1A1410),
     conditionBg: Color(0xFF3A3328),
     conditionFg: Color(0xFFF5ECD7),
+    coinCopper: Color(0xFFB87333),
+    coinSilver: Color(0xFFC0C0C0),
+    coinElectrum: Color(0xFF8CA68E),
+    coinPlatinum: Color(0xFFE5E4E2),
+    compendiumSpell: Color(0xFF7E57C2),
+    compendiumRace: Color(0xFF4FC3F7),
+    compendiumFeat: Color(0xFFFFB74D),
     neutralEmphasis: Color(0xFF3D352D),
     imageScrim: Color(0xFF1A1410),
   );
@@ -162,6 +202,14 @@ class VillumPalette extends ThemeExtension<VillumPalette> {
   /// away from `card`): textPrimary 11.1:1, textSecondary 6.2:1, gold 4.9:1,
   /// goldDark 6.3:1 — AA for body text everywhere, and the gold never appears
   /// as the raw #B8963E, which is only 2.4:1 on paper.
+  ///
+  /// The metal and type accents are in the same position, and are measured
+  /// against the tint they are actually drawn on (their own colour at 18% or
+  /// 14% over the surface), not against the bare surface: copper 4.8:1,
+  /// silver 5.0:1, electrum 4.9:1, platinum 4.7:1 on `card`, and the
+  /// compendium accents 4.7–5.1:1 on `background`, the worst surface they sit
+  /// on. Their raw dark-mode values would land between 1.2:1 (platinum on
+  /// `card`) and 4.1:1 (spell violet on `background`) instead.
   static const VillumPalette light = VillumPalette(
     brightness: Brightness.light,
     background: Color(0xFFEDE2C8),
@@ -187,6 +235,13 @@ class VillumPalette extends ThemeExtension<VillumPalette> {
     onSemanticFill: Color(0xFFFBF4E6),
     conditionBg: Color(0xFFE9DBB8),
     conditionFg: Color(0xFF2B2118),
+    coinCopper: Color(0xFF8A4F16),
+    coinSilver: Color(0xFF585C60),
+    coinElectrum: Color(0xFF47644C),
+    coinPlatinum: Color(0xFF57626D),
+    compendiumSpell: Color(0xFF5B3AA6),
+    compendiumRace: Color(0xFF135D75),
+    compendiumFeat: Color(0xFF7A4800),
     neutralEmphasis: Color(0xFF3D352D),
     imageScrim: Color(0xFF1A1410),
   );
@@ -244,6 +299,13 @@ class VillumPalette extends ThemeExtension<VillumPalette> {
     Color? onSemanticFill,
     Color? conditionBg,
     Color? conditionFg,
+    Color? coinCopper,
+    Color? coinSilver,
+    Color? coinElectrum,
+    Color? coinPlatinum,
+    Color? compendiumSpell,
+    Color? compendiumRace,
+    Color? compendiumFeat,
     Color? neutralEmphasis,
     Color? imageScrim,
   }) => VillumPalette(
@@ -271,6 +333,13 @@ class VillumPalette extends ThemeExtension<VillumPalette> {
     onSemanticFill: onSemanticFill ?? this.onSemanticFill,
     conditionBg: conditionBg ?? this.conditionBg,
     conditionFg: conditionFg ?? this.conditionFg,
+    coinCopper: coinCopper ?? this.coinCopper,
+    coinSilver: coinSilver ?? this.coinSilver,
+    coinElectrum: coinElectrum ?? this.coinElectrum,
+    coinPlatinum: coinPlatinum ?? this.coinPlatinum,
+    compendiumSpell: compendiumSpell ?? this.compendiumSpell,
+    compendiumRace: compendiumRace ?? this.compendiumRace,
+    compendiumFeat: compendiumFeat ?? this.compendiumFeat,
     neutralEmphasis: neutralEmphasis ?? this.neutralEmphasis,
     imageScrim: imageScrim ?? this.imageScrim,
   );
@@ -305,6 +374,13 @@ class VillumPalette extends ThemeExtension<VillumPalette> {
       onSemanticFill: Color.lerp(onSemanticFill, other.onSemanticFill, t)!,
       conditionBg: Color.lerp(conditionBg, other.conditionBg, t)!,
       conditionFg: Color.lerp(conditionFg, other.conditionFg, t)!,
+      coinCopper: Color.lerp(coinCopper, other.coinCopper, t)!,
+      coinSilver: Color.lerp(coinSilver, other.coinSilver, t)!,
+      coinElectrum: Color.lerp(coinElectrum, other.coinElectrum, t)!,
+      coinPlatinum: Color.lerp(coinPlatinum, other.coinPlatinum, t)!,
+      compendiumSpell: Color.lerp(compendiumSpell, other.compendiumSpell, t)!,
+      compendiumRace: Color.lerp(compendiumRace, other.compendiumRace, t)!,
+      compendiumFeat: Color.lerp(compendiumFeat, other.compendiumFeat, t)!,
       neutralEmphasis: Color.lerp(neutralEmphasis, other.neutralEmphasis, t)!,
       imageScrim: Color.lerp(imageScrim, other.imageScrim, t)!,
     );

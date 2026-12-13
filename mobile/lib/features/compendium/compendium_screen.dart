@@ -267,7 +267,7 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
     switch (type) {
       case 'spell':
         icon = Icons.auto_fix_high;
-        color = const Color(0xFF7E57C2);
+        color = p.compendiumSpell;
         break;
       case 'monster':
         icon = Icons.pets;
@@ -279,11 +279,11 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
         break;
       case 'race':
         icon = Icons.face;
-        color = const Color(0xFF4FC3F7);
+        color = p.compendiumRace;
         break;
       case 'feat':
         icon = Icons.emoji_events_outlined;
-        color = const Color(0xFFFFB74D);
+        color = p.compendiumFeat;
         break;
       default:
         icon = Icons.article_outlined;

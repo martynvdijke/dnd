@@ -1147,11 +1147,11 @@ class _InventoryTab extends ConsumerWidget {
                   else
                     Row(
                       children: [
-                        _coin(context, 'CP', cur.cp, const Color(0xFFB87333)),
-                        _coin(context, 'SP', cur.sp, const Color(0xFFC0C0C0)),
-                        _coin(context, 'EP', cur.ep, const Color(0xFF8CA68E)),
+                        _coin(context, 'CP', cur.cp, p.coinCopper),
+                        _coin(context, 'SP', cur.sp, p.coinSilver),
+                        _coin(context, 'EP', cur.ep, p.coinElectrum),
                         _coin(context, 'GP', cur.gp, p.gold),
-                        _coin(context, 'PP', cur.pp, const Color(0xFFE5E4E2)),
+                        _coin(context, 'PP', cur.pp, p.coinPlatinum),
                       ],
                     ),
                   const SizedBox(height: 10),
