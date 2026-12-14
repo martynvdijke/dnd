@@ -20,7 +20,9 @@ export type ViewState =
   | 'campaignOverview'
   | 'world'
   | 'battlemap'
-  | 'recaps';
+  | 'recaps'
+  | 'rules'
+  | 'homebrew';
 
 export type SessionModeState = 'normal' | 'session';
 

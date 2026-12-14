@@ -1,4 +1,5 @@
 import { expose } from './lib/expose';
+import { initTheme as initSharedTheme, toggleTheme as toggleSharedTheme } from './lib/theme';
 import { api, setCsrfToken, setApiToken, setCurrentUser, clearApiToken, setUnauthorizedHandler } from './admin/state';
 import './admin/site-settings';
 import './admin/api-tokens';
@@ -41,26 +42,10 @@ async function ensureApiToken(username: string): Promise<void> {
   await provisionApiToken(key);
 }
 
-function toggleTheme() {
-  const html = document.documentElement;
-  const isDark = html.getAttribute('data-theme') === 'dark';
-  const newTheme = isDark ? 'light' : 'dark';
-  html.setAttribute('data-theme', newTheme);
-  localStorage.setItem('villum-theme', newTheme);
-  const icon = document.getElementById('themeIcon');
-  if (icon) icon.className = isDark ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
-}
-expose('toggleTheme', toggleTheme);
-
-function initTheme() {
-  const saved = localStorage.getItem('villum-theme') || 'light';
-  document.documentElement.setAttribute('data-theme', saved);
-  const icon = document.getElementById('themeIcon');
-  if (icon) icon.className = saved === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-}
+expose('toggleTheme', toggleSharedTheme);
 
 async function init() {
-  initTheme();
+  initSharedTheme();
   try {
     const cu = await api('GET', '/api/user/me');
     setCurrentUser(cu);
@@ -86,15 +71,29 @@ async function init() {
   }
 }
 
+function panelIdForTab(tab: string): string {
+  // users -> adminUsers, unified-compendium -> adminUnifiedCompendium,
+  // e-ink -> adminEInk, ai-endpoints -> adminAiEndpoints (capitalize joins parts)
+  const parts = tab.split('-').map(p => capitalize(p));
+  return 'admin' + parts.join('');
+}
+
 function showAdminTab(tab: string) {
-  document.querySelectorAll('#adminTabs .nav-link').forEach(el => el.classList.remove('active'));
-  const tabBtn = document.getElementById('tab' + capitalize(tab) + 'Btn');
-  if (tabBtn) tabBtn.classList.add('active');
-  const allTabs = ['users', 'unified-compendium', 'backup', 'email', 'push', 'telegram', 'wled', 'ai-endpoints', 'analytics', 'telemetry', 'events', 'import', 'e-ink', 'settings', 'logs'];
+  document.querySelectorAll<HTMLElement>('#adminTabs [role="tab"], #adminTabs .nav-link').forEach(el => {
+    el.classList.remove('active');
+    el.setAttribute('aria-selected', 'false');
+    el.setAttribute('tabindex', '-1');
+  });
+  const tabBtn = document.querySelector<HTMLElement>(`#adminTabs [data-admin-tab="${tab}"]`)
+    || document.getElementById('tab' + capitalize(tab) + 'Btn');
+  if (tabBtn) {
+    tabBtn.classList.add('active');
+    tabBtn.setAttribute('aria-selected', 'true');
+    tabBtn.setAttribute('tabindex', '0');
+  }
+  const allTabs = ['users', 'unified-compendium', 'backup', 'email', 'push', 'telegram', 'wled', 'ai-endpoints', 'analytics', 'telemetry', 'events', 'import', 'e-ink', 'settings', 'trmnl', 'logs'];
   allTabs.forEach(s => {
-    const parts = s.split('-').map((p, i) => i === 0 ? capitalize(p) : capitalize(p));
-    const id = 'admin' + parts.join('');
-    const el = document.getElementById(id);
+    const el = document.getElementById(panelIdForTab(s));
     if (el) el.style.display = s === tab ? 'block' : 'none';
   });
   const w = window as any;

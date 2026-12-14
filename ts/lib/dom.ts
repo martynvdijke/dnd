@@ -4,9 +4,17 @@ import * as bootstrap from 'bootstrap';
 let modalEl: HTMLElement | null = null;
 let loadingCount = 0;
 let loadingTimer: ReturnType<typeof setTimeout> | null = null;
+let modalReturnFocus: HTMLElement | null = null;
 
 function getModal(): any {
   if (!modalEl) modalEl = document.getElementById('genericModal');
+  if (modalEl) {
+    modalEl.setAttribute('role', 'dialog');
+    modalEl.setAttribute('aria-modal', 'true');
+    if (document.getElementById('genericModalTitle')) {
+      modalEl.setAttribute('aria-labelledby', 'genericModalTitle');
+    }
+  }
   let inst = bootstrap.Modal.getInstance(modalEl!);
   if (!inst) inst = new bootstrap.Modal(modalEl!, { backdrop: true, keyboard: true });
   return inst;
@@ -42,6 +50,8 @@ export function capitalize(s: string): string {
 
 export function showModal(title: string, bodyHtml: string): void {
   const modal = getModal();
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active !== document.body) modalReturnFocus = active;
   document.getElementById('genericModalTitle')!.textContent = title;
   const body = document.getElementById('genericModalBody')!;
   body.innerHTML = bodyHtml;
@@ -53,6 +63,37 @@ export function showModal(title: string, bodyHtml: string): void {
     htmx.process(body);
   }
   modal.show();
+}
+
+/**
+ * Open the shared generic modal and load a server-rendered HTMX form into it.
+ * Used by FAB actions that mirror the "New ..." buttons inside HTMX lists.
+ */
+export function showHtmxModal(title: string, url: string): void {
+  const titleEl = document.getElementById('genericModalTitle');
+  const body = document.getElementById('genericModalBody');
+  if (!titleEl || !body) return;
+  titleEl.textContent = title;
+  const loading = '<div class="text-center py-3"><i class="fa-solid fa-spinner fa-spin me-1" aria-hidden="true"></i>Loading...</div>';
+  const modal = getModal();
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active !== document.body) modalReturnFocus = active;
+  body.innerHTML = loading;
+  modal.show();
+  const htmx = (window as any).htmx;
+  if (htmx && typeof htmx.ajax === 'function') {
+    htmx.ajax('GET', url, { target: body, swap: 'innerHTML' });
+  } else {
+    fetch(url, { credentials: 'include' })
+      .then((r) => r.text())
+      .then((html) => {
+        body.innerHTML = html;
+        if (htmx && typeof htmx.process === 'function') htmx.process(body);
+      })
+      .catch(() => {
+        body.innerHTML = '<div class="alert alert-danger mb-0" role="alert">Could not load the form.</div>';
+      });
+  }
 }
 
 let pendingHide: HTMLElement | null = null;
@@ -78,6 +119,11 @@ export function hideModal(): void {
   const el = document.getElementById('genericModal');
   modal.hide();
   clearModalChrome(el);
+  const restore = modalReturnFocus;
+  modalReturnFocus = null;
+  if (restore && restore.isConnected) {
+    setTimeout(() => { try { restore.focus(); } catch { /* element gone */ } }, 0);
+  }
   if (!el || !el.classList.contains('show')) {
     pendingHide = null;
     return;
@@ -129,7 +175,7 @@ export function toast(msg: string, opts?: ToastOpts | boolean, duration = 5000):
     <div class="toast align-items-center text-white ${bg} border-0 mb-2" id="${id}" role="status">
       <div class="d-flex">
         <div class="toast-body">${safe}</div>
-        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
       </div>
     </div>`;
   const el = document.getElementById(id)!;

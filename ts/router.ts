@@ -26,6 +26,17 @@ export interface Route {
 let currentRoute: Route = { view: 'characters', params: {} };
 let routerInitialized = false;
 
+// Hash aliases that don't match the internal ViewState name. Older links and
+// sidebar data-nav values use the short forms (#/combat, #/encounters).
+const VIEW_ALIASES: Record<string, ViewState> = {
+  combat: 'combatTracker',
+  encounters: 'encounter',
+};
+
+function canonicalView(raw: string): ViewState {
+  return (VIEW_ALIASES[raw] ?? raw) as ViewState;
+}
+
 /**
  * Parse the current location.hash into a Route.
  */
@@ -34,7 +45,7 @@ export function parseHash(hash: string): Route {
   if (!h) return { view: 'characters', params: {} };
 
   const parts = h.split('/');
-  const view = parts[0] as ViewState;
+  const view = canonicalView(parts[0]);
   const params: Record<string, string> = {};
 
   // View-specific param extraction

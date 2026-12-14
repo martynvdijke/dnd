@@ -14,7 +14,7 @@ async function createCharAndOpen(page, name, race, cls) {
   await page.fill('#newName', name);
   await page.fill('#newRace', race);
   await page.fill('#newClass', cls);
-  await page.click('text=Create');
+  await page.click('#genericModal button:has-text("Create")');
   await waitModalClosed(page);
   await page.locator('.character-card').filter({ hasText: name }).waitFor({ state: 'visible', timeout: 10000 });
   await page.locator('.character-card').filter({ hasText: name }).click();

@@ -30,28 +30,30 @@ expose('compendiumNavigateToSearchResult', function (type: string, _id: number):
 
 expose('showCompendium', function (): void {
   showView('compendium');
-  void loadCompendiumMonsters();
+  // Load the tab that is actually selected (Races) instead of rendering the
+  // monster browser underneath the Races tab — that stacked two toolbars on
+  // first open. `loadCompendiumTab` loads the matching pane and hides others.
+  loadCompendiumTab('races');
   void loadCompendiumSchemaTypes();
 });
 
-expose('loadCompendiumTab', function (tab: string): void {
-  document.getElementById('compTabRaces')!.classList.remove('active');
-  document.getElementById('compTabClasses')!.classList.remove('active');
-  document.getElementById('compTabSpells')!.classList.remove('active');
-  document.getElementById('compTabEquipment')!.classList.remove('active');
-  document.getElementById('compTabMonsters')!.classList.remove('active');
-  const tabEl = document.getElementById('compTab' + capitalize(tab));
-  if (tabEl) tabEl.classList.add('active');
+export function loadCompendiumTab(tab: string): void {
   (['races', 'classes', 'spells', 'equipment', 'monsters'] as const).forEach((s) => {
-    const el = document.getElementById('comp' + capitalize(s));
-    if (el) el.style.display = s === tab ? 'block' : 'none';
+    const tabEl = document.getElementById('compTab' + capitalize(s));
+    if (!tabEl) return;
+    const active = s === tab;
+    tabEl.classList.toggle('active', active);
+    tabEl.setAttribute('aria-selected', String(active));
+    const pane = document.getElementById('comp' + capitalize(s));
+    if (pane) pane.style.display = active ? 'block' : 'none';
   });
   if (tab === 'races') void loadCompendiumRaces();
   if (tab === 'classes') void loadCompendiumClasses();
   if (tab === 'spells') void loadCompendiumSpells();
   if (tab === 'equipment') void loadCompendiumEquipment();
   if (tab === 'monsters') void loadCompendiumMonsters();
-});
+}
+expose('loadCompendiumTab', loadCompendiumTab);
 
 // ─── Dynamic Schema Tabs (imported entries) ───
 
@@ -161,7 +163,7 @@ async function loadCompendiumRaces(): Promise<void> {
     const container = document.getElementById('compRaces');
     if (container) {
       container.innerHTML = html;
-      window.htmx.process(container);
+      (window as any).htmx?.process?.(container);
     }
   } catch { /* ignore */ }
 }
@@ -173,7 +175,7 @@ async function loadCompendiumClasses(): Promise<void> {
     const container = document.getElementById('compClasses');
     if (container) {
       container.innerHTML = html;
-      window.htmx.process(container);
+      (window as any).htmx?.process?.(container);
     }
   } catch { /* ignore */ }
 }
@@ -185,7 +187,7 @@ async function loadCompendiumSpells(): Promise<void> {
     const container = document.getElementById('compSpells');
     if (container) {
       container.innerHTML = html;
-      window.htmx.process(container);
+      (window as any).htmx?.process?.(container);
     }
   } catch { /* ignore */ }
 }
@@ -197,7 +199,7 @@ async function loadCompendiumEquipment(): Promise<void> {
     const container = document.getElementById('compEquipment');
     if (container) {
       container.innerHTML = html;
-      window.htmx.process(container);
+      (window as any).htmx?.process?.(container);
     }
   } catch { /* ignore */ }
 }
@@ -206,7 +208,11 @@ async function loadCompendiumMonsters(): Promise<void> {
   try {
     const resp = await fetch('/htmx/compendium-monsters', { credentials: 'include' });
     const html = await resp.text();
-    document.getElementById('compMonsters')!.innerHTML = html;
+    const container = document.getElementById('compMonsters');
+    if (container) {
+      container.innerHTML = html;
+      (window as any).htmx?.process?.(container);
+    }
   } catch { /* ignore */ }
 }
 

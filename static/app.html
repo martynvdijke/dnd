@@ -4,11 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>villum — Character Folio</title>
+<script>(function(){try{var t=localStorage.getItem('villum-theme');if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
 <!-- Fonts are self-hosted: @font-face in /static/style.css, files in /static/fonts -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/rules-homebrew.css">
 <link rel="stylesheet" href="/static/eink.css">
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✧</text></svg>">
@@ -28,7 +30,7 @@
 <nav class="navbar navbar-expand-md sticky-top">
   <div class="container">
     <a class="navbar-brand brand-lockup" href="#"><img src="/static/brand/logo-mark.svg" alt="" class="brand-mark"> <span>villum</span></a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="mainNav">
@@ -52,7 +54,7 @@
       <div class="d-flex me-2" role="search">
         <div class="input-group input-group-sm">
           <input class="form-control" type="search" id="searchInput" data-testid="search-input" placeholder="Search everything..." data-i18n-placeholder="search.placeholder" aria-label="Search" data-i18n-aria-label="search.aria" style="min-width:180px">
-          <button class="btn btn-outline-gold" id="searchBtn" data-testid="search-submit"><i class="fa-solid fa-search" aria-hidden="true"></i></button>
+          <button class="btn btn-outline-gold" id="searchBtn" data-testid="search-submit" aria-label="Search" data-i18n-aria-label="search.aria"><i class="fa-solid fa-search" aria-hidden="true"></i></button>
         </div>
       </div>
       <button class="btn btn-outline-secondary btn-sm me-2" onclick="showTelegramLink()" data-testid="telegram-account-link" title="Link Telegram"><i class="fa-brands fa-telegram me-1" aria-hidden="true"></i>Telegram</button>
@@ -63,7 +65,7 @@
       <option value="en">English</option>
       <option value="nl">Nederlands</option>
     </select>
-    <button class="btn btn-outline-gold btn-sm me-2" id="themeToggle" onclick="toggleTheme()" data-i18n-title="theme.toggle" title="Toggle dark/light mode"><i class="fa-solid fa-moon" aria-hidden="true" id="themeIcon"></i></button>
+    <button class="btn btn-outline-gold btn-sm me-2" id="themeToggle" onclick="toggleTheme()" data-i18n-title="theme.toggle" title="Toggle dark/light mode" aria-label="Toggle dark/light mode" data-i18n-aria-label="theme.toggle"><i class="fa-solid fa-moon" aria-hidden="true" id="themeIcon"></i></button>
   </div>
 </nav>
 
@@ -82,7 +84,7 @@
 <div class="app-sidebar" id="appSidebar">
   <div class="sidebar-header">
     <span class="sidebar-brand brand-lockup"><img src="/static/brand/logo-mark.svg" alt="" class="brand-mark"> <span>villum</span></span>
-    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()" title="Collapse sidebar"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()" title="Collapse sidebar" aria-label="Collapse sidebar" aria-controls="appSidebar" aria-expanded="true"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
   </div>
   <div class="sidebar-section">
     <ul class="sidebar-nav">
@@ -90,6 +92,8 @@
       <li><button class="sidebar-nav-item" data-nav="party" data-testid="nav-party" onclick="showParty()"><i class="fa-solid fa-flag" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.party">Party View</span></button></li>
       <li><button class="sidebar-nav-item" data-nav="shared" data-testid="nav-shared" onclick="openSharedLinks()"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.shared">Shared Links</span></button></li>
       <li><button class="sidebar-nav-item" data-nav="compendium" data-testid="nav-compendium" onclick="showCompendium()"><i class="fa-solid fa-book" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.compendium">Compendium</span></button></li>
+      <li><button class="sidebar-nav-item" data-nav="rules" data-testid="nav-rules" onclick="showRules()"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.rules">Rules</span></button></li>
+      <li><button class="sidebar-nav-item" data-nav="homebrew" data-testid="nav-homebrew" onclick="showHomebrew()"><i class="fa-solid fa-flask" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.homebrew">Homebrew</span></button></li>
       <li><button class="sidebar-nav-item" data-nav="dice" data-testid="nav-dice" onclick="showView('dice');renderDiceTab()"><i class="fa-solid fa-dice" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.dice">Dice</span></button></li>
       <li><button class="sidebar-nav-item" data-nav="encounters" data-testid="nav-encounters" onclick="showEncounterBuilder()"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.encounters">Encounters</span></button></li>
       <li><button class="sidebar-nav-item" data-nav="oneshots" data-testid="nav-oneshots" id="sidebarOneshotNav" style="display:none" onclick="showOneShots()"><i class="fa-solid fa-scroll" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.oneshots">One-Shots</span></button></li>
@@ -151,9 +155,15 @@
     </div>
   </div>
   <div class="mb-3">
-    <input type="text" class="form-control" id="charSearch" placeholder="Search characters... (press / to focus)" oninput="filterCharacters()">
+    <input type="text" class="form-control" id="charSearch" placeholder="Search characters... (press / to focus)" aria-label="Search characters" oninput="filterCharacters()">
   </div>
   <div id="charGrid" class="row g-3"></div>
+  <div id="charEmptyState" class="empty-state">
+    <i class="fa-solid fa-users fa-3x mb-2 d-block text-muted" aria-hidden="true"></i>
+    <p class="fw-bold">No Characters Yet</p>
+    <p class="small text-muted">Add your first hero to begin your adventure.</p>
+    <button class="btn btn-gold btn-sm mt-2" onclick="newChar()"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>New Character</button>
+  </div>
 </div>
 
 <div id="sheetView" style="display:none" data-testid="sheet-view">
@@ -163,7 +173,7 @@
       <p class="text-muted fst-italic mb-0 mt-1" id="sheetSubtitle"></p>
     </div>
     <div class="d-flex gap-2 no-print">
-      <button class="btn btn-outline-primary btn-sm" id="saveCharBtn" onclick="saveCharacter()"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Save</button>
+      <button class="btn btn-gold btn-sm" id="saveCharBtn" onclick="saveCharacter()"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Save</button>
       <button class="btn btn-outline-primary btn-sm" onclick="printChar()"><i class="fa-solid fa-print me-1" aria-hidden="true"></i>Print</button>
       <button class="btn btn-outline-primary btn-sm" onclick="exportChar()"><i class="fa-solid fa-download me-1" aria-hidden="true"></i>Export</button>
       <button class="btn btn-outline-primary btn-sm" data-testid="export-pdf" onclick="exportPdf()"><i class="fa-solid fa-file-pdf me-1" aria-hidden="true"></i>Export PDF</button>
@@ -204,22 +214,22 @@
 <div id="compendiumView" style="display:none" data-testid="compendium-view">
   <h1 class="h2 mb-3"><i class="fa-solid fa-book me-2" aria-hidden="true"></i>Compendium</h1>
   <div class="mb-3">
-    <input type="search" class="form-control" id="compendiumGlobalSearch" placeholder="Search compendium..."
+    <input type="search" class="form-control" id="compendiumGlobalSearch" placeholder="Search compendium..." aria-label="Search compendium"
       hx-get="/htmx/compendium/search" hx-trigger="keyup changed delay:300ms" hx-target="#compendiumGlobalSearchResults" hx-swap="innerHTML">
     <div id="compendiumGlobalSearchResults" class="mt-2"></div>
   </div>
-  <ul class="nav nav-tabs mb-3" id="compendiumTabs">
-    <li class="nav-item"><button class="nav-link active" id="compTabRaces" onclick="loadCompendiumTab('races')"><i class="fa-solid fa-dna me-1" aria-hidden="true"></i>Races</button></li>
-    <li class="nav-item"><button class="nav-link" id="compTabClasses" onclick="loadCompendiumTab('classes')"><i class="fa-solid fa-hat-wizard me-1" aria-hidden="true"></i>Classes</button></li>
-    <li class="nav-item"><button class="nav-link" id="compTabSpells" onclick="loadCompendiumTab('spells')"><i class="fa-solid fa-wand-magic-sparkles me-1" aria-hidden="true"></i>Spells</button></li>
-    <li class="nav-item"><button class="nav-link" id="compTabEquipment" onclick="loadCompendiumTab('equipment')"><i class="fa-solid fa-toolbox me-1" aria-hidden="true"></i>Equipment</button></li>
-    <li class="nav-item"><button class="nav-link" id="compTabMonsters" onclick="loadCompendiumTab('monsters')"><i class="fa-solid fa-dragon me-1" aria-hidden="true"></i>Monsters</button></li>
+  <ul class="nav nav-tabs mb-3" id="compendiumTabs" role="tablist" aria-label="Compendium categories">
+    <li class="nav-item" role="presentation"><button class="nav-link active" id="compTabRaces" role="tab" aria-selected="true" aria-controls="compRaces" onclick="loadCompendiumTab('races')"><i class="fa-solid fa-dna me-1" aria-hidden="true"></i>Races</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="compTabClasses" role="tab" aria-selected="false" aria-controls="compClasses" onclick="loadCompendiumTab('classes')"><i class="fa-solid fa-hat-wizard me-1" aria-hidden="true"></i>Classes</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="compTabSpells" role="tab" aria-selected="false" aria-controls="compSpells" onclick="loadCompendiumTab('spells')"><i class="fa-solid fa-wand-magic-sparkles me-1" aria-hidden="true"></i>Spells</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="compTabEquipment" role="tab" aria-selected="false" aria-controls="compEquipment" onclick="loadCompendiumTab('equipment')"><i class="fa-solid fa-toolbox me-1" aria-hidden="true"></i>Equipment</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="compTabMonsters" role="tab" aria-selected="false" aria-controls="compMonsters" onclick="loadCompendiumTab('monsters')"><i class="fa-solid fa-dragon me-1" aria-hidden="true"></i>Monsters</button></li>
   </ul>
-  <div id="compRaces"></div>
-  <div id="compClasses" style="display:none"></div>
-  <div id="compSpells" style="display:none"><div class="ornament">✦ Loading spells... ✦</div></div>
-  <div id="compEquipment" style="display:none"></div>
-  <div id="compMonsters"></div>
+  <div id="compRaces" role="tabpanel" aria-labelledby="compTabRaces"></div>
+  <div id="compClasses" style="display:none" role="tabpanel" aria-labelledby="compTabClasses"></div>
+  <div id="compSpells" style="display:none" role="tabpanel" aria-labelledby="compTabSpells"><div class="ornament">✦ Loading spells... ✦</div></div>
+  <div id="compEquipment" style="display:none" role="tabpanel" aria-labelledby="compTabEquipment"></div>
+  <div id="compMonsters" style="display:none" role="tabpanel" aria-labelledby="compTabMonsters"></div>
 
   <!-- Schema-based dynamic tabs (shown when imported entries exist) -->
   <div id="compSchemaSection" style="display:none">
@@ -228,6 +238,9 @@
     <div id="compSchemaContent"></div>
   </div>
 </div>
+
+<div id="rulesView" style="display:none"></div>
+<div id="homebrewView" style="display:none"></div>
 
 <div id="encounterView" style="display:none">
   <h1 class="h2 mb-3"><i class="fa-solid fa-crosshairs me-2" aria-hidden="true"></i>Encounter Builder</h1>
@@ -323,9 +336,9 @@
     </div>
   </div>
 
-  <div class="fab" id="fabBtn" onclick="toggleFabMenu()" title="Quick Actions">
+  <button type="button" class="fab" id="fabBtn" onclick="toggleFabMenu()" title="Quick Actions" aria-label="Quick Actions" aria-haspopup="true" aria-expanded="false">
     <i class="fa-solid fa-plus" aria-hidden="true"></i>
-  </div>
+  </button>
   <div class="fab-menu" id="fabMenu">
     <button class="fab-menu-item" onclick="newChar();toggleFabMenu()"><i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i>New Character</button>
     <button class="fab-menu-item" onclick="showView('dice');renderDiceTab();toggleFabMenu()"><i class="fa-solid fa-dice me-2" aria-hidden="true"></i>Roll Dice</button>
@@ -338,28 +351,28 @@
   <div id="cardContainer"></div>
 
 <!-- AI Generation Modal -->
-<div class="modal fade" id="aiGenModal" tabindex="-1">
+<div class="modal fade" id="aiGenModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="aiGenModalTitle">
   <div class="modal-dialog modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="aiGenModalTitle">Generate with AI</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" data-testid="modal-close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" data-testid="modal-close" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="aiGenTargetId" value="">
         <input type="hidden" id="aiGenMode" value="text">
         <div class="mb-3">
-          <label class="form-label">AI Endpoint</label>
+          <label class="form-label" for="aiGenEndpoint">AI Endpoint</label>
           <select class="form-select" id="aiGenEndpoint">
             <option value="">Loading endpoints...</option>
           </select>
         </div>
         <div class="mb-3">
-          <label class="form-label">Prompt</label>
+          <label class="form-label" for="aiGenPrompt">Prompt</label>
           <textarea class="form-control" id="aiGenPrompt" rows="4" placeholder="Describe what you want to generate..."></textarea>
         </div>
         <div class="mb-3" id="aiGenSystemField">
-          <label class="form-label">System Prompt <small class="text-muted">(optional)</small></label>
+          <label class="form-label" for="aiGenSystem">System Prompt <small class="text-muted">(optional)</small></label>
           <textarea class="form-control" id="aiGenSystem" rows="2" placeholder="You are a creative writing assistant for D&D..."></textarea>
         </div>
         <button class="btn btn-primary w-100 mb-3" id="aiGenGenerateBtn" onclick="generateWithAI()">
@@ -367,7 +380,7 @@
         </button>
         <div id="aiGenResult" style="display:none">
           <hr>
-          <label class="form-label">Result</label>
+          <label class="form-label" for="aiGenResultText">Result</label>
           <div class="p-3 mb-2 bg-light rounded" id="aiGenResultText" style="white-space:pre-wrap;max-height:300px;overflow-y:auto;"></div>
           <img id="aiGenResultImage" style="display:none;max-width:100%;border-radius:8px;margin-bottom:8px" alt="Generated image">
           <div class="d-flex gap-2" id="aiGenActions">
@@ -382,14 +395,14 @@
   </div>
 </div>
 
-<div class="modal fade" id="aiDraftModal" tabindex="-1">
+<div class="modal fade" id="aiDraftModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="aiDraftModalTitle">
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="aiDraftModalTitle">Draft Studio</h5>
         <div class="d-flex gap-1">
-          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetAIDraft()" title="Start over"><i class="fa-solid fa-rotate-left"></i></button>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" data-testid="modal-close"></button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetAIDraft()" title="Start over" aria-label="Start over"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" data-testid="modal-close" aria-label="Close"></button>
         </div>
       </div>
       <div class="modal-body">
@@ -397,20 +410,20 @@
         <div class="row g-3">
           <div class="col-lg-6 d-flex flex-column">
             <div class="mb-2">
-              <label class="form-label small mb-1">AI Endpoint</label>
+              <label class="form-label small mb-1" for="aiDraftEndpoint">AI Endpoint</label>
               <select class="form-select form-select-sm" id="aiDraftEndpoint">
                 <option value="">Loading endpoints...</option>
               </select>
             </div>
             <div id="aiDraftMessages" class="mb-2" style="min-height:240px;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;"></div>
             <div class="input-group mt-auto">
-              <textarea class="form-control" id="aiDraftInput" rows="2" placeholder="Describe what you want, or type &quot;looks good, generate it&quot;..."></textarea>
-              <button class="btn btn-primary" id="aiDraftSendBtn" onclick="sendAIDraftMessage()" title="Send"><i class="fa-solid fa-paper-plane"></i></button>
+              <textarea class="form-control" id="aiDraftInput" rows="2" placeholder="Describe what you want, or type &quot;looks good, generate it&quot;..." aria-label="Message to the AI"></textarea>
+              <button class="btn btn-primary" id="aiDraftSendBtn" onclick="sendAIDraftMessage()" title="Send" aria-label="Send"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></button>
             </div>
           </div>
           <div class="col-lg-6 d-flex flex-column">
             <div class="d-flex justify-content-between align-items-center mb-1">
-              <label class="form-label small mb-0">Draft</label>
+              <label class="form-label small mb-0" for="aiDraftJson">Draft</label>
               <span id="aiDraftStatus" class="badge bg-secondary">empty</span>
             </div>
             <div id="aiDraftSections" class="d-flex flex-wrap gap-1 mb-2" style="max-height:84px;overflow-y:auto"></div>
@@ -423,7 +436,7 @@
             <div id="aiDraftNotice" class="text-success small mt-2 d-none"></div>
             <div class="d-flex gap-2 mt-3">
               <button class="btn btn-success flex-grow-1" id="aiDraftImportBtn" onclick="commitAIDraft()"><i class="fa-solid fa-file-import me-1"></i>Import into app</button>
-              <button class="btn btn-outline-secondary" id="aiDraftCopyBtn" onclick="copyAIDraftJson()" title="Copy JSON"><i class="fa-regular fa-copy"></i></button>
+              <button class="btn btn-outline-secondary" id="aiDraftCopyBtn" onclick="copyAIDraftJson()" title="Copy JSON" aria-label="Copy JSON"><i class="fa-regular fa-copy" aria-hidden="true"></i></button>
               <button class="btn btn-outline-success" id="aiDraftDoneBtn" onclick="finishAIDraft()">Done</button>
             </div>
           </div>
@@ -433,19 +446,18 @@
   </div>
 </div>
 
-<div class="modal fade" id="genericModal" tabindex="-1">
+<div class="modal fade" id="genericModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="genericModalTitle">
   <div class="modal-dialog modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="genericModalTitle">Modal</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" data-testid="modal-close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" data-testid="modal-close" aria-label="Close"></button>
       </div>
       <div class="modal-body" id="genericModalBody"></div>
     </div>
   </div>
 </div>
 
-<script type="module" src="/static/js/pwa.js"></script>
 <script>document.getElementById('sidebarUserLabel').textContent = document.getElementById('userName')?.textContent || '';</script>
 <script>
 // Offline indicator
@@ -462,13 +474,13 @@
 <script type="module" src="/static/js/app.js"></script>
 
 <!-- PDF Viewer Modal -->
-<div class="modal fade" id="pdfViewerModal" tabindex="-1">
+<div class="modal fade" id="pdfViewerModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="pdfViewerTitle">
   <div class="modal-dialog modal-fullscreen modal-dialog-scrollless">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="pdfViewerTitle">PDF Viewer</h5>
         <div class="d-flex gap-1">
-          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerDownload()" title="Download PDF"><i class="fa-solid fa-download"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerDownload()" title="Download PDF" aria-label="Download PDF"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-testid="modal-close"></button>
         </div>
       </div>
@@ -482,15 +494,15 @@
       </div>
       <div class="modal-footer justify-content-between">
         <div class="d-flex align-items-center gap-1">
-          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerZoomOut()" title="Zoom Out"><i class="fa-solid fa-search-minus"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerZoomOut()" title="Zoom Out" aria-label="Zoom Out"><i class="fa-solid fa-search-minus" aria-hidden="true"></i></button>
           <span class="mx-1 small fw-medium" id="pdfViewerZoomLevel" style="min-width:40px;text-align:center">100%</span>
-          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerZoomIn()" title="Zoom In"><i class="fa-solid fa-search-plus"></i></button>
-          <button class="btn btn-sm btn-outline-secondary ms-1" onclick="pdfViewerFitToWidth()" title="Fit to Width"><i class="fa-solid fa-expand"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerZoomIn()" title="Zoom In" aria-label="Zoom In"><i class="fa-solid fa-search-plus" aria-hidden="true"></i></button>
+          <button class="btn btn-sm btn-outline-secondary ms-1" onclick="pdfViewerFitToWidth()" title="Fit to Width" aria-label="Fit to Width"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
         </div>
         <div class="d-flex align-items-center gap-1">
-          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerPrevPage()" id="pdfViewerPrevBtn" disabled title="Previous Page (Left Arrow)"><i class="fa-solid fa-chevron-left"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerPrevPage()" id="pdfViewerPrevBtn" disabled title="Previous Page (Left Arrow)" aria-label="Previous Page"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
           <span class="mx-2 small fw-medium" id="pdfViewerPageInfo">- / -</span>
-          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerNextPage()" id="pdfViewerNextBtn" disabled title="Next Page (Right Arrow)"><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerNextPage()" id="pdfViewerNextBtn" disabled title="Next Page (Right Arrow)" aria-label="Next Page"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
         </div>
       </div>
     </div>

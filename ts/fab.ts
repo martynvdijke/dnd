@@ -27,10 +27,10 @@ const actionMap: Record<string, FABAction[]> = {
   ],
   combatTracker: [
     { id: 'roll-init', label: 'Roll Initiative', icon: 'fa-gauge-high', onclick: 'rollAllInitiative()' },
-    { id: 'end-turn', label: 'End Turn', icon: 'fa-forward', onclick: 'nextTurn()' },
+    { id: 'end-turn', label: 'End Turn', icon: 'fa-forward', onclick: 'advanceCombatTurn()' },
   ],
   encounter: [
-    { id: 'new-encounter', label: 'New Encounter', icon: 'fa-plus', onclick: 'showNewEncounter()' },
+    { id: 'new-encounter', label: 'New Encounter', icon: 'fa-plus', onclick: 'showCreateEncounter()' },
   ],
   timeline: [
     { id: 'new-event', label: 'New Event', icon: 'fa-plus', onclick: 'showNewTimelineEvent()' },
@@ -48,7 +48,7 @@ const actionMap: Record<string, FABAction[]> = {
 
 const sessionModeActions: FABAction[] = [
   { id: 'roll-dice', label: 'Roll Dice', icon: 'fa-dice', onclick: "showView('dice');renderDiceTab()" },
-  { id: 'end-turn', label: 'End Turn', icon: 'fa-forward', onclick: 'nextTurn()' },
+  { id: 'end-turn', label: 'End Turn', icon: 'fa-forward', onclick: 'advanceCombatTurn()' },
 ];
 
 export function getActionsForView(view: ViewState, isSessionMode: boolean = false): FABAction[] {
@@ -58,7 +58,9 @@ export function getActionsForView(view: ViewState, isSessionMode: boolean = fals
 
 export function toggleFabMenu(): void {
   const menu = document.getElementById('fabMenu');
-  if (menu) menu.classList.toggle('open');
+  if (!menu) return;
+  const open = menu.classList.toggle('open');
+  document.getElementById('fabBtn')?.setAttribute('aria-expanded', String(open));
 }
 
 expose('toggleFabMenu', toggleFabMenu);
@@ -73,4 +75,5 @@ export function updateFabForView(view: ViewState, isSessionMode: boolean = false
     </button>`
   ).join('');
   menu.classList.remove('open');
+  document.getElementById('fabBtn')?.setAttribute('aria-expanded', 'false');
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"villum/db"
 	"villum/handlers/testutil"
 )
 
@@ -155,6 +156,177 @@ func TestCombatNextTurn(t *testing.T) {
 			testutil.AssertStatus(t, w, 200)
 		}
 	})
+}
+
+type combatRowState struct {
+	ID             int64
+	CampaignID     *int64
+	InitiativeRoll int
+	TurnOrder      int
+	IsActive       bool
+}
+
+func fetchCombatState(t *testing.T, id int64) combatRowState {
+	t.Helper()
+	var s combatRowState
+	var active int
+	err := db.DB.QueryRow(
+		"SELECT id, campaign_id, initiative_roll, turn_order, is_active FROM combat_entries WHERE id=?",
+		id,
+	).Scan(&s.ID, &s.CampaignID, &s.InitiativeRoll, &s.TurnOrder, &active)
+	if err != nil {
+		t.Fatalf("fetch combat entry %d: %v", id, err)
+	}
+	s.IsActive = active == 1
+	return s
+}
+
+func createCombatFixture(t *testing.T, r *gin.Engine, payload map[string]any) int64 {
+	t.Helper()
+	w := testutil.PostJSON(t, r, "/api/combat", payload)
+	testutil.AssertStatus(t, w, 201)
+	var created struct {
+		ID int64 `json:"id"`
+	}
+	testutil.ParseJSON(t, w, &created)
+	return created.ID
+}
+
+func TestRollCombatInitiativeCampaignScope(t *testing.T) {
+	testutil.NewDB(t)
+	defer testutil.CloseDB(t)
+	testutil.SeedUser(t, 1, "admin", "admin")
+	testutil.SeedCampaign(t, 1, "Campaign One", "Party", 1)
+	testutil.SeedCampaign(t, 2, "Campaign Two", "Party", 1)
+
+	r := testutil.NewRouter(func(auth *gin.RouterGroup) {
+		auth.POST("/combat", CreateCombatEntry)
+		auth.POST("/combat/roll-initiative", RollCombatInitiative)
+	})
+
+	matchingID := createCombatFixture(t, r, map[string]any{
+		"name": "Campaign Goblin", "type": "monster",
+		"campaign_id": 1, "initiative_mod": 3,
+		"hp_max": 7, "hp_current": 7, "ac": 13,
+	})
+	legacyID := createCombatFixture(t, r, map[string]any{
+		"name": "Legacy Hand-Added Goblin", "type": "monster",
+		"initiative_mod": 1,
+		"hp_max":         7, "hp_current": 7, "ac": 13,
+	})
+	otherID := createCombatFixture(t, r, map[string]any{
+		"name": "Other Campaign Orc", "type": "monster",
+		"campaign_id": 2, "initiative_mod": 5,
+		"initiative_roll": 50, "turn_order": 9,
+		"hp_max": 15, "hp_current": 15, "ac": 14,
+	})
+
+	w := testutil.PostJSON(t, r, "/api/combat/roll-initiative", map[string]any{"campaign_id": 1})
+	testutil.AssertStatus(t, w, 200)
+
+	var resp struct {
+		OK      bool `json:"ok"`
+		Entries []struct {
+			ID    int64 `json:"id"`
+			Total int   `json:"total"`
+		} `json:"entries"`
+	}
+	testutil.ParseJSON(t, w, &resp)
+	if !resp.OK {
+		t.Fatal("expected ok=true")
+	}
+	if len(resp.Entries) != 2 {
+		t.Fatalf("expected 2 rolled entries (matching + legacy NULL), got %d: %+v", len(resp.Entries), resp.Entries)
+	}
+
+	matching := fetchCombatState(t, matchingID)
+	legacy := fetchCombatState(t, legacyID)
+	other := fetchCombatState(t, otherID)
+
+	// d20 + 3 => [4,23]; d20 + 1 => [2,21].
+	if matching.InitiativeRoll < 4 || matching.InitiativeRoll > 23 {
+		t.Fatalf("matching entry roll %d out of range [4,23]", matching.InitiativeRoll)
+	}
+	if legacy.InitiativeRoll < 2 || legacy.InitiativeRoll > 21 {
+		t.Fatalf("legacy NULL-campaign entry roll %d out of range [2,21]", legacy.InitiativeRoll)
+	}
+	if matching.TurnOrder == 0 || legacy.TurnOrder == 0 {
+		t.Fatalf("expected turn_order to be set: matching=%d legacy=%d", matching.TurnOrder, legacy.TurnOrder)
+	}
+	if matching.TurnOrder == legacy.TurnOrder {
+		t.Fatalf("expected distinct turn orders, got both %d", matching.TurnOrder)
+	}
+	// Higher roll gets turn_order 1.
+	if matching.InitiativeRoll > legacy.InitiativeRoll && matching.TurnOrder != 1 {
+		t.Fatalf("higher roll should be turn_order 1: matching=%+v legacy=%+v", matching, legacy)
+	}
+	if legacy.InitiativeRoll > matching.InitiativeRoll && legacy.TurnOrder != 1 {
+		t.Fatalf("higher roll should be turn_order 1: matching=%+v legacy=%+v", matching, legacy)
+	}
+	for _, e := range resp.Entries {
+		if e.ID == otherID {
+			t.Fatalf("other-campaign entry %d was rolled in scoped request", otherID)
+		}
+		if e.ID == matchingID && e.Total != matching.InitiativeRoll {
+			t.Fatalf("response total %d != stored roll %d for matching entry", e.Total, matching.InitiativeRoll)
+		}
+		if e.ID == legacyID && e.Total != legacy.InitiativeRoll {
+			t.Fatalf("response total %d != stored roll %d for legacy entry", e.Total, legacy.InitiativeRoll)
+		}
+	}
+
+	if other.InitiativeRoll != 50 {
+		t.Fatalf("expected other-campaign roll untouched at 50, got %d", other.InitiativeRoll)
+	}
+	if other.TurnOrder != 9 {
+		t.Fatalf("expected other-campaign turn_order untouched at 9, got %d", other.TurnOrder)
+	}
+}
+
+func TestRollCombatInitiativeNoCampaignRollsAllActive(t *testing.T) {
+	testutil.NewDB(t)
+	defer testutil.CloseDB(t)
+	testutil.SeedUser(t, 1, "admin", "admin")
+	testutil.SeedCampaign(t, 1, "Campaign One", "Party", 1)
+	testutil.SeedCampaign(t, 2, "Campaign Two", "Party", 1)
+
+	r := testutil.NewRouter(func(auth *gin.RouterGroup) {
+		auth.POST("/combat", CreateCombatEntry)
+		auth.POST("/combat/roll-initiative", RollCombatInitiative)
+	})
+
+	ids := []int64{
+		createCombatFixture(t, r, map[string]any{
+			"name": "C1", "type": "monster", "campaign_id": 1, "initiative_mod": 0,
+			"hp_max": 5, "hp_current": 5, "ac": 10,
+		}),
+		createCombatFixture(t, r, map[string]any{
+			"name": "Legacy", "type": "monster", "initiative_mod": 0,
+			"hp_max": 5, "hp_current": 5, "ac": 10,
+		}),
+		createCombatFixture(t, r, map[string]any{
+			"name": "C2", "type": "monster", "campaign_id": 2, "initiative_mod": 0,
+			"hp_max": 5, "hp_current": 5, "ac": 10,
+		}),
+	}
+
+	w := testutil.PostJSON(t, r, "/api/combat/roll-initiative", map[string]any{})
+	testutil.AssertStatus(t, w, 200)
+
+	orders := map[int]bool{}
+	for _, id := range ids {
+		state := fetchCombatState(t, id)
+		if state.InitiativeRoll < 1 || state.InitiativeRoll > 20 {
+			t.Fatalf("entry %d roll %d out of range [1,20]", id, state.InitiativeRoll)
+		}
+		if state.TurnOrder < 1 || state.TurnOrder > len(ids) {
+			t.Fatalf("entry %d turn_order %d out of range [1,%d]", id, state.TurnOrder, len(ids))
+		}
+		if orders[state.TurnOrder] {
+			t.Fatalf("duplicate turn_order %d", state.TurnOrder)
+		}
+		orders[state.TurnOrder] = true
+	}
 }
 
 func TestCombatConcurrentSafety(t *testing.T) {

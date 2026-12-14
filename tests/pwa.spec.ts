@@ -91,9 +91,26 @@ test.describe('PWA Support', () => {
     expect(sizes).toContain('512x512');
   });
 
-  test('pwa.js script is loaded on the page', async ({ page }) => {
-    const scripts = page.locator('script[src="/static/js/pwa.js"]');
-    await expect(scripts).toHaveCount(1);
+  test('pwa module is loaded once via the app bundle, not a duplicate script tag', async ({ page }) => {
+    // pwa.ts is imported by the app bundle; the standalone script tag was a
+    // duplicate registration path and was intentionally removed.
+    await expect(page.locator('script[src="/static/js/pwa.js"]')).toHaveCount(0);
+
+    const exposed = await page.evaluate(() => ({
+      registerSW: typeof (window as any).registerSW,
+      showInstallPrompt: typeof (window as any).showInstallPrompt,
+      installPwa: typeof (window as any).installPwa,
+    }));
+    expect(exposed.registerSW).toBe('function');
+    expect(exposed.showInstallPrompt).toBe('function');
+    expect(exposed.installPwa).toBe('function');
+
+    // The module still registers the service worker at root scope.
+    await page.waitForFunction(async () => {
+      if (!('serviceWorker' in navigator)) return false;
+      const reg = await navigator.serviceWorker.getRegistration();
+      return !!reg;
+    }, { timeout: 15000 });
   });
 
   test('sw.js supports cache-first strategy', async ({ page }) => {

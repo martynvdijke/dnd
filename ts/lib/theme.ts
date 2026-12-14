@@ -1,9 +1,22 @@
+export function preferredTheme(): 'light' | 'dark' {
+  try {
+    const saved = localStorage.getItem('villum-theme');
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch { /* localStorage unavailable */ }
+  // No explicit choice yet: follow the operating system preference.
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    return 'dark';
+  }
+  return 'light';
+}
+
 export function toggleTheme(): void {
   const html = document.documentElement;
   const isDark = html.getAttribute('data-theme') === 'dark';
   const newTheme = isDark ? 'light' : 'dark';
   html.setAttribute('data-theme', newTheme);
-  localStorage.setItem('villum-theme', newTheme);
+  try { localStorage.setItem('villum-theme', newTheme); } catch { /* ignore */ }
   updateThemeIcon();
 }
 
@@ -15,8 +28,7 @@ export function updateThemeIcon(): void {
 }
 
 export function initTheme(): void {
-  const saved = localStorage.getItem('villum-theme') || 'light';
-  document.documentElement.setAttribute('data-theme', saved);
+  document.documentElement.setAttribute('data-theme', preferredTheme());
   updateThemeIcon();
 }
 

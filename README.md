@@ -4,7 +4,7 @@
   <img src="https://img.shields.io/badge/Go-1.26-00ADD8?style=flat&logo=go" alt="Go">
   <img src="https://img.shields.io/badge/Gin-1.12-00ADD8?style=flat&logo=go" alt="Gin">
   <img src="https://img.shields.io/badge/SQLite3_FTS5-003B57?style=flat&logo=sqlite" alt="SQLite FTS5">
-  <img src="https://img.shields.io/badge/version-2.13.0-blue" alt="Version">
+  <img src="https://img.shields.io/badge/version-3.9.3-blue" alt="Version">
   <img src="https://img.shields.io/badge/docker-ready-2496ED?style=flat&logo=docker" alt="Docker">
 </p>
 
@@ -136,9 +136,9 @@ A full-stack web application for Dungeons & Dragons and TTRPG campaign managemen
 - **Pregenerated Characters** — Create and manage pregens with party balance checker
 - **Level-Up Planner** — Plan future levels with suggestions
 - **Character Print View** — Print-optimized character sheet view
-- **Homebrew Content Manager** — Custom homebrew content with type-based organization
+- **Homebrew Content Manager** — Create, edit, and delete custom homebrew races, classes, spells, feats, backgrounds, equipment, and monsters directly from the web app; homebrew entries are isolated from SRD content
 - **Session Plans** — Plan upcoming sessions with agenda and notes
-- **Quick Reference** — Rules quick reference for common lookups
+- **Quick Reference** — Searchable in-app rules reference (conditions, actions, damage types, skills, cover, vision/light, travel, resting, ability checks, combat options)
 - **Party View** — See all party members' status at a glance
 
 ## Quick Start
@@ -165,11 +165,12 @@ docker compose pull && docker compose up -d
 ### Manual Setup
 
 ```bash
-# Install dependencies
+# Install dependencies and build frontend assets
 go mod download
+npm ci && npm run build:vite
 
-# Build with FTS5 support
-CGO_ENABLED=1 go build -tags fts5 -o villum-server .
+# Build with FTS5 support (modernc SQLite driver, no CGO required)
+go build -tags sqlite_fts5 -o villum-server .
 
 # Run
 ./villum-server
@@ -300,6 +301,23 @@ Send the token on mutating requests as `Authorization: Bearer <secret>`. GET req
 The plugin lives in `trmnl/` as a [trmnlp](https://github.com/usetrmnl/trmnlp) project (`trmnl/src/` + `trmnl/.trmnlp.yml`). It is linted on every PR (`trmnlp lint` in the `trml` CI job) and published to TRMNL on release (`trmnlp push --force`).
 
 To publish, set the `TRMNL_API_KEY` GitHub secret (stored as `TRML_TOKEN` in the release workflow — the same secret name used by the other Martyn van Dijke TRMNL plugins). Without it, the `trml` release job fails loudly, so set it before the next release.
+
+## Mobile companion (Android)
+
+A Flutter Android companion lives in [`mobile/`](mobile/) and talks to the same `/api/*` and `/api/ws` endpoints:
+
+- OIDC sign-in via in-app WebView (with break-glass password fallback) and secure token storage
+- Character sheet with stats, combat tracking, HP/rests/death saves, spell slots, inventory, and features
+- Combat tracker/attack roller, campaign battlemap tokens, compendium search with full detail views
+- DM tools (DM screen, generators, AI draft assistant), e-ink ink capture, push notifications
+- Dice roller and Rules & Quick Reference, plus account/logout/server settings
+
+```bash
+cd mobile
+flutter pub get
+flutter test
+flutter build apk --release
+```
 
 ## License
 

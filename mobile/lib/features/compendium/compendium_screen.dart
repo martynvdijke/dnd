@@ -2,11 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/theme.dart';
 import '../../core/providers.dart';
+import '../../data/api/compendium_api.dart';
 import '../shared/states.dart';
+import 'compendium_detail_screen.dart';
+import 'compendium_visuals.dart';
 
 class CompendiumScreen extends ConsumerStatefulWidget {
   const CompendiumScreen({super.key});
@@ -23,6 +27,7 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
   List<CompendiumSearchResult> _results = [];
   bool _loading = false;
   String? _error;
+  int _searchEpoch = 0;
 
   static const _types = [
     'spell',
@@ -50,6 +55,7 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
   }
 
   Future<void> _search() async {
+    final epoch = ++_searchEpoch;
     if (_query.isEmpty) {
       setState(() {
         _results = [];
@@ -63,42 +69,28 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
       _error = null;
     });
     try {
-      final api = ref.read(apiClientProvider);
-      final resp = await api.get(
-        '/api/compendium/search',
-        queryParameters: {'q': _query, 'type': ?_selectedType},
-      );
-      final data = resp.data;
-      List<CompendiumSearchResult> out = [];
-      if (data is List) {
-        out = data
-            .map(
-              (e) => CompendiumSearchResult.fromJson(
-                Map<String, dynamic>.from(e as Map),
-              ),
-            )
-            .toList();
-      } else if (data is Map && data['results'] is List) {
-        out = (data['results'] as List)
-            .map(
-              (e) => CompendiumSearchResult.fromJson(
-                Map<String, dynamic>.from(e as Map),
-              ),
-            )
-            .toList();
-      }
-      if (!mounted) return;
+      final out = await CompendiumApi(ref.read(apiClientProvider))
+          .search(q: _query, type: _selectedType);
+      if (!mounted || epoch != _searchEpoch) return;
       setState(() {
         _results = out;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || epoch != _searchEpoch) return;
       setState(() {
-        _error = e.toString();
+        _error = _friendlyError(e);
         _loading = false;
       });
     }
+  }
+
+  String _friendlyError(Object e) {
+    final s = e.toString();
+    return s
+        .replaceFirst(RegExp(r'^ApiException\(\d+\):\s*'), '')
+        .replaceFirst(RegExp(r'^DioException \[[^\]]*\]:\s*'), '')
+        .trim();
   }
 
   @override
@@ -110,6 +102,13 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
           'Compendium',
           style: GoogleFonts.cinzel(fontWeight: FontWeight.w700),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.auto_stories_outlined),
+            tooltip: 'Rules & Quick Reference',
+            onPressed: () => context.push('/rules'),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -229,7 +228,7 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
       itemBuilder: (ctx, i) {
         final r = _results[i];
         return ListTile(
-          leading: _typeIcon(context, r.type),
+          leading: CompendiumTypeBadge(type: r.type),
           title: Text(
             r.name,
             style: GoogleFonts.lora(fontWeight: FontWeight.w600),
@@ -260,47 +259,6 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
     );
   }
 
-  Widget _typeIcon(BuildContext context, String type) {
-    final p = VillumPalette.of(context);
-    IconData icon;
-    Color color;
-    switch (type) {
-      case 'spell':
-        icon = Icons.auto_fix_high;
-        color = p.compendiumSpell;
-        break;
-      case 'monster':
-        icon = Icons.pets;
-        color = p.hpDying;
-        break;
-      case 'equipment':
-        icon = Icons.shield_outlined;
-        color = p.gold;
-        break;
-      case 'race':
-        icon = Icons.face;
-        color = p.compendiumRace;
-        break;
-      case 'feat':
-        icon = Icons.emoji_events_outlined;
-        color = p.compendiumFeat;
-        break;
-      default:
-        icon = Icons.article_outlined;
-        color = p.textSecondary;
-    }
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: 0.28)),
-      ),
-      child: Icon(icon, size: 20, color: color),
-    );
-  }
-
   String _subtitle(CompendiumSearchResult r) {
     if (r.type == 'spell' && r.level != null) {
       final lvl = r.level == 0 ? 'Cantrip' : 'Level ${r.level}';
@@ -315,62 +273,9 @@ class _CompendiumScreenState extends ConsumerState<CompendiumScreen> {
   }
 
   void _openDetail(BuildContext context, CompendiumSearchResult r) {
-    final p = VillumPalette.of(context);
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: p.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                _typeIcon(ctx, r.type),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        r.name,
-                        style: GoogleFonts.cinzel(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        _subtitle(r),
-                        style: GoogleFonts.lora(
-                          fontSize: 12,
-                          color: p.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Full details live in the Villum web app. This preview shows the indexed compendium hit — tap Open to view it on the server.',
-              style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: () => Navigator.pop(ctx),
-                icon: const Icon(Icons.check, size: 18),
-                label: const Text('Close'),
-              ),
-            ),
-          ],
-        ),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CompendiumDetailScreen(result: r),
       ),
     );
   }

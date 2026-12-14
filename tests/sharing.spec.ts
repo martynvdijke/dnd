@@ -8,7 +8,7 @@ async function createCharacter(page: import('@playwright/test').Page, name: stri
   await page.fill('#newName', name);
   await page.fill('#newRace', 'Human');
   await page.fill('#newClass', 'Fighter');
-  await page.click('text=Create');
+  await page.click('#genericModal button:has-text("Create")');
   await waitModalClosed(page);
 }
 

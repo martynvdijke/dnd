@@ -1,7 +1,8 @@
 import { showView } from './navigation';
+import { showHtmxModal } from './lib/dom';
 import { expose } from './lib/expose';
 
-expose('showTimeline', function (): void {
+export function showTimeline(): void {
   showView('timeline');
   const el = document.getElementById('timelineContent')!;
   el.setAttribute('hx-get', '/htmx/timeline');
@@ -9,4 +10,12 @@ expose('showTimeline', function (): void {
   el.setAttribute('hx-swap', 'innerHTML');
   el.innerHTML = '<div class="ornament">✧ Loading timeline... ✧</div>';
   window.htmx.process(el);
-});
+}
+
+export function showNewTimelineEvent(): void {
+  showTimeline();
+  showHtmxModal('New Event', '/htmx/timeline/new');
+}
+
+expose('showTimeline', showTimeline);
+expose('showNewTimelineEvent', showNewTimelineEvent);
