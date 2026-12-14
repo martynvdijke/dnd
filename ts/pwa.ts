@@ -21,16 +21,9 @@ export function registerSW(): void {
 
 export function captureInstallPrompt(): void {
   window.addEventListener('beforeinstallprompt', (e) => {
+    // Keep the event so the More sheet's Install App action can fire it later.
     e.preventDefault();
     expose('_deferredInstallPrompt', e);
-    const moreMenu = document.getElementById('moreMenu');
-    if (moreMenu) {
-      const installBtn = document.createElement('button');
-      installBtn.className = 'fab-menu-item';
-      installBtn.innerHTML = '<i class="fa-solid fa-download me-2" aria-hidden="true"></i>Install App';
-      installBtn.onclick = () => showInstallPrompt();
-      moreMenu.appendChild(installBtn);
-    }
   });
 
   window.addEventListener('appinstalled', () => {
@@ -52,6 +45,11 @@ export function showInstallPrompt(): void {
     }
     expose('_deferredInstallPrompt', null);
   });
+}
+
+/** Exposed action for the More sheet (Install App). */
+export function installPwa(): void {
+  showInstallPrompt();
 }
 
 export function isOffline(): boolean {
@@ -145,4 +143,5 @@ export async function unsubscribeFromPush(): Promise<boolean> {
 
 expose('registerSW', registerSW);
 expose('showInstallPrompt', showInstallPrompt);
+expose('installPwa', installPwa);
 expose('isOffline', isOffline);

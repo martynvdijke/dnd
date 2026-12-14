@@ -75,8 +75,8 @@ export function toggleDiceSound() {
   const btn = document.getElementById('diceSoundToggle');
   if (btn) {
     btn.innerHTML = soundEnabled
-      ? '<i class="fa-solid fa-volume-high"></i>'
-      : '<i class="fa-solid fa-volume-xmark"></i>';
+      ? '<i class="fa-solid fa-volume-high" aria-hidden="true"></i>'
+      : '<i class="fa-solid fa-volume-xmark" aria-hidden="true"></i>';
   }
 }
 
@@ -156,9 +156,30 @@ export function buildDie(value: number, sides: number, dieLabel: string, extraCl
 // ─── Dice Expression / Quick Roll ───
 
 export function setDiceExpr(expr: string) {
-  const input = document.getElementById('diceExpr') as HTMLInputElement;
+  const input = document.getElementById('diceExpr') as HTMLInputElement | null;
+  if (!input) return;
   input.value = expr;
-  doRoll();
+  void doRoll();
+}
+
+function showDiceLoading(): void {
+  const resultEl = document.getElementById('diceResult');
+  if (resultEl) {
+    resultEl.style.display = 'block';
+    resultEl.setAttribute('aria-busy', 'true');
+    resultEl.innerHTML = `<div class="dice-loading" role="status" aria-live="polite">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Rolling the bones…
+    </div>`;
+  }
+  const btn = document.getElementById('diceRollBtn') as HTMLButtonElement | null;
+  if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+}
+
+function clearDiceLoading(): void {
+  const resultEl = document.getElementById('diceResult');
+  if (resultEl) resultEl.removeAttribute('aria-busy');
+  const btn = document.getElementById('diceRollBtn') as HTMLButtonElement | null;
+  if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
 }
 
 export async function rollWithAdvantage(isAdv: boolean) {
@@ -167,7 +188,7 @@ export async function rollWithAdvantage(isAdv: boolean) {
   if (!expr.match(/^\d*d\d+/)) return;
 
   const resultEl = document.getElementById('diceResult');
-  if (resultEl) resultEl.style.display = 'none';
+  showDiceLoading();
 
   // Start tumbling animation immediately
   const m = expr.match(/(\d+)d(\d+)/i);
@@ -189,6 +210,7 @@ export async function rollWithAdvantage(isAdv: boolean) {
       settleDice(result.breakdown);
     }
 
+    clearDiceLoading();
     if (resultEl) {
       const rolls = result.breakdown?.[0]?.rolls || [];
       const chosen = result.total;
@@ -204,27 +226,28 @@ export async function rollWithAdvantage(isAdv: boolean) {
         }
       }
 
-      setTimeout(() => {
-        resultEl.style.display = 'block';
-        resultEl.innerHTML = `
-          <div class="dice-result-box text-center">
-            <div class="roll-expression">${esc(result.expression)} (${isAdv ? 'advantage' : 'disadvantage'})</div>
-            <div class="d-flex justify-content-center gap-3 mb-2">
-              ${rolls.map((r: any, i: number) => {
-                const v = rollValue(r);
-                const used = rollUsed(r);
-                const style = used ? 'border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)' : 'opacity:0.4';
-                return `<span class="die-face${used ? '' : ' die-dropped'}" style="${style}">${v}</span>`;
-              }).join('')}
-            </div>
-            <div class="roll-total-anim">${chosen}</div>
-            ${badge}
-            <div class="roll-text text-muted">${esc(result.text)}</div>
-          </div>`;
-      }, 500);
+      resultEl.style.display = 'block';
+      resultEl.innerHTML = `
+        <div class="dice-result-box text-center">
+          <div class="roll-expression">${esc(result.expression)} (${isAdv ? 'advantage' : 'disadvantage'})</div>
+          <div class="d-flex justify-content-center gap-3 mb-2">
+            ${rolls.map((r: any) => {
+              const v = rollValue(r);
+              const used = rollUsed(r);
+              const style = used ? 'border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)' : 'opacity:0.4';
+              return `<span class="die-face${used ? '' : ' die-dropped'}" style="${style}">${v}</span>`;
+            }).join('')}
+          </div>
+          <div class="roll-total-anim">${chosen}</div>
+          ${badge}
+          <div class="roll-text text-muted">${esc(result.text)}</div>
+        </div>`;
     }
     loadDiceHistory();
   } catch (e: any) {
+    clearDiceLoading();
+    const r = document.getElementById('diceResult');
+    if (r) r.style.display = 'none';
     toast(e.message, true);
   }
 }
@@ -247,15 +270,15 @@ export function renderDiceTab() {
       <div class="dice-quick-btns mb-3">
         ${DICE_NOTATION_PRESETS.map(p =>
           `<button class="btn btn-sm dice-btn" onclick="setDiceExpr('${attrEscape(p.expr)}')" title="${p.sub ? p.sub : p.expr}">
-            ${p.icon ? `<i class="${p.icon} me-1"></i>` : ''}${esc(p.label)}
+            ${p.icon ? `<i class="${p.icon} me-1" aria-hidden="true"></i>` : ''}${esc(p.label)}
           </button>`
         ).join('')}
       </div>
       <div id="dice3dContainer" class="dice-container"></div>
-      <div id="diceResult" class="mb-3" style="display:none"></div>
-      <button class="btn btn-gold" onclick="doRoll()"><i class="fa-solid fa-dice me-2"></i>Roll the Bones</button>
-      <button class="btn btn-sm btn-outline-secondary dice-sound-toggle ms-2" id="diceSoundToggle" onclick="toggleDiceSound()" title="Toggle sound effects">
-        <i class="fa-solid fa-${soundEnabled ? 'volume-high' : 'volume-xmark'}"></i>
+      <div id="diceResult" class="mb-3" style="display:none" aria-live="polite"></div>
+      <button class="btn btn-gold" id="diceRollBtn" onclick="doRoll()"><i class="fa-solid fa-dice me-2" aria-hidden="true"></i>Roll the Bones</button>
+      <button class="btn btn-sm btn-outline-secondary dice-sound-toggle ms-2" id="diceSoundToggle" onclick="toggleDiceSound()" title="Toggle sound effects" aria-label="Toggle sound effects">
+        <i class="fa-solid fa-${soundEnabled ? 'volume-high' : 'volume-xmark'}" aria-hidden="true"></i>
       </button>
       <div class="ornament my-3">✧</div>
       <h5>Recent Rolls</h5>
@@ -372,11 +395,12 @@ function settleDice(breakdown: any[]) {
 // ─── Main Roll Handler ───
 
 export async function doRoll() {
-  const expr = (document.getElementById('diceExpr') as HTMLInputElement).value;
+  const input = document.getElementById('diceExpr') as HTMLInputElement | null;
+  const expr = input?.value.trim();
   if (!expr) return;
 
-  const resultEl = document.getElementById('diceResult')!;
-  resultEl.style.display = 'none';
+  const resultEl = document.getElementById('diceResult');
+  showDiceLoading();
 
   // Start tumbling animation immediately with a fake breakdown
   const container = document.getElementById('dice3dContainer');
@@ -402,7 +426,8 @@ export async function doRoll() {
 
   try {
     const result = await api('POST', '/api/roll', { expression: expr, character_id: currentChar?.id });
-    resultEl.style.display = 'block';
+    clearDiceLoading();
+    if (resultEl) resultEl.style.display = 'block';
 
     if (result.breakdown) {
       settleDice(result.breakdown);
@@ -457,7 +482,7 @@ export async function doRoll() {
       }
     }
 
-    setTimeout(() => {
+    if (resultEl) {
       resultEl.innerHTML = `
         <div class="dice-result-box">
           <div class="roll-total-anim">${result.total} ${critBadge}</div>
@@ -465,9 +490,12 @@ export async function doRoll() {
           <div class="roll-breakdown">${facesHtml}</div>
           <div class="roll-text text-muted small">${esc(result.text)}</div>
         </div>`;
-    }, 500);
+    }
     loadDiceHistory();
   } catch (e: any) {
+    clearDiceLoading();
+    const r = document.getElementById('diceResult');
+    if (r) r.style.display = 'none';
     toast(e.message, true);
   }
 }

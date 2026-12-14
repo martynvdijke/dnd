@@ -20,7 +20,7 @@ test.describe('Full feature coverage', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Half-Elf');
     await page.fill('#newClass', 'Paladin');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await expect(page.locator('#charGrid')).toContainText(name);
@@ -32,7 +32,7 @@ test.describe('Full feature coverage', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Dragonborn');
     await page.fill('#newClass', 'Sorcerer');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await page.locator('.character-card').filter({ hasText: name }).click();
@@ -47,7 +47,7 @@ test.describe('Full feature coverage', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -65,7 +65,7 @@ test.describe('Full feature coverage', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Dwarf');
     await page.fill('#newClass', 'Barbarian');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -81,7 +81,7 @@ test.describe('Full feature coverage', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Elf');
     await page.fill('#newClass', 'Rogue');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -96,7 +96,7 @@ test.describe('Full feature coverage', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Gnome');
     await page.fill('#newClass', 'Wizard');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await clickNavItem(page, 'characters', 'characters');

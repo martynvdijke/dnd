@@ -17,7 +17,7 @@ test.describe('Character Journal', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await page.locator('.character-card').filter({ hasText: name }).click();
@@ -49,7 +49,7 @@ test.describe('Character Journal', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Elf');
     await page.fill('#newClass', 'Wizard');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await page.locator('.character-card').filter({ hasText: name }).click();
@@ -75,7 +75,7 @@ test.describe('Character Journal', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Dwarf');
     await page.fill('#newClass', 'Cleric');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await page.locator('.character-card').filter({ hasText: name }).click();
@@ -104,7 +104,7 @@ test.describe('Character Journal', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Dwarf');
     await page.fill('#newClass', 'Cleric');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await page.locator('.character-card').filter({ hasText: name }).click();
@@ -140,7 +140,7 @@ test.describe('Character Journal', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Rogue');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await page.locator('.character-card').filter({ hasText: name }).click();
@@ -189,7 +189,7 @@ test.describe('Character Journal', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Elf');
     await page.fill('#newClass', 'Wizard');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await page.locator('.character-card').filter({ hasText: name }).click();
@@ -236,7 +236,7 @@ test.describe('Character Journal', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await page.locator('.character-card').filter({ hasText: name }).click();

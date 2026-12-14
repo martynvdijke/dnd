@@ -2,13 +2,20 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/theme.dart';
 import '../../app/theme_mode.dart';
+import '../../core/auth_repository.dart';
+import '../../core/providers.dart';
+import '../../src/notifications/push_config.dart';
+import '../shared/app_version_label.dart';
+import '../shared/section_header.dart';
 
-/// App-wide preferences, pushed above the five-tab shell so the bottom
-/// navigation stays where it is and the AppBar gives the way back.
+/// App-wide preferences and account controls, pushed above the five-tab shell
+/// so the bottom navigation stays where it is and the AppBar gives the way
+/// back.
 ///
 /// Every colour here comes from [VillumPalette] rather than the dark-only
 /// `VillumTheme` constants, so the screen is correct in both modes — and,
@@ -20,6 +27,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = VillumPalette.of(context);
     final choice = ref.watch(themeModeProvider);
+    final auth = ref.watch(authControllerProvider);
     // The mode that is actually on screen right now, which is what a "system"
     // choice resolves to.
     final isDarkNow = Theme.of(context).brightness == Brightness.dark;
@@ -34,7 +42,13 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(top: 2, bottom: 28),
         children: [
-          _SectionHeader(
+          const SectionHeader(
+            icon: Icons.person_outline,
+            title: 'Account',
+            subtitle: 'Server and signed-in identity',
+          ),
+          _AccountCard(auth: auth),
+          const SectionHeader(
             icon: Icons.palette_outlined,
             title: 'Appearance',
             subtitle: 'Parchment or leather',
@@ -183,71 +197,430 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
+          const SectionHeader(
+            icon: Icons.table_restaurant_outlined,
+            title: 'Tools & Reference',
+            subtitle: 'Rules and dice at the table',
+          ),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  key: const Key('settings-rules-tile'),
+                  leading: Icon(Icons.auto_stories_outlined, color: p.gold),
+                  title: const Text('Rules & Quick Reference'),
+                  subtitle: const Text('Conditions, actions, skills and more'),
+                  trailing: Icon(Icons.chevron_right, color: p.textSecondary),
+                  onTap: () => context.push('/rules'),
+                ),
+                const Divider(height: 1, indent: 16, endIndent: 16),
+                ListTile(
+                  key: const Key('settings-dice-tile'),
+                  leading: Icon(Icons.casino_outlined, color: p.gold),
+                  title: const Text('Dice Roller'),
+                  subtitle: const Text('Roll standard dice and expressions'),
+                  trailing: Icon(Icons.chevron_right, color: p.textSecondary),
+                  onTap: () => context.push('/dice'),
+                ),
+              ],
+            ),
+          ),
+          const SectionHeader(
+            icon: Icons.notifications_outlined,
+            title: 'Notifications',
+            subtitle: 'Android push status',
+          ),
+          const _NotificationsCard(),
+          const SectionHeader(
+            icon: Icons.info_outline,
+            title: 'About',
+            subtitle: 'Villum pocket companion',
+          ),
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              child: Center(child: AppVersionLabel()),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// Uppercase gilt section title with an icon, matching the app's other
-/// headers but driven by the palette.
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.icon,
-    required this.title,
-    this.subtitle,
+/// Signed-in identity and server, with the sign-out action (and its
+/// confirmation) that used to be unreachable from the app.
+class _AccountCard extends ConsumerWidget {
+  const _AccountCard({required this.auth});
+
+  final AuthState auth;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = VillumPalette.of(context);
+    final user = auth is AuthAuthenticated
+        ? (auth as AuthAuthenticated).user
+        : null;
+    final offline =
+        auth is AuthAuthenticated && (auth as AuthAuthenticated).offline;
+    final serverUrl = switch (auth) {
+      AuthAuthenticated(:final serverUrl) => serverUrl,
+      AuthNeedsSetup(:final serverUrl) => serverUrl,
+      AuthUnauthenticated() => '',
+    };
+    final role = user == null
+        ? ''
+        : user.isDm
+        ? 'DM'
+        : user.role.isEmpty
+        ? 'Player'
+        : user.role[0].toUpperCase() + user.role.substring(1);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (user != null)
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: p.gold.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: p.gold.withValues(alpha: 0.35)),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      user.username.isNotEmpty
+                          ? user.username[0].toUpperCase()
+                          : '?',
+                      style: GoogleFonts.cinzel(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: p.gold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user.username,
+                          key: const Key('settings-username'),
+                          style: GoogleFonts.cinzel(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            _Badge(
+                              label: role,
+                              color: p.gold,
+                              background: p.gold.withValues(alpha: 0.14),
+                            ),
+                            if (offline)
+                              _Badge(
+                                label: 'Offline',
+                                color: p.hpBloodied,
+                                background: p.hpBloodied.withValues(
+                                  alpha: 0.14,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              )
+            else
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: p.elevated,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: p.border),
+                    ),
+                    child: Icon(
+                      Icons.person_off_outlined,
+                      color: p.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          auth is AuthNeedsSetup
+                              ? 'Setup required'
+                              : 'Not signed in',
+                          style: GoogleFonts.cinzel(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          auth is AuthNeedsSetup
+                              ? 'Create the first admin account on this server.'
+                              : 'Sign in to connect to a Villum server.',
+                          style: GoogleFonts.lora(
+                            fontSize: 12,
+                            color: p.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            const SizedBox(height: 14),
+            const Divider(height: 1, thickness: 0.8),
+            const SizedBox(height: 12),
+            Semantics(
+              label:
+                  'Server ${serverUrl.isEmpty ? 'not configured' : serverUrl}',
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.dns_outlined, size: 18, color: p.gold),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'SERVER',
+                          style: GoogleFonts.cinzel(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                            color: p.gold,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          serverUrl.isEmpty ? 'Not configured' : serverUrl,
+                          key: const Key('settings-server-url'),
+                          style: GoogleFonts.lora(
+                            fontSize: 13,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (user != null) ...[
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const Key('settings-sign-out'),
+                  onPressed: () => _confirmSignOut(context, ref),
+                  icon: const Icon(Icons.logout, size: 18),
+                  label: const Text('Sign out'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: p.hpDying,
+                    side: BorderSide(color: p.hpDying.withValues(alpha: 0.55)),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+    final controller = ref.read(authControllerProvider.notifier);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text(
+          'You will be returned to the sign-in screen and this device will '
+          'stop receiving notifications for this account.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('settings-sign-out-confirm'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      // AuthController clears the session and the router's redirect listener
+      // moves the app to /onboarding.
+      await controller.logout();
+    } catch (e) {
+      if (!context.mounted) return;
+      final message = e.toString().replaceFirst(
+        RegExp(r'^ApiException\(\d+\):\s*'),
+        '',
+      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not sign out: $message')));
+    }
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({
+    required this.label,
+    required this.color,
+    required this.background,
   });
 
-  final IconData icon;
-  final String title;
-  final String? subtitle;
+  final String label;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.lora(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+/// Read-only push status. There is no in-app notification preference in the
+/// backend, so this only reports what the server offers rather than faking a
+/// toggle.
+class _NotificationsCard extends ConsumerStatefulWidget {
+  const _NotificationsCard();
+
+  @override
+  ConsumerState<_NotificationsCard> createState() => _NotificationsCardState();
+}
+
+class _NotificationsCardState extends ConsumerState<_NotificationsCard> {
+  late final Future<PushConfig?> _configFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _configFuture = ref.read(pushServiceProvider).fetchConfig();
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = VillumPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: p.gold.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: p.gold.withValues(alpha: 0.28)),
-            ),
-            child: Icon(icon, size: 16, color: p.gold),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
+    return Card(
+      child: FutureBuilder<PushConfig?>(
+        future: _configFuture,
+        builder: (context, snapshot) {
+          final waiting = snapshot.connectionState == ConnectionState.waiting;
+          final config = snapshot.data;
+          final bool enabled = config?.usable ?? false;
+          final String status;
+          final String detail;
+          if (waiting) {
+            status = 'Checking…';
+            detail = 'Contacting the server for push notification support.';
+          } else if (config == null) {
+            status = 'Unavailable';
+            detail = 'This server does not offer Android push, or it could not be reached.';
+          } else if (config.usable) {
+            status = 'Enabled';
+            detail = 'Android push is enabled on this server. This device registers automatically after sign-in; manage alerts in Android system settings.';
+          } else if (!config.enabled) {
+            status = 'Off';
+            detail = 'The server has push notifications turned off.';
+          } else {
+            status = 'Incomplete';
+            detail = 'The server has an incomplete push configuration.';
+          }
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title.toUpperCase(),
-                  style: GoogleFonts.cinzel(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.2,
-                    color: p.gold,
+                Icon(
+                  Icons.notifications_outlined,
+                  color: enabled ? p.gold : p.textSecondary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Push notifications',
+                              style: GoogleFonts.lora(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: p.textPrimary,
+                              ),
+                            ),
+                          ),
+                          _Badge(
+                            label: status,
+                            color: enabled ? p.gold : p.textSecondary,
+                            background: enabled
+                                ? p.gold.withValues(alpha: 0.14)
+                                : p.elevated,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        detail,
+                        style: GoogleFonts.lora(
+                          fontSize: 12,
+                          height: 1.35,
+                          color: p.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                if (subtitle != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      subtitle!,
-                      style: GoogleFonts.lora(
-                        fontSize: 12,
-                        color: p.textSecondary,
-                      ),
-                    ),
-                  ),
               ],
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

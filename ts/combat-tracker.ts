@@ -199,6 +199,11 @@ expose('deleteCombatEntry', async function (id: number): Promise<void> {
 
 expose('rollAllInitiative', async function (): Promise<void> {
   try {
+    const entries = await api<CombatEntry[]>('GET', '/api/combat');
+    if (!Array.isArray(entries) || !entries.length) {
+      toast('Add a combatant before rolling initiative', true);
+      return;
+    }
     const cid = (currentCampaign as any)?.id;
     await api('POST', '/api/combat/roll-initiative', cid ? { campaign_id: cid } : {});
     await window.showCombatTracker();
@@ -247,14 +252,17 @@ expose('showAddCombatEntry', function (): void {
 });
 
 expose('saveNewCombatEntry', async function (): Promise<void> {
-  await api('POST', '/api/combat', {
+  const payload: Record<string, unknown> = {
     name: (document.getElementById('ceName') as HTMLInputElement).value,
     type: (document.getElementById('ceType') as HTMLSelectElement).value,
     ac: +(document.getElementById('ceAC') as HTMLInputElement).value || 10,
     hp_max: +(document.getElementById('ceHPMax') as HTMLInputElement).value || 10,
     hp_current: +(document.getElementById('ceHPMax') as HTMLInputElement).value || 10,
     initiative_mod: +(document.getElementById('ceInitMod') as HTMLInputElement).value || 0,
-  });
+  };
+  const cid = (currentCampaign as any)?.id;
+  if (cid) payload.campaign_id = cid;
+  await api('POST', '/api/combat', payload);
   hideModal();
   window.showCombatTracker();
   toast('Combatant added');

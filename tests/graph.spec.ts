@@ -15,7 +15,7 @@ test.describe('D3 Graph Visualization', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await page.locator('.character-card').filter({ hasText: name }).click();
@@ -88,7 +88,7 @@ test.describe('D3 Graph Visualization', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Elf');
     await page.fill('#newClass', 'Rogue');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await page.locator('.character-card').filter({ hasText: name }).click();

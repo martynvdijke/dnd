@@ -31,7 +31,7 @@ async function newCharacter(page: any, name: string) {
   await page.fill('#newName', name);
   await page.fill('#newRace', 'Elf');
   await page.fill('#newClass', 'Ranger');
-  await page.click('text=Create');
+  await page.click('#genericModal button:has-text("Create")');
   await waitModalClosed(page);
   await page.locator('.character-card').filter({ hasText: name }).click();
   await waitLoadingDone(page);

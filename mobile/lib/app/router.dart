@@ -8,9 +8,11 @@ import '../features/battlemap/battlemap_screen.dart';
 import '../features/character_sheet/character_sheet_screen.dart';
 import '../features/combat/combat_screen.dart';
 import '../features/compendium/compendium_screen.dart';
+import '../features/dice/dice_screen.dart';
 import '../features/dm_tools/dm_tools_screen.dart';
 import '../features/ink/ink_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
+import '../features/rules/rules_screen.dart';
 import '../features/settings/settings_screen.dart';
 
 // Refresh listenable that rebuilds GoRouter when auth state changes.
@@ -67,6 +69,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(path: '/settings', builder: (c, s) => const SettingsScreen()),
+      GoRoute(path: '/rules', builder: (c, s) => const RulesScreen()),
+      GoRoute(path: '/dice', builder: (c, s) => const DiceScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => VillumShell(shell: shell),
         branches: [

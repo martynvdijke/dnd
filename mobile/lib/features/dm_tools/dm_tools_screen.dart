@@ -4,11 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/theme.dart';
+import '../../core/api_client.dart';
 import '../../core/auth_repository.dart';
 import '../../core/providers.dart';
+import '../../data/api/ai_api.dart';
+import '../../data/api/generator_api.dart';
 import '../ink/ink_screen.dart';
 import '../shared/states.dart';
 import '../shared/section_header.dart';
+
+String _userMessage(Object e) {
+  if (e is ApiException && e.message.isNotEmpty) return e.message;
+  return e
+      .toString()
+      .replaceFirst(RegExp(r'^ApiException\(\d+\):\s*'), '')
+      .replaceFirst(RegExp(r'^DioException \[[^\]]*\]:\s*'), '')
+      .trim();
+}
 
 class DmToolsScreen extends ConsumerStatefulWidget {
   final int? campaignId;
@@ -135,8 +147,7 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
         ),
       ),
       data: (list) {
-        final items = list.cast<dynamic>();
-        if (items.isEmpty) {
+        if (list.isEmpty) {
           return Padding(
             padding: const EdgeInsets.all(12),
             child: Text(
@@ -151,11 +162,7 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
           child: DropdownButtonFormField<int>(
             key: ValueKey(_campaignId),
             initialValue:
-                _campaignId != null &&
-                    items.any((e) {
-                      final id = (e as dynamic).id ?? (e as Map)['id'];
-                      return id == _campaignId;
-                    })
+                _campaignId != null && list.any((c) => c.id == _campaignId)
                 ? _campaignId
                 : null,
             hint: const Text('Select campaign'),
@@ -163,15 +170,12 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
               labelText: 'Campaign',
               prefixIcon: Icon(Icons.flag),
             ),
-            items: items.map((e) {
-              final id = (e as dynamic).id ?? (e as Map)['id'] as int;
-              final name =
-                  (e as dynamic).name ?? (e as Map)['name'] ?? 'Campaign $id';
-              return DropdownMenuItem<int>(
-                value: id,
-                child: Text(name.toString()),
-              );
-            }).toList(),
+            items: list
+                .map(
+                  (c) =>
+                      DropdownMenuItem<int>(value: c.id, child: Text(c.name)),
+                )
+                .toList(),
             onChanged: (v) => setState(() => _campaignId = v),
           ),
         );
@@ -534,6 +538,7 @@ class _GeneratorsTab extends ConsumerStatefulWidget {
 class _GeneratorsTabState extends ConsumerState<_GeneratorsTab> {
   String _selected = 'npc';
   String? _result;
+  String? _error;
   bool _loading = false;
 
   static const _kinds = [
@@ -551,27 +556,26 @@ class _GeneratorsTabState extends ConsumerState<_GeneratorsTab> {
   ];
 
   Future<void> _roll() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final api = ref.read(apiClientProvider);
-      final resp = await api.get('/api/generate/$_selected');
-      final data = resp.data;
-      String text;
-      if (data is String) {
-        text = data;
-      } else if (data is Map && data['result'] != null) {
-        text = data['result'].toString();
-      } else if (data is Map && data['text'] != null) {
-        text = data['text'].toString();
-      } else {
-        text = data.toString();
-      }
+      final data = await GeneratorApi(ref.read(apiClientProvider))
+          .generate(_selected);
+      final raw = data['result'] ?? data['text'] ?? data;
+      final text = raw is String ? raw : raw.toString();
       if (!mounted) return;
-      setState(() => _result = text);
+      setState(() {
+        _result = text.trim().isEmpty ? 'No result returned.' : text;
+      });
       HapticFeedback.lightImpact();
     } catch (e) {
       if (!mounted) return;
-      setState(() => _result = 'Failed: $e');
+      setState(() {
+        _error = _userMessage(e);
+        _result = null;
+      });
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -626,7 +630,36 @@ class _GeneratorsTabState extends ConsumerState<_GeneratorsTab> {
               ),
             ),
           ),
-          if (_result != null)
+          if (_error != null)
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: p.hpDying.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: p.hpDying.withValues(alpha: 0.32)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.error_outline, size: 18, color: p.hpDying),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _error!,
+                      style: GoogleFonts.lora(
+                        fontSize: 13,
+                        color: p.textPrimary,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _loading ? null : _roll,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            )
+          else if (_result != null)
             Card(
               margin: const EdgeInsets.symmetric(horizontal: 12),
               child: Padding(
@@ -702,34 +735,31 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
   final _input = TextEditingController();
   bool _busy = false;
   String _status = 'ready'; // drafting | chatting | ready
+  String _entityType = 'npc';
+
+  static const _entityTypes = <(String, String)>[
+    ('npc', 'NPC'),
+    ('location', 'Location'),
+    ('encounter', 'Encounter'),
+    ('quest', 'Quest'),
+    ('faction', 'Faction'),
+    ('item', 'Item'),
+    ('oneshot', 'One-shot'),
+    ('campaign', 'Campaign'),
+  ];
+
+  AiApi get _api => AiApi(ref.read(apiClientProvider));
 
   Future<void> _startDraft() async {
-    if (_input.text.trim().isEmpty) return;
+    final prompt = _input.text.trim();
+    if (prompt.isEmpty) return;
     setState(() => _busy = true);
     try {
-      final api = ref.read(apiClientProvider);
-      final resp = await api.post(
-        '/api/ai/draft',
-        data: {
-          'prompt': _input.text.trim(),
-          if (widget.campaignId != null) 'campaign_id': widget.campaignId,
-        },
-      );
-      final data = resp.data;
-      DraftSession s;
-      if (data is Map<String, dynamic>) {
-        s = DraftSession.fromJson(data);
-      } else if (data is Map) {
-        s = DraftSession.fromJson(Map<String, dynamic>.from(data));
-      } else {
-        s = DraftSession(
-          id: 'new',
-          entityType: '',
-          status: 'chatting',
-          message: data.toString(),
-          messages: const [],
-        );
-      }
+      final s = await _api.createDraft({
+        'entity_type': _entityType,
+        'message': prompt,
+        if (widget.campaignId != null) 'campaign_id': widget.campaignId,
+      });
       if (!mounted) return;
       setState(() {
         _session = s;
@@ -738,8 +768,9 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Draft failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Draft failed: ${_userMessage(e)}')),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -750,20 +781,7 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
     if (_session == null || msg.trim().isEmpty) return;
     setState(() => _busy = true);
     try {
-      final api = ref.read(apiClientProvider);
-      final resp = await api.post(
-        '/api/ai/draft/${_session!.id}/turn',
-        data: {'message': msg},
-      );
-      final data = resp.data;
-      DraftSession s;
-      if (data is Map<String, dynamic>) {
-        s = DraftSession.fromJson(data);
-      } else if (data is Map) {
-        s = DraftSession.fromJson(Map<String, dynamic>.from(data));
-      } else {
-        s = _session!;
-      }
+      final s = await _api.turn(_session!.id, {'message': msg.trim()});
       if (!mounted) return;
       setState(() {
         _session = s;
@@ -772,8 +790,9 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Turn failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Turn failed: ${_userMessage(e)}')),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -784,8 +803,7 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
     if (_session == null) return;
     setState(() => _busy = true);
     try {
-      final api = ref.read(apiClientProvider);
-      await api.post('/api/ai/draft/${_session!.id}/commit');
+      await _api.commit(_session!.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Draft committed')));
@@ -795,8 +813,9 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Commit failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Commit failed: ${_userMessage(e)}')),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -892,91 +911,30 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
                         ),
                         textAlign: TextAlign.center,
                       ),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: _entityTypes
+                            .map(
+                              (option) => ChoiceChip(
+                                label: Text(option.$2),
+                                selected: _entityType == option.$1,
+                                onSelected: _busy
+                                    ? null
+                                    : (_) => setState(
+                                        () => _entityType = option.$1,
+                                      ),
+                                selectedColor: p.gold.withValues(alpha: 0.22),
+                              ),
+                            )
+                            .toList(),
+                      ),
                     ],
                   ),
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  itemCount:
-                      _session!.messages.length +
-                      (_session!.draft != null ? 1 : 0),
-                  itemBuilder: (ctx, i) {
-                    if (_session!.draft != null &&
-                        i == _session!.messages.length) {
-                      return Card(
-                        color: p.gold.withValues(alpha: 0.08),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(
-                            color: p.gold.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'DRAFT PREVIEW',
-                                style: GoogleFonts.cinzel(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: p.gold,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              SelectableText(
-                                _session!.draft.toString(),
-                                style: GoogleFonts.lora(
-                                  fontSize: 13,
-                                  color: p.textPrimary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-                    final m = _session!.messages[i];
-                    final isUser = m.role == 'user';
-                    return Align(
-                      alignment: isUser
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.of(context).size.width * 0.78,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isUser
-                              ? p.gold.withValues(alpha: 0.18)
-                              : p.card,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isUser
-                                ? p.gold.withValues(alpha: 0.3)
-                                : p.border,
-                          ),
-                        ),
-                        child: SelectableText(
-                          m.content,
-                          style: GoogleFonts.lora(
-                            fontSize: 13,
-                            color: p.textPrimary,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+              : _buildMessages(p),
         ),
         const Divider(height: 1),
         Padding(
@@ -1037,6 +995,71 @@ class _AiDraftTabState extends ConsumerState<_AiDraftTab> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildMessages(VillumPalette p) {
+    final visible = _session!.messages
+        .where((m) => m.role != 'system')
+        .toList(growable: false);
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      itemCount: visible.length + (_session!.draft != null ? 1 : 0),
+      itemBuilder: (ctx, i) {
+        if (_session!.draft != null && i == visible.length) {
+          return Card(
+            color: p.gold.withValues(alpha: 0.08),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: p.gold.withValues(alpha: 0.3)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'DRAFT PREVIEW',
+                    style: GoogleFonts.cinzel(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: p.gold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  SelectableText(
+                    _session!.draft.toString(),
+                    style: GoogleFonts.lora(fontSize: 13, color: p.textPrimary),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        final m = visible[i];
+        final isUser = m.role == 'user';
+        return Align(
+          alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+          child: Container(
+            margin: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.of(context).size.width * 0.78,
+            ),
+            decoration: BoxDecoration(
+              color: isUser ? p.gold.withValues(alpha: 0.18) : p.card,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isUser ? p.gold.withValues(alpha: 0.3) : p.border,
+              ),
+            ),
+            child: SelectableText(
+              m.content,
+              style: GoogleFonts.lora(fontSize: 13, color: p.textPrimary),
+            ),
+          ),
+        );
+      },
     );
   }
 }

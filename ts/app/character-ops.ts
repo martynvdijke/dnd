@@ -12,14 +12,15 @@ import { FilePicker } from '../file-picker';
 
 expose('newChar', function () {
   showModal('New Character', `
-    <div class="mb-3"><label class="form-label">Name</label><input class="form-control" id="newName" placeholder="Character name"></div>
+    <div id="newCharError" class="alert alert-danger d-none" role="alert"></div>
+    <div class="mb-3"><label class="form-label" for="newName">Name</label><input class="form-control" id="newName" placeholder="Character name" required aria-required="true" maxlength="100"></div>
     <div class="row g-3 mb-3">
-      <div class="col-6"><label class="form-label">Race</label><input class="form-control" id="newRace" list="raceSuggestions"><datalist id="raceSuggestions"></datalist></div>
-      <div class="col-6"><label class="form-label">Class</label><input class="form-control" id="newClass" list="classSuggestions"><datalist id="classSuggestions"></datalist></div>
+      <div class="col-6"><label class="form-label" for="newRace">Race</label><input class="form-control" id="newRace" list="raceSuggestions"><datalist id="raceSuggestions"></datalist></div>
+      <div class="col-6"><label class="form-label" for="newClass">Class</label><input class="form-control" id="newClass" list="classSuggestions"><datalist id="classSuggestions"></datalist></div>
     </div>
-    <button class="btn btn-primary w-100" onclick="createChar()"><i class="fa-solid fa-plus me-1"></i>Create</button>
-    <button class="btn btn-outline-gold w-100 mt-2" data-testid="guided-builder" onclick="newCharWizard()"><i class="fa-solid fa-wand-magic-sparkles me-1"></i>Guided Builder</button>
-    <div class="text-center mt-2"><button class="btn btn-sm btn-outline-gold" onclick="generateRandomChar()"><i class="fa-solid fa-dice me-1"></i>Random Character</button></div>
+    <button class="btn btn-primary w-100" onclick="createChar()"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Create</button>
+    <button class="btn btn-outline-gold w-100 mt-2" data-testid="guided-builder" onclick="newCharWizard()"><i class="fa-solid fa-wand-magic-sparkles me-1" aria-hidden="true"></i>Guided Builder</button>
+    <div class="text-center mt-2"><button class="btn btn-sm btn-outline-gold" onclick="generateRandomChar()"><i class="fa-solid fa-dice me-1" aria-hidden="true"></i>Random Character</button></div>
   `);
   fetch('/api/compendium/races', { credentials: 'include' }).then(r => r.json()).then((races:any[]) => {
     document.getElementById('raceSuggestions')!.innerHTML = races.map((r:any) => `<option value="${esc(r.name)}">`).join('');
@@ -29,10 +30,25 @@ expose('newChar', function () {
   }).catch(() => {});
 });
 
+function showNewCharError(message: string): void {
+  const errEl = document.getElementById('newCharError');
+  if (errEl) {
+    errEl.textContent = message;
+    errEl.classList.remove('d-none');
+  }
+  toast(message, true);
+}
+
 expose('createChar', async function () {
-  const name = (document.getElementById('newName') as HTMLInputElement).value || 'Unnamed';
-  const race = (document.getElementById('newRace') as HTMLInputElement).value;
-  const cls = (document.getElementById('newClass') as HTMLInputElement).value;
+  const nameEl = document.getElementById('newName') as HTMLInputElement | null;
+  const name = (nameEl?.value || '').trim();
+  if (!name) {
+    showNewCharError('Character name is required');
+    nameEl?.focus();
+    return;
+  }
+  const race = (document.getElementById('newRace') as HTMLInputElement).value.trim();
+  const cls = (document.getElementById('newClass') as HTMLInputElement).value.trim();
   try {
     const char = await api('POST', '/api/characters', { name, race, class: cls });
     hideModal();
@@ -48,7 +64,7 @@ expose('showImport', function () {
     <p class="text-muted fst-italic small mb-3">Paste JSON or upload a file</p>
     <div class="mb-3"><label class="form-label">JSON</label><textarea class="form-control" id="importJson" rows="6" style="font-family:monospace;font-size:0.8rem"></textarea></div>
     <div class="mb-3"><label class="form-label">File</label><input class="form-control" type="file" id="importFile" accept=".json"></div>
-    <button class="btn btn-primary w-100" onclick="doImport()"><i class="fa-solid fa-file-import me-1"></i>Import</button>
+    <button class="btn btn-primary w-100" onclick="doImport()"><i class="fa-solid fa-file-import me-1" aria-hidden="true"></i>Import</button>
     <button class="btn btn-outline-secondary w-100 mt-2" onclick="showExternalImport()" data-testid="open-external-import">Import from external source</button>
     <button class="btn btn-link btn-sm w-100 mt-1" onclick="showExternalImportLogs()" data-testid="open-external-logs">View import logs</button>
   `);

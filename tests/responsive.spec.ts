@@ -34,7 +34,7 @@ test.describe('Responsive design', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await waitLoadingDone(page);
     await expect(page.locator('.bottom-tab-bar')).toBeVisible();
@@ -49,7 +49,7 @@ test.describe('Responsive design', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await page.locator('.character-card').filter({ hasText: name }).click();
@@ -67,7 +67,7 @@ test.describe('Responsive design', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Dwarf');
     await page.fill('#newClass', 'Cleric');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -139,7 +139,7 @@ test.describe('Responsive design', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -185,7 +185,7 @@ test.describe('Responsive design', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Dwarf');
     await page.fill('#newClass', 'Cleric');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);

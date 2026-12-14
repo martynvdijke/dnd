@@ -29,6 +29,8 @@ import './characters/journal';
 import { animateHpChange } from './lib/animations';
 import { compendiumSearchModal } from './compendium-search';
 import './compendium';
+import './rules';
+import './homebrew';
 import './combat-tracker';
 import './encounter';
 import './party';
@@ -459,7 +461,7 @@ expose('editCompanion', async function (id: number) {
     <div class="mb-3">
       <label class="form-label">Portrait</label>
       <div class="d-flex align-items-center gap-2">
-        ${comp.portrait_url ? `<img src="${esc(comp.portrait_url)}" class="character-portrait-lg me-2" alt="">` : ''}
+        ${comp.portrait_url ? `<img src="${esc(comp.portrait_url)}" class="character-portrait-lg me-2" alt="" loading="lazy">` : ''}
         <input type="file" class="form-control form-control-sm" id="compPortraitUpload" accept="image/*">
         <button class="btn btn-primary btn-sm" onclick="uploadCompPortrait(${comp.id})"><i class="fa-solid fa-upload me-1"></i>Upload</button>
         <button class="btn btn-outline-info btn-sm" onclick="browseCompPortrait(${comp.id})"><i class="fa-solid fa-image me-1"></i>Browse</button>
@@ -856,7 +858,7 @@ import './account/telegram';
 import './telegram-media';
 
 // PWA → register service worker for offline support
-import { registerSW } from './pwa';
+import { registerSW, captureInstallPrompt } from './pwa';
 
 // Centralized auto-save → dirty tracking, save button state, interval settings
 import { startAutoSave, isDirty, isSaving, saveCharacter } from './lib/save';
@@ -882,4 +884,5 @@ window.addEventListener('villum-savestate', updateSaveBtnState);
 
 init();
 registerSW();
+captureInstallPrompt();
 startAutoSave();

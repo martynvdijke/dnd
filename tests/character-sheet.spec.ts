@@ -29,7 +29,7 @@ test.describe('Character sheet editing', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Elf');
     await page.fill('#newClass', 'Ranger');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -46,7 +46,7 @@ test.describe('Character sheet editing', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Elf');
     await page.fill('#newClass', 'Ranger');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -68,7 +68,7 @@ test.describe('Character sheet editing', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Elf');
     await page.fill('#newClass', 'Ranger');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -99,7 +99,7 @@ test.describe('Character sheet editing', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Elf');
     await page.fill('#newClass', 'Ranger');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -126,7 +126,7 @@ test.describe('Rest and level up', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Dwarf');
     await page.fill('#newClass', 'Barbarian');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -150,7 +150,7 @@ test.describe('Campaign management UI', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
 
     await clickNavItem(page, 'party', 'party');
@@ -164,7 +164,7 @@ test.describe('Campaign management UI', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Halfling');
     await page.fill('#newClass', 'Rogue');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -211,7 +211,7 @@ test.describe('Death saves and concentration', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Tiefling');
     await page.fill('#newClass', 'Warlock');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await page.locator('.character-card').filter({ hasText: name }).waitFor({ state: 'visible', timeout: 10000 });
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -229,7 +229,7 @@ test.describe('Death saves and concentration', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Tiefling');
     await page.fill('#newClass', 'Warlock');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await page.locator('.character-card').filter({ hasText: name }).waitFor({ state: 'visible', timeout: 10000 });
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -253,7 +253,7 @@ test.describe('NPC interactions extended', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Gnome');
     await page.fill('#newClass', 'Wizard');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -281,7 +281,7 @@ test.describe('NPC interactions extended', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Gnome');
     await page.fill('#newClass', 'Wizard');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -315,7 +315,7 @@ test.describe('Spellcasting management', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Half-Elf');
     await page.fill('#newClass', 'Cleric');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -336,7 +336,7 @@ test.describe('Spellcasting management', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Half-Elf');
     await page.fill('#newClass', 'Cleric');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -376,7 +376,7 @@ test.describe('Import/export edge cases', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Dwarf');
     await page.fill('#newClass', 'Rogue');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).waitFor({ state: 'visible', timeout: 10000 });
     await page.locator('.character-card').filter({ hasText: name }).click();
@@ -444,7 +444,7 @@ test.describe('Session and quest management UI', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Dragonborn');
     await page.fill('#newClass', 'Paladin');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -471,7 +471,7 @@ test.describe('Session and quest management UI', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Dragonborn');
     await page.fill('#newClass', 'Paladin');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -546,7 +546,7 @@ test.describe('Empty states', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).first().click();
     await waitLoadingDone(page);
@@ -602,7 +602,7 @@ test.describe('Auto-save', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Elf');
     await page.fill('#newClass', 'Ranger');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -645,7 +645,7 @@ test.describe('Resource tracking', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Dwarf');
     await page.fill('#newClass', 'Barbarian');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await page.waitForFunction(() => !document.getElementById('genericModal')?.classList.contains('show'), { timeout: 10000 }).catch(() => {});
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -664,7 +664,7 @@ test.describe('Resource tracking', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Elf');
     await page.fill('#newClass', 'Wizard');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await page.waitForFunction(() => !document.getElementById('genericModal')?.classList.contains('show'), { timeout: 10000 }).catch(() => {});
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -682,7 +682,7 @@ test.describe('Resource tracking', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await page.waitForFunction(() => !document.getElementById('genericModal')?.classList.contains('show'), { timeout: 10000 }).catch(() => {});
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -702,7 +702,7 @@ test.describe('Resource tracking', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Dwarf');
     await page.fill('#newClass', 'Cleric');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await page.waitForFunction(() => !document.getElementById('genericModal')?.classList.contains('show'), { timeout: 10000 }).catch(() => {});
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -735,7 +735,7 @@ test.describe('Tooltips', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -750,7 +750,7 @@ test.describe('Tooltips', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -771,7 +771,7 @@ test.describe('XP progress bar', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -792,7 +792,7 @@ test.describe('Error handling and edge cases', () => {
     await page.fill('#newName', '');
     await page.fill('#newRace', 'Human');
     await page.fill('#newClass', 'Fighter');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await expect(page.locator('#charGrid')).toBeVisible({ timeout: NAV_TIMEOUT });
   });
 
@@ -802,7 +802,7 @@ test.describe('Error handling and edge cases', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Half-Orc');
     await page.fill('#newClass', 'Barbarian');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await waitModalClosed(page);
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -831,7 +831,7 @@ test.describe('Error handling and edge cases', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Half-Orc');
     await page.fill('#newClass', 'Barbarian');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await expect(page.locator('.character-card').filter({ hasText: name })).toBeVisible({ timeout: 10000 });
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
@@ -853,7 +853,7 @@ test.describe('Error handling and edge cases', () => {
     await page.fill('#newName', name);
     await page.fill('#newRace', 'Half-Orc');
     await page.fill('#newClass', 'Barbarian');
-    await page.click('text=Create');
+    await page.click('#genericModal button:has-text("Create")');
     await expect(page.locator('.character-card').filter({ hasText: name })).toBeVisible({ timeout: 10000 });
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);

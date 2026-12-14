@@ -8,7 +8,7 @@ async function createCharacter(page, name) {
   await page.fill('#newName', name);
   await page.fill('#newRace', 'Human');
   await page.fill('#newClass', 'Fighter');
-  await page.click('text=Create');
+  await page.click('#genericModal button:has-text("Create")');
   await page.waitForFunction(() => !document.getElementById('genericModal')?.classList.contains('show'), { timeout: 10000 }).catch(() => {});
   await page.locator('.character-card').filter({ hasText: name }).waitFor({ state: 'visible', timeout: 10000 });
   return name;

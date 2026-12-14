@@ -40,6 +40,7 @@ class CompendiumSearchResult {
     if (raw is String) return int.tryParse(raw) ?? 0;
     return 0;
   }
+
   Map<String, dynamic> toJson() => {
     'type': type,
     'id': id,
@@ -72,4 +73,57 @@ class CompendiumSearchResult {
     hitDie,
     primaryAbility,
   ]);
+}
+
+/// A short label/value pair shown in the detail header grid (AC, School,
+/// Duration, ability scores, ...).
+class CompendiumDetailStat {
+  final String label;
+  final String value;
+  const CompendiumDetailStat({required this.label, required this.value});
+  @override
+  bool operator ==(Object other) =>
+      other is CompendiumDetailStat &&
+      other.label == label &&
+      other.value == value;
+  @override
+  int get hashCode => Object.hash(label, value);
+}
+
+/// A titled block of long-form detail text.
+class CompendiumDetailSection {
+  final String title;
+  final String body;
+  const CompendiumDetailSection({required this.title, required this.body});
+  @override
+  bool operator ==(Object other) =>
+      other is CompendiumDetailSection &&
+      other.title == title &&
+      other.body == body;
+  @override
+  int get hashCode => Object.hash(title, body);
+}
+
+/// Full detail for one compendium hit, regardless of which server table or
+/// dynamic schema it came from.
+class CompendiumDetail {
+  final String type;
+  final int id;
+  final String name;
+  final String subtitle;
+  final String source;
+  final List<CompendiumDetailStat> stats;
+  final List<CompendiumDetailSection> sections;
+
+  const CompendiumDetail({
+    required this.type,
+    required this.id,
+    required this.name,
+    this.subtitle = '',
+    this.source = '',
+    this.stats = const [],
+    this.sections = const [],
+  });
+
+  bool get isEmpty => name.isEmpty && stats.isEmpty && sections.isEmpty;
 }

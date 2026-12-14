@@ -184,7 +184,9 @@ func RollCombatInitiative(c *gin.Context) {
 	query := "SELECT id, COALESCE(initiative_mod,0) FROM combat_entries WHERE is_active=1"
 	args := []any{}
 	if req.CampaignID != nil && *req.CampaignID > 0 {
-		query += " AND campaign_id=?"
+		// Include legacy tracker rows whose campaign_id was left NULL (e.g.
+		// hand-added combatants created before the client sent campaign_id).
+		query += " AND (campaign_id=? OR campaign_id IS NULL)"
 		args = append(args, *req.CampaignID)
 	}
 	rows, err := db.DB.Query(query, args...)
@@ -194,8 +196,8 @@ func RollCombatInitiative(c *gin.Context) {
 	}
 	defer rows.Close()
 	type initiativeRoll struct {
-		id    int64
-		total int
+		ID    int64 `json:"id"`
+		Total int   `json:"total"`
 	}
 	rolls := []initiativeRoll{}
 	pool := getDicePool()
@@ -209,11 +211,11 @@ func RollCombatInitiative(c *gin.Context) {
 		if result, err := pool.Roll("1d20"); err == nil {
 			d20, _ = strconv.Atoi(string(result.Total))
 		}
-		rolls = append(rolls, initiativeRoll{id: id, total: d20 + mod})
+		rolls = append(rolls, initiativeRoll{ID: id, Total: d20 + mod})
 	}
-	sort.SliceStable(rolls, func(i, j int) bool { return rolls[i].total > rolls[j].total })
+	sort.SliceStable(rolls, func(i, j int) bool { return rolls[i].Total > rolls[j].Total })
 	for i, r := range rolls {
-		db.DB.Exec("UPDATE combat_entries SET initiative_roll=?, turn_order=? WHERE id=?", r.total, i+1, r.id)
+		db.DB.Exec("UPDATE combat_entries SET initiative_roll=?, turn_order=? WHERE id=?", r.Total, i+1, r.ID)
 	}
 	if req.CampaignID != nil && *req.CampaignID > 0 {
 		SendCombatUpdate(*req.CampaignID)

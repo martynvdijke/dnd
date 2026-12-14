@@ -8,6 +8,9 @@ class GeneratorApi {
     Map<String, dynamic>? params,
   }) async {
     final r = await client.get('/api/generate/$kind', queryParameters: params);
-    return r.data as Map<String, dynamic>;
+    final data = r.data;
+    if (data is Map) return Map<String, dynamic>.from(data);
+    if (data is String) return {'result': data};
+    return {'result': data.toString()};
   }
 }

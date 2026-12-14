@@ -197,11 +197,28 @@ export function newCharWizard(): void {
   render();
 }
 
+function validateAbilities(): string | null {
+  for (const a of ABILITIES) {
+    const v = state.abilities[a];
+    if (!Number.isFinite(v) || v < 1 || v > 30) {
+      return 'Ability scores must be between 1 and 30';
+    }
+  }
+  return null;
+}
+
 export function wizardNext(): void {
   collect();
   if (state.step === 0 && !state.name.trim()) {
     toast('Name is required', true);
     return;
+  }
+  if (state.step === 1) {
+    const abilityError = validateAbilities();
+    if (abilityError) {
+      toast(abilityError, true);
+      return;
+    }
   }
   if (state.step < 3) state.step++;
   render();
@@ -250,6 +267,11 @@ export async function wizardCreate(): Promise<void> {
   collect();
   if (!state.name.trim()) {
     toast('Name is required', true);
+    return;
+  }
+  const abilityError = validateAbilities();
+  if (abilityError) {
+    toast(abilityError, true);
     return;
   }
   try {

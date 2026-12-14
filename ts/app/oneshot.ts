@@ -1,6 +1,6 @@
 import * as bootstrap from 'bootstrap';
 import { expose } from '../lib/expose';
-import { esc, attrEscape, capitalize, showModal, hideModal, toast, openCompendiumPicker } from '../lib/dom';
+import { esc, attrEscape, capitalize, showModal, hideModal, toast, openCompendiumPicker, showHtmxModal } from '../lib/dom';
 import { api } from '../lib/api';
 import { showView } from '../navigation';
 import { compendiumSearchModal } from '../compendium-search';
@@ -835,6 +835,15 @@ function loadOneShotFragment(url: string): void {
 // Router-driven navigation: the view is already active, so only load the detail.
 expose('openOneShot', function (id: number) {
   loadOneShotFragment(`/htmx/oneshot-adventures/${id}`);
+});
+
+// FAB action: open the one-shot list and the "New One-Shot" form modal.
+expose('showNewOneShot', function () {
+  showView('oneshot');
+  const showList = (window as any).showOneShots;
+  if (typeof showList === 'function') showList();
+  else loadOneShotFragment('/htmx/oneshot-adventures');
+  showHtmxModal('New One-Shot', '/htmx/oneshot-adventures/new');
 });
 
 expose('runOneShot', async function (adventureId: number) {

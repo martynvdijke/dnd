@@ -40,10 +40,10 @@ export async function shareEntity(entityType: string, entityId: number, entityNa
       <p>Anyone with this link can view it${name ? `: <strong>${esc(name)}</strong>` : ''}.</p>
       <div class="input-group mb-3">
         <input class="form-control" id="shareUrl" value="${esc(result.url)}" readonly onclick="this.select()">
-        <button class="btn btn-gold" onclick="copyShareUrl()"><i class="fa-solid fa-copy"></i></button>
+        <button class="btn btn-gold" onclick="copyShareUrl()" aria-label="Copy link"><i class="fa-solid fa-copy" aria-hidden="true"></i></button>
       </div>
       <div class="d-flex gap-2">
-        <button class="btn btn-primary flex-grow-1" onclick="window.open('mailto:?subject=${encodeURIComponent('Check this out')}&body=${encodeURIComponent(result.url)}','_blank')"><i class="fa-solid fa-envelope me-1"></i>Email</button>
+        <button class="btn btn-primary flex-grow-1" onclick="window.open('mailto:?subject=${encodeURIComponent('Check this out')}&body=${encodeURIComponent(result.url)}','_blank')"><i class="fa-solid fa-envelope me-1" aria-hidden="true"></i>Email</button>
         <button class="btn btn-outline-secondary" onclick="hideModal()">Close</button>
       </div>
     `);
@@ -62,7 +62,7 @@ function renderLinkList(links: ShareLink[]): string {
         <div class="text-truncate"><strong>${esc(l.label || l.url)}</strong> <span class="badge badge-muted ms-1">${typeLabel(l.entity_type)}</span></div>
         <a class="small text-break" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.url)}</a>
       </div>
-      <button class="btn btn-sm btn-outline-danger ms-2 flex-shrink-0" onclick="revokeShareLink('${l.token}')" title="Revoke link"><i class="fa-solid fa-trash"></i></button>
+      <button class="btn btn-sm btn-outline-danger ms-2 flex-shrink-0" onclick="revokeShareLink('${l.token}')" title="Revoke link" aria-label="Revoke link"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
     </div>
   `).join('');
 }

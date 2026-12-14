@@ -783,9 +783,13 @@ func TestMainHTMLNewNavigation(t *testing.T) {
 		t.Fatal("expected manifest link in HTML head")
 	}
 
-	// Verify PWA script
-	if !strings.Contains(body, "pwa.js") {
-		t.Fatal("expected pwa.js script reference")
+	// Verify the app module bundle is loaded and PWA support is bundled through
+	// it (a separate pwa.js script tag would double-initialise the service worker).
+	if !strings.Contains(body, "/static/js/app.js") {
+		t.Fatal("expected app.js module script reference")
+	}
+	if strings.Contains(body, "/static/js/pwa.js") {
+		t.Fatal("expected pwa.js to be bundled via app.js, not loaded as a duplicate script")
 	}
 
 	t.Logf("Main page HTML contains all new navigation elements")

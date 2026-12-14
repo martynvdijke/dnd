@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>villum — Admin</title>
+<script>(function(){try{var t=localStorage.getItem('villum-theme');if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <link rel="icon" type="image/svg+xml" href="/static/brand/logo-mark.svg">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
@@ -13,44 +14,50 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✧</text></svg>">
 </head>
 <body>
+<a href="#adminMain" class="skip-link">Skip to admin content</a>
 
 <nav class="navbar navbar-expand-md sticky-top">
   <div class="container">
     <a class="navbar-brand brand-lockup" href="#"><img src="/static/brand/logo-mark.svg" alt="" class="brand-mark"> <span>villum</span> — Admin</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#adminNav">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#adminNav" aria-controls="adminNav" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="adminNav">
       <ul class="navbar-nav ms-auto mb-2 mb-md-0">
         <li class="nav-item"><a class="nav-link" href="/"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Back to App</a></li>
-        <li class="nav-item"><a class="nav-link" href="#" onclick="toggleTheme();return false" title="Toggle dark/light mode"><i class="fa-solid fa-moon" aria-hidden="true" id="themeIcon"></i></a></li>
+        <li class="nav-item"><a class="nav-link" href="#" onclick="toggleTheme();return false" title="Toggle dark/light mode" aria-label="Toggle dark/light mode"><i class="fa-solid fa-moon" aria-hidden="true" id="themeIcon"></i></a></li>
         <li class="nav-item"><a class="nav-link" href="#" onclick="logout();return false"><i class="fa-solid fa-right-from-bracket me-1" aria-hidden="true"></i>Logout</a></li>
       </ul>
     </div>
   </div>
 </nav>
 
-<div class="container mt-4">
+<div class="container mt-4" id="adminMain">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h2 mb-0">Admin</h1>
+    <a href="/" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Back to App</a>
+  </div>
 
-<ul class="nav nav-tabs mb-4" id="adminTabs" data-testid="admin-tabs" role="tablist">
-  <li class="nav-item"><button class="nav-link active" id="tabUsersBtn" onclick="showAdminTab('users')"><i class="fa-solid fa-users me-1" aria-hidden="true"></i>Users</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabUnifiedCompendiumBtn" onclick="showAdminTab('unified-compendium')"><i class="fa-solid fa-book me-1" aria-hidden="true"></i>Compendium</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabBackupBtn" onclick="showAdminTab('backup')"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Backup</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabEmailBtn" onclick="showAdminTab('email')"><i class="fa-solid fa-envelope me-1" aria-hidden="true"></i>Email</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabPushBtn" onclick="showAdminTab('push')"><i class="fa-solid fa-bell me-1" aria-hidden="true"></i>Push</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabTelegramBtn" onclick="showAdminTab('telegram')"><i class="fa-brands fa-telegram me-1" aria-hidden="true"></i>Telegram</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabWledBtn" onclick="showAdminTab('wled')"><i class="fa-solid fa-lightbulb me-1" aria-hidden="true"></i>WLED</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabAIEndpointsBtn" onclick="showAdminTab('ai-endpoints')"><i class="fa-solid fa-robot me-1" aria-hidden="true"></i>AI Endpoints</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabAnalyticsBtn" onclick="showAdminTab('analytics')"><i class="fa-solid fa-chart-line me-1" aria-hidden="true"></i>Analytics</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabTelemetryBtn" onclick="showAdminTab('telemetry')"><i class="fa-solid fa-microchip me-1" aria-hidden="true"></i>Telemetry</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabEventsBtn" onclick="showAdminTab('events')"><i class="fa-solid fa-calendar-days me-1" aria-hidden="true"></i>Public Events</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabImportBtn" onclick="showAdminTab('import')"><i class="fa-solid fa-upload me-1" aria-hidden="true"></i>Import</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabEinkBtn" onclick="showAdminTab('e-ink')"><i class="fa-solid fa-palette me-1" aria-hidden="true"></i>E-ink</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabSettingsBtn" onclick="showAdminTab('settings')"><i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>Settings</button></li>
-  <li class="nav-item"><button class="nav-link" id="tabLogsBtn" onclick="showAdminTab('logs')"><i class="fa-solid fa-list me-1" aria-hidden="true"></i>Logs</button></li>
+<ul class="nav nav-tabs mb-4" id="adminTabs" data-testid="admin-tabs" role="tablist" aria-label="Admin sections">
+  <li class="nav-item" role="presentation"><button class="nav-link active" role="tab" aria-selected="true" aria-controls="adminUsers" data-admin-tab="users" id="tabUsersBtn" onclick="showAdminTab('users')"><i class="fa-solid fa-users me-1" aria-hidden="true"></i>Users</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminUnifiedCompendium" data-admin-tab="unified-compendium" id="tabUnifiedCompendiumBtn" onclick="showAdminTab('unified-compendium')"><i class="fa-solid fa-book me-1" aria-hidden="true"></i>Compendium</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminBackup" data-admin-tab="backup" id="tabBackupBtn" onclick="showAdminTab('backup')"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Backup</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminEmail" data-admin-tab="email" id="tabEmailBtn" onclick="showAdminTab('email')"><i class="fa-solid fa-envelope me-1" aria-hidden="true"></i>Email</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminPush" data-admin-tab="push" id="tabPushBtn" onclick="showAdminTab('push')"><i class="fa-solid fa-bell me-1" aria-hidden="true"></i>Push</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminTelegram" data-admin-tab="telegram" id="tabTelegramBtn" onclick="showAdminTab('telegram')"><i class="fa-brands fa-telegram me-1" aria-hidden="true"></i>Telegram</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminWled" data-admin-tab="wled" id="tabWledBtn" onclick="showAdminTab('wled')"><i class="fa-solid fa-lightbulb me-1" aria-hidden="true"></i>WLED</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminAiEndpoints" data-admin-tab="ai-endpoints" id="tabAIEndpointsBtn" onclick="showAdminTab('ai-endpoints')"><i class="fa-solid fa-robot me-1" aria-hidden="true"></i>AI Endpoints</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminAnalytics" data-admin-tab="analytics" id="tabAnalyticsBtn" onclick="showAdminTab('analytics')"><i class="fa-solid fa-chart-line me-1" aria-hidden="true"></i>Analytics</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminTelemetry" data-admin-tab="telemetry" id="tabTelemetryBtn" onclick="showAdminTab('telemetry')"><i class="fa-solid fa-microchip me-1" aria-hidden="true"></i>Telemetry</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminEvents" data-admin-tab="events" id="tabEventsBtn" onclick="showAdminTab('events')"><i class="fa-solid fa-calendar-days me-1" aria-hidden="true"></i>Public Events</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminImport" data-admin-tab="import" id="tabImportBtn" onclick="showAdminTab('import')"><i class="fa-solid fa-upload me-1" aria-hidden="true"></i>Import</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminEInk" data-admin-tab="e-ink" id="tabEinkBtn" onclick="showAdminTab('e-ink')"><i class="fa-solid fa-palette me-1" aria-hidden="true"></i>E-ink</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminSettings" data-admin-tab="settings" id="tabSettingsBtn" onclick="showAdminTab('settings')"><i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>Settings</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminTrmnl" data-admin-tab="trmnl" id="tabTrmnlBtn" onclick="showAdminTab('trmnl')"><i class="fa-solid fa-tablet-screen-button me-1" aria-hidden="true"></i>TRMNL</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminLogs" data-admin-tab="logs" id="tabLogsBtn" onclick="showAdminTab('logs')"><i class="fa-solid fa-list me-1" aria-hidden="true"></i>Logs</button></li>
 </ul>
 
-<div id="adminUsers">
+<div id="adminUsers" role="tabpanel" aria-labelledby="tabUsersBtn">
   <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
       <span><i class="fa-solid fa-users me-2" aria-hidden="true"></i>Users</span>
@@ -67,7 +74,7 @@
   </div>
 </div>
 
-<div id="adminUnifiedCompendium" style="display:none">
+<div id="adminUnifiedCompendium" role="tabpanel" aria-labelledby="tabUnifiedCompendiumBtn" style="display:none">
   <div class="card mb-3">
     <div class="card-header d-flex justify-content-between align-items-center">
       <span><i class="fa-solid fa-book me-2" aria-hidden="true"></i>Compendium</span>
@@ -166,7 +173,7 @@
   </div>
 </div>
 
-<div id="adminBackup" style="display:none">
+<div id="adminBackup" role="tabpanel" aria-labelledby="tabBackupBtn" style="display:none">
   <div class="card mb-4">
     <div class="card-header"><i class="fa-solid fa-gear me-2" aria-hidden="true"></i>Backup Settings</div>
     <div class="card-body">
@@ -200,7 +207,7 @@
   </div>
 </div>
 
-<div id="adminEmail" style="display:none">
+<div id="adminEmail" role="tabpanel" aria-labelledby="tabEmailBtn" style="display:none">
   <div class="card">
     <div class="card-header"><i class="fa-solid fa-envelope me-2" aria-hidden="true"></i>Email Settings (SMTP)</div>
     <div class="card-body">
@@ -240,7 +247,7 @@
   </div>
 </div>
 
-<div id="adminPush" style="display:none">
+<div id="adminPush" role="tabpanel" aria-labelledby="tabPushBtn" style="display:none">
   <div class="card">
     <div class="card-header"><i class="fa-solid fa-bell me-2" aria-hidden="true"></i>Web Push Notifications (VAPID)</div>
     <div class="card-body">
@@ -316,7 +323,7 @@
   </div>
 </div>
 
-<div id="adminTelegram" style="display:none">
+<div id="adminTelegram" role="tabpanel" aria-labelledby="tabTelegramBtn" style="display:none">
   <div class="card">
     <div class="card-header"><i class="fa-brands fa-telegram me-2" aria-hidden="true"></i>Telegram Bot</div>
     <div class="card-body">
@@ -354,7 +361,7 @@
   </div>
 </div>
 
-<div id="adminWled" style="display:none">
+<div id="adminWled" role="tabpanel" aria-labelledby="tabWledBtn" style="display:none">
   <div class="card">
     <div class="card-header"><i class="fa-solid fa-lightbulb me-2" aria-hidden="true"></i>WLED Smart Lights</div>
     <div class="card-body">
@@ -372,7 +379,7 @@
   </div>
 </div>
 
-<div id="adminAiEndpoints" style="display:none">
+<div id="adminAiEndpoints" role="tabpanel" aria-labelledby="tabAIEndpointsBtn" style="display:none">
   <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
       <span><i class="fa-solid fa-robot me-2" aria-hidden="true"></i>AI Endpoints</span>
@@ -389,7 +396,7 @@
   </div>
 </div>
 
-<div id="adminAnalytics" style="display:none">
+<div id="adminAnalytics" role="tabpanel" aria-labelledby="tabAnalyticsBtn" style="display:none">
   <div class="card">
     <div class="card-header"><i class="fa-solid fa-chart-line me-2" aria-hidden="true"></i>Umami Analytics Settings</div>
     <div class="card-body">
@@ -430,7 +437,7 @@
   </div>
 </div>
 
-<div id="adminTelemetry" style="display:none">
+<div id="adminTelemetry" role="tabpanel" aria-labelledby="tabTelemetryBtn" style="display:none">
   <div class="card">
     <div class="card-header"><i class="fa-solid fa-microchip me-2" aria-hidden="true"></i>OpenTelemetry Settings</div>
     <div class="card-body">
@@ -450,7 +457,7 @@
   </div>
 </div>
 
-  <div id="adminEvents" style="display:none">
+  <div id="adminEvents" role="tabpanel" aria-labelledby="tabEventsBtn" style="display:none">
     <!-- Public Link & QR Code -->
     <div class="card mb-4">
       <div class="card-header"><i class="fa-solid fa-share-nodes me-2" aria-hidden="true"></i>Share Public Events Page</div>
@@ -458,7 +465,7 @@
         <div class="row align-items-start">
           <div class="col-md-8">
             <div class="mb-3">
-              <label class="form-label">Public URL</label>
+              <label class="form-label" for="eventsPublicLink">Public URL</label>
               <div class="input-group">
                 <input type="text" id="eventsPublicLink" class="form-control font-monospace" readonly placeholder="Loading..." style="font-size:0.85rem">
                 <button class="btn btn-outline-primary" onclick="copyPublicLink()" id="copyLinkBtn" title="Copy to clipboard"><i class="fa-solid fa-copy me-1"></i><span id="copyLinkLabel">Copy link</span></button>
@@ -645,12 +652,12 @@
   </div>
 
   <!-- Campaign Event Modal -->
-  <div class="modal fade" id="campaignEventModal" tabindex="-1">
+  <div class="modal fade" id="campaignEventModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="campaignEventModalTitle">
     <div class="modal-dialog modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title" id="campaignEventModalTitle">Campaign Event Page</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
           <input type="hidden" id="campaignEventId" value="">
@@ -658,12 +665,12 @@
           <!-- Basic settings -->
           <h6 class="mb-3"><i class="fa-solid fa-gear me-1"></i>Campaign Info</h6>
           <div class="mb-3">
-            <label class="form-label">Display Name <span class="text-danger">*</span></label>
+            <label class="form-label" for="campaignEventDisplayName">Display Name <span class="text-danger">*</span></label>
             <input class="form-control" id="campaignEventDisplayName" placeholder="e.g. Curse of Strahd">
             <small class="text-muted">The campaign name shown on the public page</small>
           </div>
           <div class="mb-3">
-            <label class="form-label">Slug <span class="text-danger">*</span></label>
+            <label class="form-label" for="campaignEventSlug">Slug <span class="text-danger">*</span></label>
             <input class="form-control" id="campaignEventSlug" placeholder="e.g. curse-of-strahd">
             <small class="text-muted">URL path: <code>/events/c/<span id="campaignSlugPreview">your-slug</span></code></small>
           </div>
@@ -792,20 +799,20 @@
   </div>
 </div>
 
-<div id="adminImport" style="display:none">
+<div id="adminImport" role="tabpanel" aria-labelledby="tabImportBtn" style="display:none">
   <div class="card mb-3">
     <div class="card-header"><i class="fa-solid fa-upload me-2" aria-hidden="true"></i>Import Compendium Entries</div>
     <div class="card-body">
       <div class="row g-3 mb-3">
         <div class="col-md-4">
-          <label class="form-label">Target Schema</label>
+          <label class="form-label" for="importSchema">Target Schema</label>
           <select id="importSchema" class="form-select" onchange="onImportSchemaChange()">
             <option value="">— Select Schema —</option>
           </select>
           <button class="btn btn-outline-info btn-sm mt-2" id="detectSchemaBtn" onclick="autoDetectSchema()" disabled><i class="fa-solid fa-wand-magic-sparkles me-1"></i>Auto-detect Schema</button>
         </div>
         <div class="col-md-4">
-          <label class="form-label">Duplicate Action</label>
+          <label class="form-label" for="importDedup">Duplicate Action</label>
           <select id="importDedup" class="form-select">
             <option value="skip">Skip duplicates</option>
             <option value="overwrite">Overwrite duplicates</option>
@@ -825,14 +832,14 @@
 
       <!-- Paste JSON area (hidden) -->
       <div id="importPasteArea" class="mb-3" style="display:none">
-        <label class="form-label">Paste JSON</label>
+        <label class="form-label" for="importPasteText">Paste JSON</label>
         <textarea id="importPasteText" class="form-control font-monospace" rows="5" placeholder="[{ &quot;name&quot;: &quot;...&quot;, &quot;description&quot;: &quot;...&quot;, ... }]"></textarea>
         <button class="btn btn-outline-primary btn-sm mt-2" onclick="useImportPaste()"><i class="fa-solid fa-arrow-right me-1"></i>Use This JSON</button>
       </div>
 
       <!-- Fetch URL area (hidden) -->
       <div id="importFetchArea" class="mb-3" style="display:none">
-        <label class="form-label">Fetch from URL</label>
+        <label class="form-label" for="importFetchUrl">Fetch from URL</label>
         <div class="input-group">
           <input type="url" id="importFetchUrl" class="form-control" placeholder="https://raw.githubusercontent.com/.../data.json">
           <button class="btn btn-outline-primary" onclick="fetchImportUrl()"><i class="fa-solid fa-download me-1"></i>Fetch</button>
@@ -894,7 +901,8 @@
       </div>
     </div>
   </div>
-<div id="adminEInk" style="display:none">
+</div>
+<div id="adminEInk" role="tabpanel" aria-labelledby="tabEinkBtn" style="display:none">
   <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
       <span><i class="fa-solid fa-palette me-2" aria-hidden="true"></i>E-ink Mode</span>
@@ -909,7 +917,7 @@
     </div>
   </div>
 </div>
-<div id="adminSettings" style="display:none">
+<div id="adminSettings" role="tabpanel" aria-labelledby="tabSettingsBtn" style="display:none">
   <div class="card mb-3">
     <div class="card-header"><i class="fa-solid fa-sliders me-2" aria-hidden="true"></i>Application Settings</div>
     <div class="card-body">
@@ -973,7 +981,7 @@
     </div>
   </div>
 </div>
-<div id="adminTrmnl" style="display:none">
+<div id="adminTrmnl" role="tabpanel" aria-labelledby="tabTrmnlBtn" style="display:none">
   <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
       <span><i class="fa-solid fa-tablet-screen-button me-2" aria-hidden="true"></i>TRMNL e-ink Display</span>
@@ -984,6 +992,7 @@
   </div>
 </div>
 
+<div id="adminLogs" role="tabpanel" aria-labelledby="tabLogsBtn" style="display:none">
   <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
       <span><i class="fa-solid fa-list me-2" aria-hidden="true"></i>Application Logs</span>
@@ -997,13 +1006,13 @@
         </select>
         <div class="vr mx-1"></div>
         <label class="form-label mb-0 me-1" for="logSourceFilter" style="font-size:0.85rem">Source</label>
-        <input type="text" class="form-control form-control-sm" id="logSearch" placeholder="Search logs..." style="width:auto" oninput="loadLogs()">
+        <input type="text" class="form-control form-control-sm" id="logSearch" placeholder="Search logs..." aria-label="Search logs" style="width:auto" oninput="loadLogs()">
         <select class="form-select form-select-sm" id="logSourceFilter" style="width:auto" onchange="loadLogs()">
           <option value="">All</option>
         </select>
         <div class="vr mx-1"></div>
-        <button class="btn btn-outline-secondary btn-sm" onclick="clearLogFilters()" title="Clear Filters"><i class="fa-solid fa-rotate-left"></i></button>
-        <button class="btn btn-outline-primary btn-sm" onclick="loadLogs()" title="Refresh"><i class="fa-solid fa-rotate"></i></button>
+        <button class="btn btn-outline-secondary btn-sm" onclick="clearLogFilters()" title="Clear Filters" aria-label="Clear Filters"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+        <button class="btn btn-outline-primary btn-sm" onclick="loadLogs()" title="Refresh" aria-label="Refresh logs"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
       </div>
     </div>
     <div class="card-body p-0">
@@ -1033,21 +1042,21 @@
 </div>
 
 <!-- AI Endpoint Edit Modal -->
-<div class="modal fade" id="aiEndpointModal" tabindex="-1">
+<div class="modal fade" id="aiEndpointModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="aiEndpointModalTitle">
   <div class="modal-dialog modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="aiEndpointModalTitle">AI Endpoint</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="aiEndpointId" value="">
         <div class="mb-3">
-          <label class="form-label">Name</label>
+          <label class="form-label" for="aiEndpointName">Name</label>
           <input class="form-control" id="aiEndpointName" placeholder="My OpenAI">
         </div>
         <div class="mb-3">
-          <label class="form-label">Type</label>
+          <label class="form-label" for="aiEndpointType">Type</label>
           <select class="form-select" id="aiEndpointType" onchange="toggleAIEndpointFields()">
             <option value="text">Text Generation</option>
             <option value="image">Image Generation</option>
@@ -1055,36 +1064,36 @@
           </select>
         </div>
         <div class="mb-3">
-          <label class="form-label">Base URL</label>
+          <label class="form-label" for="aiEndpointBaseURL">Base URL</label>
           <input class="form-control" id="aiEndpointBaseURL" placeholder="https://api.openai.com/v1">
           <small class="text-muted">Base URL only — villum appends <code>/chat/completions</code> or <code>/images/generations</code>. Do not include the operation path.</small>
         </div>
         <div class="mb-3">
-          <label class="form-label">API Key</label>
+          <label class="form-label" for="aiEndpointAPIKey">API Key</label>
           <input class="form-control" type="password" id="aiEndpointAPIKey" placeholder="sk-...">
           <small class="text-muted">Leave blank to keep existing when editing</small>
         </div>
         <div class="mb-3">
-          <label class="form-label">Model</label>
+          <label class="form-label" for="aiEndpointModel">Model</label>
           <input class="form-control" id="aiEndpointModel" placeholder="gpt-4o">
         </div>
         <div class="mb-3">
-          <label class="form-label">Tags</label>
+          <label class="form-label" for="aiEndpointTags">Tags</label>
           <input class="form-control" id="aiEndpointTags" placeholder="text-only, fantasy, npc">
           <small class="text-muted">Comma-separated tags for organizing endpoints</small>
         </div>
         <div class="row g-3 mb-3" id="aiEndpointTextFields">
           <div class="col-6">
-            <label class="form-label">Temperature</label>
+            <label class="form-label" for="aiEndpointTemperature">Temperature</label>
             <input class="form-control" id="aiEndpointTemperature" type="number" step="0.1" min="0" max="2" placeholder="0.7">
           </div>
           <div class="col-6">
-            <label class="form-label">Max Tokens</label>
+            <label class="form-label" for="aiEndpointMaxTokens">Max Tokens</label>
             <input class="form-control" id="aiEndpointMaxTokens" type="number" min="1" placeholder="2048">
           </div>
         </div>
         <div class="mb-3" id="aiEndpointImageSizeField" style="display:none">
-          <label class="form-label">Image Size</label>
+          <label class="form-label" for="aiEndpointImageSize">Image Size</label>
           <select class="form-select" id="aiEndpointImageSize">
             <option value="">Default</option>
             <option value="256x256">256x256</option>
@@ -1112,12 +1121,12 @@
 
 <div class="toast-container toast-custom" id="toastContainer"></div>
 
-<div class="modal fade" id="genericModal" tabindex="-1">
+<div class="modal fade" id="genericModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="genericModalTitle">
   <div class="modal-dialog modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="genericModalTitle">Modal</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body" id="genericModalBody"></div>
     </div>
@@ -1129,13 +1138,13 @@
 <script type="module" src="/static/js/admin.js"></script>
 
 <!-- PDF Viewer Modal -->
-<div class="modal fade" id="pdfViewerModal" tabindex="-1">
+<div class="modal fade" id="pdfViewerModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="pdfViewerTitle">
   <div class="modal-dialog modal-fullscreen modal-dialog-scrollless">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="pdfViewerTitle">PDF Viewer</h5>
         <div class="d-flex gap-1">
-          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerDownload()" title="Download PDF"><i class="fa-solid fa-download"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerDownload()" title="Download PDF" aria-label="Download PDF"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
       </div>
@@ -1149,15 +1158,15 @@
       </div>
       <div class="modal-footer justify-content-between">
         <div class="d-flex align-items-center gap-1">
-          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerZoomOut()" title="Zoom Out"><i class="fa-solid fa-search-minus"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerZoomOut()" title="Zoom Out" aria-label="Zoom Out"><i class="fa-solid fa-search-minus" aria-hidden="true"></i></button>
           <span class="mx-1 small fw-medium" id="pdfViewerZoomLevel" style="min-width:40px;text-align:center">100%</span>
-          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerZoomIn()" title="Zoom In"><i class="fa-solid fa-search-plus"></i></button>
-          <button class="btn btn-sm btn-outline-secondary ms-1" onclick="pdfViewerFitToWidth()" title="Fit to Width"><i class="fa-solid fa-expand"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerZoomIn()" title="Zoom In" aria-label="Zoom In"><i class="fa-solid fa-search-plus" aria-hidden="true"></i></button>
+          <button class="btn btn-sm btn-outline-secondary ms-1" onclick="pdfViewerFitToWidth()" title="Fit to Width" aria-label="Fit to Width"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
         </div>
         <div class="d-flex align-items-center gap-1">
-          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerPrevPage()" id="pdfViewerPrevBtn" disabled title="Previous Page (Left Arrow)"><i class="fa-solid fa-chevron-left"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerPrevPage()" id="pdfViewerPrevBtn" disabled title="Previous Page (Left Arrow)" aria-label="Previous Page"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
           <span class="mx-2 small fw-medium" id="pdfViewerPageInfo">- / -</span>
-          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerNextPage()" id="pdfViewerNextBtn" disabled title="Next Page (Right Arrow)"><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerNextPage()" id="pdfViewerNextBtn" disabled title="Next Page (Right Arrow)" aria-label="Next Page"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
         </div>
       </div>
     </div>
