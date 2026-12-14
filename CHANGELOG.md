@@ -1,3 +1,10 @@
+## [3.9.4](https://github.com/martynvdijke/dnd/compare/v3.9.3...v3.9.4) (2026-12-14)
+
+
+### Bug Fixes
+
+* **trmnl:** roster JSON path, overflow lists, X sizing and display-mode select ([#284](https://github.com/martynvdijke/dnd/issues/284)) ([a0ececf](https://github.com/martynvdijke/dnd/commit/a0ececfbdf662799f99c11dac940a81eab0efc2a))
+
 ## [3.9.3](https://github.com/martynvdijke/dnd/compare/v3.9.2...v3.9.3) (2026-12-14)
 
 ## [3.9.2](https://github.com/martynvdijke/dnd/compare/v3.9.1...v3.9.2) (2026-12-13)
