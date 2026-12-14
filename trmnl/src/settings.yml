@@ -27,11 +27,15 @@ custom_fields:
     placeholder: "1"
     help_text: Used by the combat display mode to poll the live initiative order.
   - keyname: display_mode
-    field_type: string
+    field_type: select
     name: Display mode
     description: Show character stats, campaign progress, the full party roster, or the live combat tracker
-    placeholder: roster
-    help_text: "character, campaign, roster or combat"
+    options:
+      - character
+      - campaign
+      - roster
+      - combat
+    default: roster
   - keyname: bio
     name: About This Plugin
     category: entertainment
