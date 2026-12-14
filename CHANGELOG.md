@@ -1,3 +1,10 @@
+# [3.10.0](https://github.com/martynvdijke/dnd/compare/v3.9.5...v3.10.0) (2026-12-14)
+
+
+### Features
+
+* add rules and homebrew views, fix UX bugs, improve Android app ([8d68d37](https://github.com/martynvdijke/dnd/commit/8d68d37b06f8ccfbd201fba472cf38b3b25f898b))
+
 ## [3.9.5](https://github.com/martynvdijke/dnd/compare/v3.9.4...v3.9.5) (2026-12-14)
 
 
