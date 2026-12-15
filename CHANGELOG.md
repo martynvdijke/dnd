@@ -1,3 +1,10 @@
+# [3.11.0](https://github.com/martynvdijke/dnd/compare/v3.10.1...v3.11.0) (2026-12-15)
+
+
+### Features
+
+* improve button accessibility and add Telegram events command ([7aa7eb6](https://github.com/martynvdijke/dnd/commit/7aa7eb68befbaca16b8a1bee181104ca3210e0e4))
+
 ## [3.10.1](https://github.com/martynvdijke/dnd/compare/v3.10.0...v3.10.1) (2026-12-15)
 
 
