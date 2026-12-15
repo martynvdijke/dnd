@@ -47,7 +47,7 @@
       <div class="meta"></div>
       <div class="content">
         <span class="label lg:label--large">Total XP</span>
-        <span class="value value--small lg:value--large">{{ IDX_1.total_xp_earned }}</span>
+        <span class="value value--small lg:value--large lg:portrait:value--base">{{ IDX_1.total_xp_earned }}</span>
         <span class="label lg:label--large">xp</span>
       </div>
     </div>
@@ -88,15 +88,7 @@
       <div class="meta"></div>
       <div class="content">
         <span class="label lg:label--large">Top NPCs</span>
-        <span class="value lg:value--large">{% for npc in IDX_1.top_npcs limit:3 %}{{ npc }}{% unless forloop.last %}, {% endunless %}{% endfor %}</span>
-      </div>
-    </div>
-    <div class="item">
-      <div class="meta"></div>
-      <div class="content">
-        <span class="label lg:label--large">Dice</span>
-        <span class="value lg:value--large">{{ IDX_1.dice_rolls.total_rolls }} rolls</span>
-        <span class="label lg:label--large">{{ IDX_1.dice_rolls.natural_20s }} nat 20s / {{ IDX_1.dice_rolls.natural_1s }} nat 1s</span>
+        <span class="value lg:value--large">{% for npc in IDX_1.top_npcs limit:1 %}{{ npc }}{% unless forloop.last %}, {% endunless %}{% endfor %}</span>
       </div>
     </div>
   </div>
@@ -144,7 +136,7 @@
       <div class="meta"></div>
       <div class="content">
         <span class="label lg:label--large">Hit Points</span>
-        <span class="value value--small lg:value--large">{{ IDX_0.hp_current }}/{{ IDX_0.hp_max }}</span>
+        <span class="value value--small lg:value--large lg:portrait:value--base">{{ IDX_0.hp_current }}/{{ IDX_0.hp_max }}</span>
       </div>
     </div>
     <div class="item">
