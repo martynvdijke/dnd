@@ -1,3 +1,10 @@
+## [3.10.1](https://github.com/martynvdijke/dnd/compare/v3.10.0...v3.10.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([#272](https://github.com/martynvdijke/dnd/issues/272)) ([dbe910f](https://github.com/martynvdijke/dnd/commit/dbe910fc3551fdecbbfb0184318561e3affab277))
+
 # [3.10.0](https://github.com/martynvdijke/dnd/compare/v3.9.5...v3.10.0) (2026-12-14)
 
 
