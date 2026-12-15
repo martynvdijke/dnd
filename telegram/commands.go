@@ -78,6 +78,7 @@ func init() {
 		{name: "visits", usage: "/visits", desc: "List party location visits", category: catCampaign, run: runVisits},
 		{name: "initiative", usage: "/initiative add|next|clear", desc: "Track combat initiative order", category: catCampaign, run: runInitiative},
 		{name: "schedule", usage: "/schedule <opt1> | <opt2>", desc: "Poll the group for a session time", category: catCampaign, run: runSchedule},
+		{name: "events", usage: "/events [campaign]", desc: "Show upcoming calendar events", category: catCampaign, aliases: []string{"calendar", "upcoming"}, run: runEvents},
 		{name: "topic", usage: "/topic <name>", desc: "Create a forum topic", category: catCampaign, run: runTopic},
 		{name: "topics", usage: "/topics", desc: "List forum topics", category: catCampaign, run: runTopics},
 		{name: "announce", usage: "/announce <text>", desc: "Post an announcement to the bound campaign chat", category: catCampaign, run: runAnnounce},

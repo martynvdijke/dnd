@@ -65,8 +65,8 @@ function renderShopCard(s: any, isDM: boolean): string {
       <div class="d-flex justify-content-between align-items-start">
         <div class="char-name mb-1">${esc(s.name)}</div>
         ${isDM ? `<div class="d-flex gap-1" onclick="event.stopPropagation()">
-          <button class="btn btn-sm btn-outline-primary py-0 px-1" onclick="showEditShop(${s.id})" title="Edit"><i class="fa-solid fa-pen" style="font-size:0.65rem"></i></button>
-          <button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="deleteShop(${s.id})" title="Delete"><i class="fa-solid fa-trash" style="font-size:0.65rem"></i></button>
+          <button class="btn btn-outline-primary btn-icon" onclick="showEditShop(${s.id})" aria-label="Edit shop ${esc(s.name)}" title="Edit"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+          <button class="btn btn-outline-danger btn-icon" onclick="deleteShop(${s.id})" aria-label="Delete shop ${esc(s.name)}" title="Delete"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
         </div>` : ''}
       </div>
       ${s.description ? `<div class="char-detail small">${esc(s.description)}</div>` : ''}
@@ -221,11 +221,11 @@ expose('showShopDetail', async function (shopId: number) {
                 </div>
                 <div class="d-flex align-items-center gap-1 flex-nowrap">
                   <span class="fw-bold text-nowrap" style="color:var(--gold);min-width:50px;text-align:right">${effPrice} gp</span>
-                  ${i.quantity > 0 && hasChar ? `<button class="btn btn-sm btn-gold py-0 px-1" onclick="buyItem(${shopId}, ${i.id})" style="font-size:0.65rem">Buy</button>` : ''}
+                  ${i.quantity > 0 && hasChar ? `<button class="btn btn-sm btn-gold" onclick="buyItem(${shopId}, ${i.id})" aria-label="Buy ${esc(i.name)}" title="Buy">Buy</button>` : ''}
                   ${isDM ? `
-                    <button class="btn btn-sm btn-outline-primary py-0 px-1" onclick="editShopItem(${i.id})" title="Edit" style="font-size:0.65rem"><i class="fa-solid fa-pen"></i></button>
-                    ${i.compendium_equipment_id ? `<button class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="unlinkShopItem(${shopId}, ${i.id})" title="Unlink from compendium" style="font-size:0.65rem"><i class="fa-solid fa-link-slash"></i></button>` : ''}
-                    <button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="deleteShopItem(${i.id})" title="Remove" style="font-size:0.65rem"><i class="fa-solid fa-trash"></i></button>
+                    <button class="btn btn-outline-primary btn-icon" onclick="editShopItem(${i.id})" aria-label="Edit item ${esc(i.name)}" title="Edit"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                    ${i.compendium_equipment_id ? `<button class="btn btn-outline-secondary btn-icon" onclick="unlinkShopItem(${shopId}, ${i.id})" aria-label="Unlink ${esc(i.name)} from compendium" title="Unlink from compendium"><i class="fa-solid fa-link-slash" aria-hidden="true"></i></button>` : ''}
+                    <button class="btn btn-outline-danger btn-icon" onclick="deleteShopItem(${i.id})" aria-label="Remove ${esc(i.name)}" title="Remove"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                   ` : ''}
                 </div>
               </div>`;

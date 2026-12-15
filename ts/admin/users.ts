@@ -15,9 +15,9 @@ async function loadUsers() {
         <td><span class="badge ${u.role === 'admin' ? 'badge-blood' : 'badge-gold'}">${u.role}</span></td>
         <td>${u.created_at}</td>
         <td>
-          <button class="btn btn-outline-primary btn-sm js-edit-user" data-id="${u.id}" data-username="${attrEscape(u.username)}" data-display="${attrEscape(u.display_name)}" data-email="${attrEscape(u.email)}" data-role="${attrEscape(u.role)}"><i class="fa-solid fa-pen"></i></button>
-          <button class="btn btn-outline-danger btn-sm" onclick="deleteUser(${u.id})"><i class="fa-solid fa-trash"></i></button>
-          <button class="btn btn-outline-secondary btn-sm" onclick="resetPass(${u.id})"><i class="fa-solid fa-key"></i></button>
+          <button class="btn btn-outline-primary btn-icon js-edit-user" data-id="${u.id}" data-username="${attrEscape(u.username)}" data-display="${attrEscape(u.display_name)}" data-email="${attrEscape(u.email)}" data-role="${attrEscape(u.role)}" aria-label="Edit user ${attrEscape(u.username)}" title="Edit user"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+          <button class="btn btn-outline-danger btn-icon" onclick="deleteUser(${u.id})" aria-label="Delete user ${attrEscape(u.username)}" title="Delete user"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+          <button class="btn btn-outline-secondary btn-icon" onclick="resetPass(${u.id})" aria-label="Reset password for ${attrEscape(u.username)}" title="Reset password"><i class="fa-solid fa-key" aria-hidden="true"></i></button>
         </td>
       </tr>
     `).join('');

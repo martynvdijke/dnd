@@ -5,17 +5,16 @@ import (
 	"fmt"
 	"github.com/gin-gonic/gin"
 	qrcode "github.com/skip2/go-qrcode"
-	"io"
 	"log"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 	"villum/ai"
 	"villum/db"
+	"villum/eventfeed"
 	googlecalendar "villum/google_calendar"
 )
 
@@ -351,164 +350,17 @@ func parseMonthParam(s string) (time.Time, bool) {
 // fetchAndCacheEvents fetches events from Google Calendar or cache.
 // campaignSlug empty = global events.
 func fetchAndCacheEvents(ctx context.Context, settings db.EventSettings, campaignSlug string) ([]googlecalendar.Event, string) {
-	// Try cache first
-	if cached, fresh := db.GetCachedEvents(settings.CacheTTLSeconds, campaignSlug); fresh {
-		log.Printf("events: serving %d events from cache (fresh, slug=%q)", len(cached), campaignSlug)
-		return cached, ""
-	}
-
-	// Cache miss or expired — try API
-	events, err := fetchFromGoogle(ctx, settings)
-	if err != nil {
-		log.Printf("events: API fetch error: %v", err)
-		// Try stale cache fallback
-		if stale, _ := db.GetCachedEvents(settings.CacheTTLSeconds, campaignSlug); len(stale) > 0 {
-			log.Printf("events: serving %d events from stale cache (API failed, slug=%q)", len(stale), campaignSlug)
-			return stale, ""
-		}
-		return nil, "Unable to load events at this time. Please check back later."
-	}
-
-	// Cache the fresh events
-	if len(events) > 0 {
-		if err := db.SetCachedEvents(events, campaignSlug); err != nil {
-			log.Printf("events: cache write error: %v", err)
-		}
-	}
-
-	return events, ""
+	return eventfeed.FetchAndCache(ctx, settings, campaignSlug)
 }
 
 func fetchFromGoogle(ctx context.Context, settings db.EventSettings) ([]googlecalendar.Event, error) {
-	// Dispatch based on source type
-	if settings.SourceType == "ical" {
-		return fetchFromICalURL(ctx, settings)
-	}
-
-	// 10s bound is derived from the request context so client cancellation propagates.
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-
-	var client *googlecalendar.Client
-	var err error
-
-	switch settings.AuthMethod {
-	case "oauth":
-		clientID := settings.OAuthClientID
-		clientSecret := settings.OAuthClientSecret
-		refreshToken := settings.OAuthRefreshToken
-		if clientID == "" || clientSecret == "" || refreshToken == "" {
-			return nil, fmt.Errorf("OAuth credentials not fully configured (client_id, client_secret, refresh_token required)")
-		}
-		client, err = googlecalendar.NewOAuthClient(ctx, clientID, clientSecret, refreshToken)
-		if err != nil {
-			return nil, fmt.Errorf("create OAuth client: %w", err)
-		}
-	case "service_account":
-		fallthrough
-	default:
-		creds := settings.CredentialsJSON
-		if creds == "" {
-			creds = os.Getenv("GOOGLE_CALENDAR_CREDENTIALS")
-		}
-		if creds == "" {
-			return nil, fmt.Errorf("no Google Calendar credentials configured (set credentials_json or GOOGLE_CALENDAR_CREDENTIALS env var)")
-		}
-		client, err = googlecalendar.NewClient(ctx, []byte(creds))
-		if err != nil {
-			return nil, fmt.Errorf("create service account client: %w", err)
-		}
-	}
-
-	var tags []string
-	if settings.Tags != "" {
-		for _, t := range strings.Split(settings.Tags, ",") {
-			trimmed := strings.TrimSpace(t)
-			if trimmed != "" {
-				tags = append(tags, trimmed)
-			}
-		}
-	}
-
-	colorLabels := settings.ParseColorLabels()
-
-	events, err := client.FetchUpcomingEvents(ctx, settings.CalendarID, tags, colorLabels, settings.FilterMode, 50)
-	if err != nil {
-		return nil, fmt.Errorf("fetch events: %w", err)
-	}
-
-	log.Printf("events: fetched %d events from Google Calendar (method=%s, tags=%v, colors=%v, filter=%s)", len(events), settings.AuthMethod, tags, colorLabels, settings.FilterMode)
-	googlecalendar.LogEvents(events)
-	return events, nil
+	return eventfeed.FetchFromSettings(ctx, settings)
 }
 
 // fetchFromICalURL fetches and parses an iCal/ICS feed from the given URL.
 // Applies text tag filtering (color labels and filter mode are ignored for iCal sources).
 func fetchFromICalURL(ctx context.Context, settings db.EventSettings) ([]googlecalendar.Event, error) {
-	if settings.ICalURL == "" {
-		return nil, fmt.Errorf("no iCal URL configured")
-	}
-
-	// 10s bound is derived from the request context so client cancellation propagates.
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, "GET", settings.ICalURL, nil)
-	if err != nil {
-		return nil, fmt.Errorf("create iCal request: %w", err)
-	}
-	req.Header.Set("Accept", "text/calendar, text/plain, */*")
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("fetch iCal URL: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("iCal URL returned status %d", resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("read iCal response: %w", err)
-	}
-
-	// Parse up to 1000 then filter before truncating to 50 to avoid dropping matches.
-	events, err := googlecalendar.ParseICSWithLimit(body, 1000)
-	if err != nil {
-		return nil, fmt.Errorf("parse iCal feed: %w", err)
-	}
-
-	// Apply text tag filtering (iCal sources only support text tags)
-	var tags []string
-	if settings.Tags != "" {
-		for _, t := range strings.Split(settings.Tags, ",") {
-			trimmed := strings.TrimSpace(t)
-			if trimmed != "" {
-				tags = append(tags, trimmed)
-			}
-		}
-	}
-
-	if len(tags) > 0 {
-		var filtered []googlecalendar.Event
-		for _, e := range events {
-			if googlecalendar.MatchesAnyTag(e, tags) {
-				filtered = append(filtered, e)
-			}
-		}
-		events = filtered
-	}
-
-	// Cap to 50 preserving order
-	if len(events) > 50 {
-		events = events[:50]
-	}
-
-	log.Printf("events: fetched %d events from iCal URL (tags=%v, url=%s)", len(events), tags, settings.ICalURL)
-	googlecalendar.LogEvents(events)
-	return events, nil
+	return eventfeed.FetchFromSettings(ctx, settings)
 }
 
 // ─── Per-Campaign Event Pages ───

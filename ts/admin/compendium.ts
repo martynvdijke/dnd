@@ -17,10 +17,10 @@ async function loadUnifiedCompendium() {
         <td>${s.fields ? s.fields.length : 0}</td>
         <td><span class="badge badge-primary">${s.entry_count || 0}</span></td>
         <td class="text-nowrap">
-          <button class="btn btn-outline-primary btn-sm py-0 js-browse-schema" data-schema-id="${s.id}" data-schema-name="${attrEscape(s.display_name)}" title="Browse entries"><i class="fa-solid fa-list"></i></button>
-          <button class="btn btn-outline-info btn-sm py-0" onclick="editSchema(${s.id})" title="Edit schema"><i class="fa-solid fa-pen"></i></button>
-          <button class="btn btn-outline-warning btn-sm py-0" onclick="openImportForSchemaId(${s.id})" title="Import"><i class="fa-solid fa-upload"></i></button>
-          <button class="btn btn-outline-danger btn-sm py-0" onclick="deleteSchema(${s.id})" title="Delete"><i class="fa-solid fa-trash"></i></button>
+          <button class="btn btn-outline-primary btn-icon js-browse-schema" data-schema-id="${s.id}" data-schema-name="${attrEscape(s.display_name)}" aria-label="Browse entries for ${attrEscape(s.display_name)}" title="Browse entries"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
+          <button class="btn btn-outline-info btn-icon" onclick="editSchema(${s.id})" aria-label="Edit schema ${attrEscape(s.display_name)}" title="Edit schema"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+          <button class="btn btn-outline-warning btn-icon" onclick="openImportForSchemaId(${s.id})" aria-label="Import entries for ${attrEscape(s.display_name)}" title="Import"><i class="fa-solid fa-upload" aria-hidden="true"></i></button>
+          <button class="btn btn-outline-danger btn-icon" onclick="deleteSchema(${s.id})" aria-label="Delete schema ${attrEscape(s.display_name)}" title="Delete"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
         </td>
       </tr>`;
     }).join('');
@@ -170,10 +170,10 @@ async function loadSchemaEntries() {
         }).join('') +
         (fields.length > 5 ? '<td title="' + fields.slice(5).map((f: any) => esc(f.label || f.name) + ': ' + esc(String(data[f.name] ?? ''))).join(' | ') + '">…</td>' : '') +
         '<td class="text-nowrap">' +
-          '<button class="btn btn-outline-primary btn-sm py-0" onclick="editSchemaEntryById(' + e.id + ',' + schemaId + ')" title="Edit"><i class="fa-solid fa-pen"></i></button> ' +
-          '<button class="btn btn-outline-info btn-sm py-0" onclick="viewSchemaEntry(' + e.id + ')" title="View"><i class="fa-solid fa-eye"></i></button> ' +
-          '<button class="btn btn-outline-secondary btn-sm py-0" onclick="duplicateSchemaEntry(' + e.id + ',' + schemaId + ')" title="Duplicate"><i class="fa-solid fa-copy"></i></button> ' +
-          '<button class="btn btn-outline-danger btn-sm py-0" onclick="deleteSchemaEntryById(' + e.id + ')" title="Delete"><i class="fa-solid fa-trash"></i></button>' +
+          '<button class="btn btn-outline-primary btn-icon" onclick="editSchemaEntryById(' + e.id + ',' + schemaId + ')" aria-label="Edit entry" title="Edit"><i class="fa-solid fa-pen" aria-hidden="true"></i></button> ' +
+          '<button class="btn btn-outline-info btn-icon" onclick="viewSchemaEntry(' + e.id + ')" aria-label="View entry" title="View"><i class="fa-solid fa-eye" aria-hidden="true"></i></button> ' +
+          '<button class="btn btn-outline-secondary btn-icon" onclick="duplicateSchemaEntry(' + e.id + ',' + schemaId + ')" aria-label="Duplicate entry" title="Duplicate"><i class="fa-solid fa-copy" aria-hidden="true"></i></button> ' +
+          '<button class="btn btn-outline-danger btn-icon" onclick="deleteSchemaEntryById(' + e.id + ')" aria-label="Delete entry" title="Delete"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>' +
         '</td>' +
       '</tr>';
     }).join('');

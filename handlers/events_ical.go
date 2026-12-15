@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 	"villum/db"
+	"villum/eventfeed"
 )
 
 func CampaignEventsICal(c *gin.Context) {
@@ -65,35 +66,7 @@ func CampaignEventsICal(c *gin.Context) {
 
 // campaignToGlobalSettings merges campaign settings with global defaults for auth.
 func campaignToGlobalSettings(cs *db.CampaignEventSettings) db.EventSettings {
-	gs := db.GetEventSettings()
-	s := db.EventSettings{
-		SourceType:      cs.SourceType,
-		ICalURL:         cs.ICalURL,
-		CalendarID:      cs.CalendarID,
-		Tags:            cs.Tags,
-		ColorLabels:     cs.ColorLabels,
-		FilterMode:      cs.FilterMode,
-		CacheTTLSeconds: cs.CacheTTLSeconds,
-	}
-	// Use campaign-specific credentials if set, else fall back to global
-	if cs.CredentialsJSON != "" {
-		s.CredentialsJSON = cs.CredentialsJSON
-		s.AuthMethod = cs.AuthMethod
-		s.OAuthClientID = cs.OAuthClientID
-		s.OAuthClientSecret = cs.OAuthClientSecret
-		s.OAuthRefreshToken = cs.OAuthRefreshToken
-	} else {
-		s.CredentialsJSON = gs.CredentialsJSON
-		s.AuthMethod = gs.AuthMethod
-		s.OAuthClientID = gs.OAuthClientID
-		s.OAuthClientSecret = gs.OAuthClientSecret
-		s.OAuthRefreshToken = gs.OAuthRefreshToken
-	}
-	// If campaign has no source type set, inherit from global
-	if s.SourceType == "" {
-		s.SourceType = gs.SourceType
-	}
-	return s
+	return eventfeed.CampaignToGlobalSettings(cs)
 }
 
 // ─── ICS / iCal Feed (Global) ───

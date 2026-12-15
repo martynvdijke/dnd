@@ -154,13 +154,13 @@ async function loadCampaignEventSettings() {
         <td><small class="text-muted">${sourceType === 'ical' ? '—' : (c.auth_method === 'oauth' ? 'OAuth' : 'Service Acct')}</small></td>
         <td>${c.is_active ? '<span class="text-success"><i class="fa-solid fa-check"></i></span>' : '<span class="text-muted"><i class="fa-solid fa-xmark"></i></span>'}</td>
         <td class="text-nowrap">
-          <button class="btn btn-outline-success btn-sm py-0 js-share-campaign-event" data-id="${c.id}" data-slug="${attrEscape(c.slug)}" title="Share link & QR"><i class="fa-solid fa-share-nodes"></i></button>
-          <a href="/events/c/${esc(c.slug)}" class="btn btn-outline-info btn-sm py-0" target="_blank" title="View public page"><i class="fa-solid fa-eye"></i></a>
+          <button class="btn btn-outline-success btn-icon js-share-campaign-event" data-id="${c.id}" data-slug="${attrEscape(c.slug)}" aria-label="Share link and QR code for ${attrEscape(c.display_name)}" title="Share link & QR"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i></button>
+          <a href="/events/c/${esc(c.slug)}" class="btn btn-outline-info btn-icon" target="_blank" rel="noopener" aria-label="View public page for ${attrEscape(c.display_name)}" title="View public page"><i class="fa-solid fa-eye" aria-hidden="true"></i></a>
         </td>
         <td class="text-nowrap">
-          <button class="btn btn-outline-warning btn-sm py-0" onclick="clearCampaignCache(${c.id})" title="Clear cache for this campaign page"><i class="fa-solid fa-eraser"></i></button>
-          <button class="btn btn-outline-primary btn-sm py-0" onclick="editCampaignEventSetting(${c.id})" title="Edit"><i class="fa-solid fa-pen"></i></button>
-          <button class="btn btn-outline-danger btn-sm py-0" onclick="deleteCampaignEventSetting(${c.id})" title="Delete"><i class="fa-solid fa-trash"></i></button>
+          <button class="btn btn-outline-warning btn-icon" onclick="clearCampaignCache(${c.id})" aria-label="Clear cache for ${attrEscape(c.display_name)}" title="Clear cache for this campaign page"><i class="fa-solid fa-eraser" aria-hidden="true"></i></button>
+          <button class="btn btn-outline-primary btn-icon" onclick="editCampaignEventSetting(${c.id})" aria-label="Edit campaign page ${attrEscape(c.display_name)}" title="Edit"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+          <button class="btn btn-outline-danger btn-icon" onclick="deleteCampaignEventSetting(${c.id})" aria-label="Delete campaign page ${attrEscape(c.display_name)}" title="Delete"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
         </td>
       </tr>`;
     }).join('');
