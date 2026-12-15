@@ -1,3 +1,10 @@
+# [3.12.0](https://github.com/martynvdijke/dnd/compare/v3.11.2...v3.12.0) (2026-12-15)
+
+
+### Features
+
+* **ui:** keyboard access, filter-aware tabs and htmx error recovery ([927b0ef](https://github.com/martynvdijke/dnd/commit/927b0ef88d7d4b0ea85b5ea92df9e8a827fe1393))
+
 ## [3.11.2](https://github.com/martynvdijke/dnd/compare/v3.11.1...v3.11.2) (2026-12-15)
 
 
