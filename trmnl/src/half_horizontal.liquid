@@ -1,4 +1,4 @@
-<div class="layout layout--col layout--stretch gap--xsmall">
+<div class="layout layout--col layout--top gap--xsmall">
   <div class="columns">
     <div class="column">
       {% if trmnl.plugin_settings.custom_fields_values.display_mode == 'roster' %}
@@ -9,7 +9,7 @@
           <span class="value value--small lg:value--large">{{ IDX_2.data.size }} Characters</span>
         </div>
       </div>
-      {% for ch in IDX_2.data %}
+      {% for ch in IDX_2.data limit:3 %}
       <div class="item">
         <div class="meta"></div>
         <div class="content">
@@ -19,6 +19,14 @@
         </div>
       </div>
       {% endfor %}
+      {% if IDX_2.data.size > 3 %}
+      <div class="item">
+        <div class="meta"></div>
+        <div class="content">
+          <span class="label lg:label--large">And {{ IDX_2.data.size | minus: 3 }} more characters</span>
+        </div>
+      </div>
+      {% endif %}
       {% elsif trmnl.plugin_settings.custom_fields_values.display_mode == 'campaign' %}
       <div class="item">
         <div class="meta"></div>
@@ -43,14 +51,6 @@
           <span class="label lg:label--large">xp</span>
         </div>
       </div>
-      <div class="item">
-        <div class="meta"></div>
-        <div class="content">
-          <span class="label lg:label--large">Total Gold</span>
-          <span class="value value--small lg:value--large">{{ IDX_1.total_gold_earned }}</span>
-          <span class="label lg:label--large">gp</span>
-        </div>
-      </div>
       {% elsif trmnl.plugin_settings.custom_fields_values.display_mode == 'combat' %}
       {% if IDX_3.entries == blank or IDX_3.entries.size == 0 %}
       <div class="item">
@@ -61,7 +61,7 @@
         </div>
       </div>
       {% else %}
-      {% for e in IDX_3.entries limit:6 %}
+      {% for e in IDX_3.entries limit:3 %}
       <div class="item{% if e.is_active %} inverse{% endif %}">
         <div class="meta"></div>
         <div class="content">
@@ -71,11 +71,11 @@
         </div>
       </div>
       {% endfor %}
-      {% if IDX_3.entries.size > 6 %}
+      {% if IDX_3.entries.size > 3 %}
       <div class="item">
         <div class="meta"></div>
         <div class="content">
-          <span class="label lg:label--large">+{{ IDX_3.entries.size | minus: 6 }} more in initiative order</span>
+          <span class="label lg:label--large">+{{ IDX_3.entries.size | minus: 3 }} more in initiative order</span>
         </div>
       </div>
       {% endif %}
@@ -121,7 +121,7 @@
           <span class="value lg:value--large">AC / XP per character</span>
         </div>
       </div>
-      {% for ch in IDX_2.data %}
+      {% for ch in IDX_2.data limit:3 %}
       <div class="item">
         <div class="content">
           <span class="value lg:value--large">{{ ch.name }}</span>
@@ -129,6 +129,13 @@
         </div>
       </div>
       {% endfor %}
+      {% if IDX_2.data.size > 3 %}
+      <div class="item">
+        <div class="content">
+          <span class="label lg:label--large">And {{ IDX_2.data.size | minus: 3 }} more characters</span>
+        </div>
+      </div>
+      {% endif %}
       {% elsif trmnl.plugin_settings.custom_fields_values.display_mode == 'campaign' %}
       <div class="item">
         <div class="meta"></div>
@@ -153,14 +160,6 @@
           <span class="value lg:value--large">{% for npc in IDX_1.top_npcs limit:3 %}{{ npc }}{% unless forloop.last %}, {% endunless %}{% endfor %}</span>
         </div>
       </div>
-      <div class="item">
-        <div class="meta"></div>
-        <div class="content">
-          <span class="label lg:label--large">Dice</span>
-          <span class="value lg:value--large">{{ IDX_1.dice_rolls.total_rolls }} rolls</span>
-          <span class="label lg:label--large">{{ IDX_1.dice_rolls.natural_20s }} nat 20s</span>
-        </div>
-      </div>
       {% elsif trmnl.plugin_settings.custom_fields_values.display_mode == 'combat' %}
       {% if IDX_3.entries == blank or IDX_3.entries.size == 0 %}
       <div class="item">
@@ -170,8 +169,8 @@
           <span class="value lg:value--large">No active combat</span>
         </div>
       </div>
-      {% elsif IDX_3.entries.size > 6 %}
-      {% for e in IDX_3.entries offset:6 limit:6 %}
+      {% elsif IDX_3.entries.size > 3 %}
+      {% for e in IDX_3.entries offset:3 limit:3 %}
       <div class="item{% if e.is_active %} inverse{% endif %}">
         <div class="meta"></div>
         <div class="content">
@@ -181,11 +180,11 @@
         </div>
       </div>
       {% endfor %}
-      {% if IDX_3.entries.size > 12 %}
+      {% if IDX_3.entries.size > 6 %}
       <div class="item">
         <div class="meta"></div>
         <div class="content">
-          <span class="label lg:label--large">+{{ IDX_3.entries.size | minus: 12 }} more in initiative order</span>
+          <span class="label lg:label--large">+{{ IDX_3.entries.size | minus: 6 }} more in initiative order</span>
         </div>
       </div>
       {% endif %}
@@ -195,32 +194,12 @@
         <div class="meta"></div>
         <div class="content">
           <span class="label lg:label--large">Ability Scores</span>
-          <span class="value lg:value--large">STR {{ IDX_0.str }} <span class="label lg:label--large">{% if IDX_0.str_mod > 0 %}+{% endif %}{{ IDX_0.str_mod }}</span></span>
+          <span class="value lg:value--large">STR {{ IDX_0.str }} <span class="label lg:label--large">{% if IDX_0.str_mod > 0 %}+{% endif %}{{ IDX_0.str_mod }}</span> · DEX {{ IDX_0.dex }} <span class="label lg:label--large">{% if IDX_0.dex_mod > 0 %}+{% endif %}{{ IDX_0.dex_mod }}</span> · CON {{ IDX_0.con }} <span class="label lg:label--large">{% if IDX_0.con_mod > 0 %}+{% endif %}{{ IDX_0.con_mod }}</span></span>
         </div>
       </div>
       <div class="item">
         <div class="content">
-          <span class="value lg:value--large">DEX {{ IDX_0.dex }} <span class="label lg:label--large">{% if IDX_0.dex_mod > 0 %}+{% endif %}{{ IDX_0.dex_mod }}</span></span>
-        </div>
-      </div>
-      <div class="item">
-        <div class="content">
-          <span class="value lg:value--large">CON {{ IDX_0.con }} <span class="label lg:label--large">{% if IDX_0.con_mod > 0 %}+{% endif %}{{ IDX_0.con_mod }}</span></span>
-        </div>
-      </div>
-      <div class="item">
-        <div class="content">
-          <span class="value lg:value--large">INT {{ IDX_0.int }} <span class="label lg:label--large">{% if IDX_0.int_mod > 0 %}+{% endif %}{{ IDX_0.int_mod }}</span></span>
-        </div>
-      </div>
-      <div class="item">
-        <div class="content">
-          <span class="value lg:value--large">WIS {{ IDX_0.wis }} <span class="label lg:label--large">{% if IDX_0.wis_mod > 0 %}+{% endif %}{{ IDX_0.wis_mod }}</span></span>
-        </div>
-      </div>
-      <div class="item">
-        <div class="content">
-          <span class="value lg:value--large">CHA {{ IDX_0.cha }} <span class="label lg:label--large">{% if IDX_0.cha_mod > 0 %}+{% endif %}{{ IDX_0.cha_mod }}</span></span>
+          <span class="value lg:value--large">INT {{ IDX_0.int }} <span class="label lg:label--large">{% if IDX_0.int_mod > 0 %}+{% endif %}{{ IDX_0.int_mod }}</span> · WIS {{ IDX_0.wis }} <span class="label lg:label--large">{% if IDX_0.wis_mod > 0 %}+{% endif %}{{ IDX_0.wis_mod }}</span> · CHA {{ IDX_0.cha }} <span class="label lg:label--large">{% if IDX_0.cha_mod > 0 %}+{% endif %}{{ IDX_0.cha_mod }}</span></span>
         </div>
       </div>
       {% endif %}
@@ -228,6 +207,5 @@
   </div>
 </div>
 <div class="title_bar">
-  <img width="60" src="{{ trmnl.plugin_settings.custom_fields_values.url | default: 'https://dnd.example.com' }}/static/icon-192.png">
   <span class="title">Villum · D&D Stats</span>
 </div>
