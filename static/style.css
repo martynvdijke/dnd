@@ -632,9 +632,24 @@ h1 { color: var(--ink); }
   position: relative;
 }
 
+button.character-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  appearance: none;
+}
+
 .character-card:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow-lg);
+  border-color: var(--gold);
+}
+
+.character-card:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
   border-color: var(--gold);
 }
 
@@ -649,7 +664,8 @@ h1 { color: var(--ink); }
 
 /* ---- Campaign / Character Picker ---- */
 
-.campaign-picker-card {
+.campaign-picker-card,
+button.character-card.campaign-picker-card {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -3650,6 +3666,12 @@ body.sidebar-collapsed .container {
   100% { box-shadow: 0 0 0 8px rgba(184,150,62,0); }
 }
 
+button.stepper-value {
+  background: none;
+  border: 1px solid transparent;
+  font: inherit;
+}
+
 .stepper-value {
   display: inline-flex;
   align-items: center;
@@ -3668,6 +3690,20 @@ body.sidebar-collapsed .container {
 
 .stepper-value:hover {
   background: rgba(184,150,62,0.1);
+}
+
+.stepper-value:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.htmx-error-state {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+.htmx-error-state .btn {
+  margin-top: 0.5rem;
 }
 
 .stepper-inline-input {

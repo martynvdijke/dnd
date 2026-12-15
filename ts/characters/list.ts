@@ -23,7 +23,7 @@ export async function loadCharacters() {
     const grid = document.getElementById('charGrid')!;
     grid.innerHTML = chars.map((c: any) => `
       <div class="col-md-6 col-lg-4">
-        <div class="character-card" data-testid="character-card" onclick="openChar(${c.id})">
+        <button type="button" class="character-card" data-testid="character-card" onclick="openChar(${c.id})">
           <div class="d-flex align-items-center gap-2 mb-1">
             ${c.portrait_url ? `<img src="${esc(c.portrait_url)}" class="character-portrait" style="width:32px;height:32px;object-fit:cover;border-radius:50%" alt="">` : ''}
             <div class="char-name">${esc(c.name)}</div>
@@ -37,7 +37,7 @@ export async function loadCharacters() {
           </div>
           ${(c.campaigns && c.campaigns.length) ? `<div class="mt-1 d-flex flex-wrap gap-1">${c.campaigns.map((ca: any) => `<span class="badge bg-dark border border-secondary" data-testid="character-campaign-badge">${esc(ca.name)}</span>`).join('')}</div>` : ''}
           <div class="char-hp mt-1">HP: ${c.hp_current}/${c.hp_max}</div>
-        </div>
+        </button>
       </div>
     `).join('');
   } catch (e: any) {

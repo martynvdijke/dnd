@@ -31,7 +31,7 @@
         </div>
         <div class="card-body">
           {{if eq (len .D.Acts) 0}}
-            <p class="text-muted">No acts created yet. <a href="/htmx/oneshot-adventures/{{.D.Adventure.ID}}">Edit adventure</a> to add acts and scenes.</p>
+            <p class="text-muted">No acts created yet. <a href="javascript:void(0)" hx-get="/htmx/oneshot-adventures/{{.D.Adventure.ID}}" hx-target="#oneshotSection" hx-swap="innerHTML">Edit adventure</a> to add acts and scenes.</p>
           {{else}}
             {{range $i, $act := .D.Acts}}
             <div class="mb-3">
@@ -133,7 +133,7 @@
                 hx-post="/api/oneshot-adventures/{{.D.Adventure.ID}}/pacing/start"
                 hx-trigger="click"
                 hx-swap="none"
-                onclick="setTimeout(function(){window.location.reload()}, 500)"
+                hx-on::after-request="if(event.detail.successful) window.location.reload()"
                 data-testid="prep-start-session">
                 <i class="fas fa-play me-1"></i>Start Session
               </button>
@@ -188,7 +188,7 @@
           {{end}}
 
           {{if and (eq (len .D.Adventure.NPCs) 0) (eq (len .D.Adventure.Locations) 0) (eq (len .D.Adventure.Encounters) 0)}}
-          <p class="text-muted">No linked resources. <a href="/htmx/oneshot-adventures/{{.D.Adventure.ID}}">Edit adventure</a> to link NPCs, locations, and encounters.</p>
+          <p class="text-muted">No linked resources. <a href="javascript:void(0)" hx-get="/htmx/oneshot-adventures/{{.D.Adventure.ID}}" hx-target="#oneshotSection" hx-swap="innerHTML">Edit adventure</a> to link NPCs, locations, and encounters.</p>
           {{end}}
         </div>
       </div>

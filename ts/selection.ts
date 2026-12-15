@@ -104,7 +104,7 @@ export async function loadCampaignPicker(): Promise<void> {
     }
     container.innerHTML = campaigns.map((ca: any) => `
       <div class="col-md-6 col-lg-4">
-        <div class="character-card campaign-picker-card" data-testid="campaign-picker-card" onclick="selectCampaign(${ca.id})">
+        <button type="button" class="character-card campaign-picker-card" data-testid="campaign-picker-card" onclick="selectCampaign(${ca.id})">
           <div class="d-flex align-items-center gap-2 mb-1">
             <i class="fa-solid fa-flag" aria-hidden="true"></i>
             <div class="char-name">${esc(ca.name)}</div>
@@ -113,7 +113,7 @@ export async function loadCampaignPicker(): Promise<void> {
             ${ca.party_name ? `<i class="fa-solid fa-people-group me-1" aria-hidden="true"></i>${esc(ca.party_name)}` : ''}
             <span class="badge bg-secondary ms-1">${esc(ca.my_role || 'player')}</span>
           </div>
-        </div>
+        </button>
       </div>
     `).join('');
   } catch (e: any) {
@@ -164,7 +164,7 @@ export async function loadCharacterPicker(campaignId: number): Promise<void> {
     const unassigned = (mine as any[]).filter((c: any) => !(c.campaigns && c.campaigns.length) && !assignedIds.has(c.id));
     const card = (c: any) => `
       <div class="col-md-6 col-lg-4">
-        <div class="character-card" data-testid="character-picker-card" onclick="selectCharacter(${c.id})">
+        <button type="button" class="character-card" data-testid="character-picker-card" onclick="selectCharacter(${c.id})">
           <div class="d-flex align-items-center gap-2 mb-1">
             ${c.portrait_url ? `<img src="${esc(c.portrait_url)}" class="character-portrait" style="width:32px;height:32px;object-fit:cover;border-radius:50%" alt="">` : ''}
             <div class="char-name">${esc(c.name)}</div>
@@ -177,7 +177,7 @@ export async function loadCharacterPicker(campaignId: number): Promise<void> {
             ${esc(c.class)} · Level ${c.level}
           </div>
           <div class="char-hp mt-1">HP: ${c.hp_current}/${c.hp_max}</div>
-        </div>
+        </button>
       </div>
     `;
     const campaignCards = (chars as any[]).map(card).join('');

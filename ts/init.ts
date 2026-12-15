@@ -14,7 +14,7 @@ import { initBridge } from './lib/bridge';
 import { initTheme } from './lib/theme';
 import { initShortcuts } from './lib/shortcuts';
 import { api, setCsrfToken, getCsrfToken, setApiToken, getApiToken, clearApiToken, setUnauthorizedHandler } from './lib/api';
-import { showLoading, hideLoading } from './lib/dom';
+import { showLoading, hideLoading, toast } from './lib/dom';
 import { initSearch } from './search';
 import { initAIClickHandler, setAIEnabled } from './ai';
 import { initPdfViewerCleanup } from './pdf-viewer';
@@ -113,9 +113,66 @@ async function ensureApiToken(username: string): Promise<void> {
   await provisionApiToken(key);
 }
 
+// ─── HTMX global error handling ───
+
+// Turn a failed HTMX request into a visible error state with a retry button
+// (for GET requests) instead of leaving any "Loading..." placeholder on screen.
+function showHtmxError(e: Event, kind: 'response' | 'network' | 'timeout'): void {
+  const detail = (e as CustomEvent).detail || {};
+  const xhr = detail.xhr as XMLHttpRequest | undefined;
+  const status = xhr?.status;
+  const msg = kind === 'network'
+    ? 'Could not reach the server. Check your connection.'
+    : kind === 'timeout'
+      ? 'The request timed out.'
+      : status === 403
+        ? 'You do not have permission to do that.'
+        : status === 404
+          ? 'That content was not found.'
+          : `Request failed${status ? ` (HTTP ${status})` : ''}.`;
+  toast(msg, true);
+  const target = detail.target;
+  if (!(target instanceof HTMLElement) || target === document.body || !target.isConnected) return;
+  if ((detail.requestConfig?.swapStyle || detail.requestConfig?.swap) === 'none') return;
+  const path = typeof detail.requestConfig?.path === 'string' ? detail.requestConfig.path : '';
+  const verb = String(detail.requestConfig?.verb || 'get').toUpperCase();
+
+  const box = document.createElement('div');
+  box.className = 'htmx-error-state text-center py-3';
+  box.setAttribute('role', 'alert');
+  const text = document.createElement('div');
+  text.textContent = msg;
+  box.appendChild(text);
+  if (verb === 'GET' && path) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-sm btn-outline-primary';
+    btn.innerHTML = '<i class="fa-solid fa-rotate-right me-1" aria-hidden="true"></i>Retry';
+    btn.addEventListener('click', () => {
+      target.innerHTML = '<div class="text-center text-muted small py-3"><i class="fa-solid fa-spinner fa-spin me-1" aria-hidden="true"></i>Retrying...</div>';
+      const htmx = (window as any).htmx;
+      if (htmx && typeof htmx.ajax === 'function') {
+        htmx.ajax('GET', path, { target, swap: 'innerHTML' });
+      } else {
+        target.innerHTML = '<div class="text-muted small">Reload the page to try again.</div>';
+      }
+    });
+    box.appendChild(btn);
+  }
+  target.innerHTML = '';
+  target.appendChild(box);
+}
+
+export function initHtmxErrorHandling(): void {
+  document.body.addEventListener('htmx:responseError', (e) => showHtmxError(e, 'response'));
+  document.body.addEventListener('htmx:sendError', (e) => showHtmxError(e, 'network'));
+  document.body.addEventListener('htmx:timeout', (e) => showHtmxError(e, 'timeout'));
+}
+
 // ─── Init — called from app.ts after imports ───
 
 export async function init() {
+  initHtmxErrorHandling();
   initI18n();
   initBridge();
   initTheme();

@@ -61,7 +61,7 @@ expose('showShops', async function () {
 function renderShopCard(s: any, isDM: boolean): string {
   const locName = s.location_name || 'Anywhere';
   return `<div class="col-md-6 col-lg-4">
-    <div class="character-card" onclick="showShopDetail(${s.id})">
+    <div class="character-card" role="button" tabindex="0" onclick="showShopDetail(${s.id})" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();showShopDetail(${s.id})}">
       <div class="d-flex justify-content-between align-items-start">
         <div class="char-name mb-1">${esc(s.name)}</div>
         ${isDM ? `<div class="d-flex gap-1" onclick="event.stopPropagation()">

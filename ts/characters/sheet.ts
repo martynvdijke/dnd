@@ -46,8 +46,17 @@ function renderTabFilterBar(): void {
   });
 }
 
+function visibleSections(): string[] {
+  const allowed = sectionsForFilter(tabFilter);
+  const visible = sections.filter((s) => allowed.includes(s));
+  return visible.length ? visible : sections;
+}
+
 export function renderSheet(): void {
   if (!currentChar) return;
+  // Keep the active tab visible under the current filter: if the active tab
+  // isn't part of the filter, fall back to showing all tabs.
+  if (!sectionsForFilter(tabFilter).includes(currentTab)) tabFilter = 'all';
   const c = currentChar as CharRecord;
   const classes = c['classes'] as Array<{ class: string; subclass?: string; level: number }> | undefined;
   const multi = classes && classes.length > 0;
@@ -126,6 +135,7 @@ export function switchTab(tab: string): void {
     void saveCharacter();
   }
   if (tab === 'party') { (window.showView as ((v: string) => void) | undefined)?.('party'); return; }
+  if (!sectionsForFilter(tabFilter).includes(tab)) tabFilter = 'all';
   setCurrentTab(tab);
   renderSheet();
   if (htmxTabs.includes(tab) && currentChar) {
@@ -151,15 +161,16 @@ export function switchTab(tab: string): void {
 // ARIA tablist keyboard support — ArrowLeft/Right cycle, Home/End jump.
 function handleTabKeydown(e: KeyboardEvent): void {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-  const idx = sections.indexOf(currentTab);
+  const visible = visibleSections();
+  const idx = visible.indexOf(currentTab);
   if (idx < 0) return;
   e.preventDefault();
   let next = idx;
-  if (e.key === 'ArrowLeft') next = (idx - 1 + sections.length) % sections.length;
-  else if (e.key === 'ArrowRight') next = (idx + 1) % sections.length;
+  if (e.key === 'ArrowLeft') next = (idx - 1 + visible.length) % visible.length;
+  else if (e.key === 'ArrowRight') next = (idx + 1) % visible.length;
   else if (e.key === 'Home') next = 0;
-  else next = sections.length - 1;
-  const target = sections[next];
+  else next = visible.length - 1;
+  const target = visible[next];
   switchTab(target);
   document.getElementById('tab-' + target)?.focus();
 }
@@ -170,10 +181,11 @@ export function renderStepper(field: string, value: number, delta: number, min?:
   const sizeClass = size === 'lg' ? 'stepper-lg' : size === 'sm' ? 'currency-stepper' : '';
   const ariaInc = label ? `Increase ${label}` : `Increase ${field}`;
   const ariaDec = label ? `Decrease ${label}` : `Decrease ${field}`;
+  const ariaEdit = label ? `Edit ${label}` : `Edit ${field}`;
   return `<span class="stepper ${sizeClass}">
-    <button class="stepper-btn" onclick="stepperField('${field}', -${Math.abs(delta)}, ${min ?? 'undefined'}, ${max ?? 'undefined'})" aria-label="${ariaDec}">−</button>
-    <span class="stepper-value" onclick="editStepperValue('${field}', this)">${value}</span>
-    <button class="stepper-btn" onclick="stepperField('${field}', ${Math.abs(delta)}, ${min ?? 'undefined'}, ${max ?? 'undefined'})" aria-label="${ariaInc}">+</button>
+    <button type="button" class="stepper-btn" data-stepper-field="${field}" data-stepper-delta="${-Math.abs(delta)}" onclick="stepperField('${field}', -${Math.abs(delta)}, ${min ?? 'undefined'}, ${max ?? 'undefined'})" aria-label="${ariaDec}">−</button>
+    <button type="button" class="stepper-value" data-stepper-value="${field}" onclick="editStepperValue('${field}', this)" aria-label="${ariaEdit}">${value}</button>
+    <button type="button" class="stepper-btn" data-stepper-field="${field}" data-stepper-delta="${Math.abs(delta)}" onclick="stepperField('${field}', ${Math.abs(delta)}, ${min ?? 'undefined'}, ${max ?? 'undefined'})" aria-label="${ariaInc}">+</button>
   </span>`;
 }
 
@@ -191,6 +203,17 @@ export function autoSaveField(field: string, el: HTMLElement): void {
   markDirty();
 }
 
+function focusStepperButton(field: string, delta: number): void {
+  const buttons = Array.from(document.querySelectorAll<HTMLElement>('[data-stepper-field]'));
+  const target = buttons.find((b) => b.dataset.stepperField === field && Number(b.dataset.stepperDelta) === delta)
+    || buttons.find((b) => b.dataset.stepperField === field);
+  target?.focus();
+}
+
+function focusStepperValue(field: string): void {
+  document.querySelector<HTMLElement>(`[data-stepper-value="${field}"]`)?.focus();
+}
+
 export function stepperField(field: string, delta: number, min?: number, max?: number): void {
   if (!currentChar) return;
   const rec = currentChar as CharRecord;
@@ -201,6 +224,9 @@ export function stepperField(field: string, delta: number, min?: number, max?: n
   rec[field] = val;
   markDirty();
   renderSheet();
+  // The sheet is rebuilt by renderSheet; return keyboard focus to the pressed
+  // stepper button so repeated Enter/Space presses keep working.
+  focusStepperButton(field, delta);
 }
 
 export function editStepperValue(field: string, el: HTMLElement): void {
@@ -219,11 +245,12 @@ export function editStepperValue(field: string, el: HTMLElement): void {
       markDirty();
     }
     renderSheet();
+    focusStepperValue(field);
   };
   input.addEventListener('blur', save);
   input.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key === 'Enter') { e.preventDefault(); save(); }
-    if (e.key === 'Escape') { renderSheet(); }
+    if (e.key === 'Escape') { renderSheet(); focusStepperValue(field); }
   });
 }
 

@@ -45,11 +45,11 @@ expose('showEncounterBuilder', async function (): Promise<void> {
       <div class="row g-3" id="encounterList">
         ${encounters.length ? encounters.map((e) => `
           <div class="col-md-6 col-lg-4">
-            <div class="character-card" onclick="showEncounterDetail(${e.id})">
+            <button type="button" class="character-card" onclick="showEncounterDetail(${e.id})">
               <div class="char-name">${esc(e.name)}</div>
               <div class="char-detail">${esc(e.environment)} · ${esc(e.difficulty)} · ${e.total_xp} XP</div>
               <div class="char-hp mt-1">${esc(e.description).substring(0, 100)}</div>
-            </div>
+            </button>
           </div>`).join('')
           : '<div class="empty-state"><i class="fa-solid fa-crosshairs fa-3x mb-2 d-block text-muted"></i><p class="fw-bold">No Encounters Yet</p><p class="small text-muted">Build balanced encounters with XP budgeting.</p></div>'}
       </div>`;

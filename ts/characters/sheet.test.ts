@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setCurrentChar, setCurrentTab } from '../lib/state';
 import * as state from '../lib/state';
-import { renderStepper, autoSaveField, stepperField, updateField, editStepperValue, renderSheet } from './sheet';
+import { renderStepper, autoSaveField, stepperField, updateField, editStepperValue, renderSheet, switchTab, setSheetTabFilter } from './sheet';
 
 vi.mock('../lib/api', () => ({ api: vi.fn(), getApiToken: () => '' }));
 vi.mock('./stats', () => ({ renderStats: vi.fn(), renderXPBar: vi.fn(() => '') }));
@@ -157,5 +157,95 @@ describe('renderSheet lazy-loading', () => {
     renderSheet();
     // second call should not re-process because hx-get already set
     expect(htmxProcess).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('tab filters and keyboard navigation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (window as any).renderCrafting = vi.fn();
+    (window as any).renderDetails = vi.fn();
+    (window as any).renderJournal = vi.fn();
+    (window as any).updateSaveBtnState = vi.fn();
+    (window as any).canEditCharacter = true;
+    setSheetTabFilter('all');
+    setCurrentChar({ id: 7, name: 'Hero', race: 'Human', class: 'Fighter', level: 3, hp_current: 10, hp_max: 20, ac: 15, portrait_url: null, classes: [] } as any);
+    document.body.innerHTML = `
+      <div id="sheetName"></div><div id="sheetSubtitle"></div>
+      <div id="sheetTabFilters"></div>
+      <div id="tabBar"></div><div id="sheetView"><h2>Sheet</h2></div>
+      <div id="statsSection"></div><div id="combatSection"></div>
+      <div id="spellsSection"></div><div id="inventorySection"></div>
+      <div id="resourcesSection"></div><div id="featuresSection"></div>
+      <div id="featsSection"></div><div id="companionsSection"></div>
+      <div id="craftingSection"></div><div id="journalSection"></div>
+      <div id="notesSection"></div><div id="detailsSection"></div>
+      <div id="diceSection"></div><div id="partySection"></div>
+    `;
+  });
+
+  function press(key: string) {
+    const ev = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    document.getElementById('tabBar')!.dispatchEvent(ev);
+  }
+
+  it('ArrowLeft/Right only cycle through tabs visible under the active filter', () => {
+    setCurrentTab('stats');
+    setSheetTabFilter('play'); // stats, combat, spells, inventory, resources, companions, dice
+    renderSheet();
+    const visible = ['stats', 'combat', 'spells', 'inventory', 'resources', 'companions', 'dice'];
+    for (let i = 1; i < visible.length; i++) {
+      press('ArrowRight');
+      expect(state.currentTab).toBe(visible[i]);
+      expect(document.getElementById('tab-' + visible[i])!.classList.contains('active')).toBe(true);
+    }
+    press('ArrowRight'); // wraps to first visible
+    expect(state.currentTab).toBe('stats');
+    press('End');
+    expect(state.currentTab).toBe('dice');
+    press('Home');
+    expect(state.currentTab).toBe('stats');
+  });
+
+  it('does not cycle to hidden tabs such as features under the play filter', () => {
+    setCurrentTab('stats');
+    setSheetTabFilter('play');
+    renderSheet();
+    press('End');
+    expect(state.currentTab).toBe('dice');
+    expect(document.getElementById('tab-features')!.closest('li')!.style.display).toBe('none');
+  });
+
+  it('switching to a tab outside the filter reveals it by resetting to All', () => {
+    setSheetTabFilter('play');
+    renderSheet();
+    switchTab('notes');
+    expect(state.currentTab).toBe('notes');
+    expect(document.getElementById('tab-notes')!.closest('li')!.style.display).toBe('');
+    const allBtn = document.querySelector('#sheetTabFilters [data-filter="all"]')!;
+    expect(allBtn.getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('stepper focus restoration', () => {
+  beforeEach(() => {
+    setCurrentChar({ id: 1, ac: 10 } as any);
+    document.body.innerHTML = '<div id="sheetName"></div><div id="sheetSubtitle"></div><div id="tabBar"></div><div id="sheetView"></div><div id="statsSection"></div><div id="combatSection"></div>';
+    (window as any).canEditCharacter = true;
+    (window as any).renderCrafting = vi.fn();
+    (window as any).renderDetails = vi.fn();
+    (window as any).updateSaveBtnState = vi.fn();
+  });
+
+  it('returns focus to the pressed stepper button after the sheet re-renders', () => {
+    document.getElementById('combatSection')!.innerHTML = renderStepper('ac', 10, 1, 0, undefined, 'AC');
+    const plus = document.querySelector<HTMLButtonElement>('[data-stepper-field="ac"][data-stepper-delta="1"]')!;
+    plus.focus();
+    stepperField('ac', 1);
+    expect((state as any).currentChar.ac).toBe(11);
+    const focused = document.activeElement as HTMLElement | null;
+    expect(focused?.dataset.stepperField).toBe('ac');
+    expect(focused?.dataset.stepperDelta).toBe('1');
   });
 });

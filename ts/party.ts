@@ -166,7 +166,7 @@ expose('showParty', async function () {
                 dmNotesNames[m.id] = m.name;
               }
               return `<div class="col-md-6 col-lg-4">
-                <div class="character-card" ${clickable ? `onclick="openChar(${m.id})"` : ''} style="${clickable ? '' : 'cursor:default;opacity:0.75'}">
+                <div class="character-card" ${clickable ? `role="button" tabindex="0" onclick="openChar(${m.id})" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openChar(${m.id})}"` : ''} style="${clickable ? '' : 'cursor:default;opacity:0.75'}">
                   <div class="d-flex align-items-center gap-2 mb-1">
                     ${m.portrait_url ? `<img src="${esc(m.portrait_url)}" class="character-portrait" style="width:28px;height:28px;object-fit:cover;border-radius:50%" alt="">` : ''}
                     <div class="char-name" style="font-size:0.95rem">${esc(m.name)}</div>
