@@ -46,8 +46,25 @@
       <div class="meta"></div>
       <div class="content">
         <span class="label lg:label--large">Total XP</span>
-        <span class="value value--small lg:value--large">{{ IDX_1.total_xp_earned }}</span>
+        <span class="value value--small lg:value--large lg:portrait:value--base">{{ IDX_1.total_xp_earned }}</span>
         <span class="label lg:label--large">xp</span>
+      </div>
+    </div>
+  </div>
+  <div class="grid grid--cols-2 hidden lg:visible">
+    <div class="item">
+      <div class="meta"></div>
+      <div class="content">
+        <span class="label lg:label--large">Total Gold</span>
+        <span class="value value--small lg:value--large">{{ IDX_1.total_gold_earned }}</span>
+        <span class="label lg:label--large">gp</span>
+      </div>
+    </div>
+    <div class="item">
+      <div class="meta"></div>
+      <div class="content">
+        <span class="label lg:label--large">Hit Points</span>
+        <span class="value value--small lg:value--large lg:portrait:value--base">{{ IDX_1.hp_current }}/{{ IDX_1.hp_max }}</span>
       </div>
     </div>
   </div>
@@ -94,7 +111,7 @@
       <div class="meta"></div>
       <div class="content">
         <span class="label lg:label--large">Hit Points</span>
-        <span class="value value--small lg:value--large">{{ IDX_0.hp_current }}/{{ IDX_0.hp_max }}</span>
+        <span class="value value--small lg:value--large lg:portrait:value--base">{{ IDX_0.hp_current }}/{{ IDX_0.hp_max }}</span>
       </div>
     </div>
     <div class="item">
@@ -102,6 +119,23 @@
       <div class="content">
         <span class="label lg:label--large">Armor Class</span>
         <span class="value value--small lg:value--large">{{ IDX_0.ac }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="grid grid--cols-2 hidden lg:visible">
+    <div class="item">
+      <div class="meta"></div>
+      <div class="content">
+        <span class="label lg:label--large">Initiative</span>
+        <span class="value value--small lg:value--large">{% if IDX_0.initiative > 0 %}+{% endif %}{{ IDX_0.initiative }}</span>
+      </div>
+    </div>
+    <div class="item">
+      <div class="meta"></div>
+      <div class="content">
+        <span class="label lg:label--large">Experience</span>
+        <span class="value value--small lg:value--large lg:portrait:value--base">{{ IDX_0.xp }}</span>
+        <span class="label lg:label--large">xp</span>
       </div>
     </div>
   </div>
