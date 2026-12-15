@@ -269,8 +269,8 @@ async function renderFeats() {
                   <p class="mb-0 mt-1 small text-muted">${esc(f.description)}</p>
                 </div>
                 <div class="d-flex gap-1">
-                  <button class="btn btn-sm btn-outline-primary js-edit-feat" data-id="${f.id}" data-name="${esc(f.name)}" data-desc="${esc(f.description)}" data-prereq="${esc(f.prerequisites)}" data-source="${esc(f.source)}" data-level="${f.level_gained}"><i class="fa-solid fa-pen"></i></button>
-                  <button class="btn btn-sm btn-outline-danger" onclick="deleteFeat(${f.id})"><i class="fa-solid fa-trash"></i></button>
+                  <button class="btn btn-outline-primary btn-icon js-edit-feat" data-id="${f.id}" data-name="${esc(f.name)}" data-desc="${esc(f.description)}" data-prereq="${esc(f.prerequisites)}" data-source="${esc(f.source)}" data-level="${f.level_gained}" aria-label="Edit feat ${esc(f.name)}" title="Edit feat"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                  <button class="btn btn-outline-danger btn-icon" onclick="deleteFeat(${f.id})" aria-label="Delete feat ${esc(f.name)}" title="Delete feat"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                 </div>
               </div>
             </div>
@@ -375,8 +375,8 @@ async function renderCompanions() {
                     ${!comp.is_alive ? '<span class="badge bg-danger ms-1">Deceased</span>' : ''}
                   </div>
                   <div class="d-flex gap-1">
-                    <button class="btn btn-sm btn-outline-primary" onclick="editCompanion(${comp.id})"><i class="fa-solid fa-pen"></i></button>
-                    <button class="btn btn-sm btn-outline-danger" onclick="deleteCompanion(${comp.id})"><i class="fa-solid fa-trash"></i></button>
+                    <button class="btn btn-outline-primary btn-icon" onclick="editCompanion(${comp.id})" aria-label="Edit companion ${esc(comp.name)}" title="Edit companion"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                    <button class="btn btn-outline-danger btn-icon" onclick="deleteCompanion(${comp.id})" aria-label="Delete companion ${esc(comp.name)}" title="Delete companion"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                   </div>
                 </div>
                 <div class="hp-bar mt-2" style="height:8px">
@@ -465,7 +465,7 @@ expose('editCompanion', async function (id: number) {
         <input type="file" class="form-control form-control-sm" id="compPortraitUpload" accept="image/*">
         <button class="btn btn-primary btn-sm" onclick="uploadCompPortrait(${comp.id})"><i class="fa-solid fa-upload me-1"></i>Upload</button>
         <button class="btn btn-outline-info btn-sm" onclick="browseCompPortrait(${comp.id})"><i class="fa-solid fa-image me-1"></i>Browse</button>
-        ${comp.portrait_url ? `<button class="btn btn-outline-danger btn-sm" onclick="clearCompPortrait(${comp.id})"><i class="fa-solid fa-xmark"></i></button>` : ''}
+        ${comp.portrait_url ? `<button class="btn btn-outline-danger btn-icon" onclick="clearCompPortrait(${comp.id})" aria-label="Clear companion portrait" title="Clear portrait"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>` : ''}
       </div>
     </div>
     <div class="row g-3 mb-3">
@@ -549,7 +549,7 @@ expose('loadFactionReputations', async function () {
             <div class="hp-bar-fill" style="width:${pct}%;height:100%;background:${color}"></div>
           </div>
           <span class="fw-bold" style="color:${color}">${r.standing >= 0 ? '+' : ''}${r.standing}</span>
-          <button class="btn btn-sm btn-outline-primary js-edit-rep" data-cid="${r.character_id}" data-fid="${r.faction_id}" data-standing="${r.standing}" data-rank="${esc(r.rank)}" data-notes="${esc(r.notes)}"><i class="fa-solid fa-pen"></i></button>
+          <button class="btn btn-outline-primary btn-icon js-edit-rep" data-cid="${r.character_id}" data-fid="${r.faction_id}" data-standing="${r.standing}" data-rank="${esc(r.rank)}" data-notes="${esc(r.notes)}" aria-label="Edit faction reputation" title="Edit reputation"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
         </div>
       </div>`;
     }).join('') : '<p class="text-muted small">No reputation tracked for this character. Click a faction to set reputation.</p>';
@@ -610,9 +610,9 @@ async function renderCrafting() {
                 <span class="badge badge-muted ms-1">${p.progress_hours}/${p.total_hours_required}h</span>
               </div>
               <div class="d-flex gap-1">
-                <button class="btn btn-sm btn-outline-primary" onclick="advanceCrafting(${p.id})" title="Advance 1 hour"><i class="fa-solid fa-forward"></i></button>
-                <button class="btn btn-sm btn-outline-success" onclick="completeCrafting(${p.id})" title="Complete"><i class="fa-solid fa-check"></i></button>
-                <button class="btn btn-sm btn-outline-danger" onclick="abandonCrafting(${p.id})" title="Abandon"><i class="fa-solid fa-xmark"></i></button>
+                <button class="btn btn-outline-primary btn-icon" onclick="advanceCrafting(${p.id})" aria-label="Advance crafting by 1 hour" title="Advance 1 hour"><i class="fa-solid fa-forward" aria-hidden="true"></i></button>
+                <button class="btn btn-outline-success btn-icon" onclick="completeCrafting(${p.id})" aria-label="Complete crafting" title="Complete"><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+                <button class="btn btn-outline-danger btn-icon" onclick="abandonCrafting(${p.id})" aria-label="Abandon crafting" title="Abandon"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
               </div>
             </div>
             <div class="hp-bar mt-1" style="height:4px"><div class="hp-bar-fill" style="width:${pct}%;height:100%;background:var(--gold)"></div></div>
@@ -644,9 +644,9 @@ async function renderCrafting() {
           </div>
           <div class="small text-muted">${esc(r.description)}</div>
           <div class="small mt-1"><span class="text-muted">DC ${r.difficulty_dc}</span> · <span class="text-muted">${r.crafting_time_hours}h</span></div>
-          <div class="mt-1"><button class="btn btn-sm btn-outline-gold py-0 px-1" style="font-size:0.65rem" onclick="startRecipe(${r.id})">Craft</button>
-            ${r.user_id ? `<button class="btn btn-sm btn-outline-primary py-0 px-1 ms-1" style="font-size:0.65rem" onclick="editRecipe(${r.id})" title="Edit recipe"><i class="fa-solid fa-pen"></i></button>
-            <button class="btn btn-sm btn-outline-danger py-0 px-1 ms-1" style="font-size:0.65rem" onclick="deleteRecipe(${r.id})" title="Delete recipe"><i class="fa-solid fa-trash"></i></button>` : ''}
+          <div class="mt-1 d-flex align-items-center gap-1 flex-wrap"><button class="btn btn-sm btn-outline-gold" onclick="startRecipe(${r.id})" aria-label="Craft ${esc(r.name)}" title="Craft">Craft</button>
+            ${r.user_id ? `<button class="btn btn-outline-primary btn-icon" onclick="editRecipe(${r.id})" aria-label="Edit recipe ${esc(r.name)}" title="Edit recipe"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+            <button class="btn btn-outline-danger btn-icon" onclick="deleteRecipe(${r.id})" aria-label="Delete recipe ${esc(r.name)}" title="Delete recipe"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>` : ''}
           </div>
         </div>
       </div></div>`;

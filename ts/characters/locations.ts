@@ -87,7 +87,7 @@ async function renderLocations() {
             <div><span class="badge badge-gold" style="font-size:0.65rem">${esc(l.relationship)}</span>
               ${loc ? `<span class="text-muted" style="font-size:0.7rem">${esc(loc.type)}</span>` : ''}</div>
             ${l.notes ? `<div class="text-muted" style="font-size:0.7rem">${esc(l.notes)}</div>` : ''}
-            <div class="mt-1"><button class="btn btn-sm btn-outline-danger py-0 px-1" style="font-size:0.65rem" onclick="event.stopPropagation();unlinkLocation(${l.id})"><i class="fa-solid fa-unlink"></i></button></div>
+            <div class="mt-1"><button class="btn btn-outline-danger btn-icon" onclick="event.stopPropagation();unlinkLocation(${l.id})" aria-label="Unlink location ${esc(l.location_name)}" title="Unlink location"><i class="fa-solid fa-unlink" aria-hidden="true"></i></button></div>
           </div>`;
         }).join('')}</div>`
       : '<div class="text-center text-muted py-4"><i class="fa-solid fa-map-pin fa-lg mb-2 d-block"></i><small>No linked locations</small></div>';
@@ -258,7 +258,7 @@ expose('showEditLocation', async function (locId: number) {
     <button class="btn btn-outline-secondary btn-sm w-100 mb-2" onclick="pickFromMap('edit')"><i class="fa-solid fa-crosshairs me-1"></i>Pick from Map</button>
     <div class="d-flex gap-2">
       <button class="btn btn-primary flex-grow-1" onclick="saveEditLocation(${locId})"><i class="fa-solid fa-floppy-disk me-1"></i>Save</button>
-      <button class="btn btn-outline-danger" onclick="deleteLocation(${locId})"><i class="fa-solid fa-trash"></i></button>
+      <button class="btn btn-outline-danger btn-icon" onclick="deleteLocation(${locId})" aria-label="Delete location" title="Delete location"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
     </div>
   `);
 });

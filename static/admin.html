@@ -88,7 +88,7 @@
         <div class="input-group">
           <span class="input-group-text"><i class="fa-solid fa-search" aria-hidden="true"></i></span>
           <input type="text" id="compendiumGlobalSearch" class="form-control" placeholder="Search across all compendium entries..." oninput="onGlobalSearchInput(this.value)">
-          <button class="btn btn-outline-secondary" onclick="clearGlobalSearch()" title="Clear"><i class="fa-solid fa-xmark"></i></button>
+          <button class="btn btn-outline-secondary" onclick="clearGlobalSearch()" title="Clear" aria-label="Clear search"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
       </div>
 
@@ -610,7 +610,7 @@
             <label class="form-label small mb-1" for="eventsOAuthRedirectUri">Redirect URI — add this to your Google Cloud OAuth client's "Authorized redirect URIs"</label>
             <div class="input-group">
               <input type="text" id="eventsOAuthRedirectUri" class="form-control font-monospace" readonly placeholder="Loading…" style="font-size:0.85rem" onfocus="this.select()">
-              <button class="btn btn-outline-secondary" type="button" onclick="copyEventsOAuthRedirectUri()" title="Copy redirect URI"><i class="fa-solid fa-copy"></i></button>
+              <button class="btn btn-outline-secondary btn-icon" type="button" onclick="copyEventsOAuthRedirectUri()" title="Copy redirect URI" aria-label="Copy redirect URI"><i class="fa-solid fa-copy" aria-hidden="true"></i></button>
             </div>
             <small class="text-muted">This exact URI must be added to the Google Cloud OAuth client's Authorized redirect URIs.</small>
           </div>

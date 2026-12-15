@@ -1,4 +1,4 @@
-import { esc, showModal, hideModal, toast } from './lib/dom';
+import { esc, attrEscape, showModal, hideModal, toast } from './lib/dom';
 import { api } from './lib/api';
 import { showView } from './navigation';
 import { animateHpChange, animateTurnChange } from './lib/animations';
@@ -89,32 +89,32 @@ expose('showCombatTracker', async function (): Promise<void> {
             <span class="small" style="font-size:0.7rem;white-space:nowrap">${entry.hp_current}/${entry.hp_max}</span>
           </div>
           <div class="d-flex gap-1 mt-1">
-            <input type="number" class="form-control form-control-sm" id="qdamage-${entry.id}" placeholder="dmg" style="width:55px;font-size:0.7rem;height:24px">
-            <button class="btn btn-sm btn-danger py-0 px-1" style="font-size:0.65rem;height:24px" onclick="combatTrackerDamage(${entry.id})"><i class="fa-solid fa-minus"></i></button>
-            <button class="btn btn-sm btn-success py-0 px-1" style="font-size:0.65rem;height:24px" onclick="combatTrackerHeal(${entry.id})"><i class="fa-solid fa-plus"></i></button>
+            <input type="number" class="form-control form-control-sm combat-hp-input" id="qdamage-${entry.id}" placeholder="dmg" aria-label="Damage or heal amount for ${attrEscape(entry.name)}">
+            <button class="btn btn-danger btn-icon" onclick="combatTrackerDamage(${entry.id})" aria-label="Apply damage to ${attrEscape(entry.name)}" title="Apply damage"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+            <button class="btn btn-success btn-icon" onclick="combatTrackerHeal(${entry.id})" aria-label="Heal ${attrEscape(entry.name)}" title="Heal"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
           </div>
         </td>
         <td class="text-center">
-          <button class="btn btn-sm ${active ? 'btn-gold' : 'btn-outline-secondary'} py-0 px-1" style="font-size:0.65rem" onclick="toggleCombatActive(${entry.id})">
-            ${active ? '<i class="fa-solid fa-check"></i>' : '<i class="fa-solid fa-pause"></i>'}
+          <button class="btn ${active ? 'btn-gold' : 'btn-outline-secondary'} btn-icon" onclick="toggleCombatActive(${entry.id})" aria-label="${active ? 'Pause turn for' : 'Set active turn for'} ${attrEscape(entry.name)}" title="${active ? 'Pause turn' : 'Set active turn'}">
+            ${active ? '<i class="fa-solid fa-check" aria-hidden="true"></i>' : '<i class="fa-solid fa-pause" aria-hidden="true"></i>'}
           </button>
         </td>
         <td>
           <div class="d-flex gap-1">
-            ${entry.type !== 'character' ? `<button class="btn btn-sm btn-outline-secondary py-0 px-1" data-testid="combat-statblock-toggle" style="font-size:0.65rem" title="Show statblock" onclick="toggleCombatStatblock(${entry.id})"><i class="fa-solid fa-book"></i></button>` : ''}
-            <button class="btn btn-sm btn-outline-primary py-0 px-1" data-testid="combat-attack-btn" style="font-size:0.65rem" onclick="showAttackModal(${entry.id})"><i class="fa-solid fa-crosshairs me-1"></i>Attack</button>
-            <button class="btn btn-sm btn-outline-danger py-0 px-1" style="font-size:0.65rem" onclick="deleteCombatEntry(${entry.id})"><i class="fa-solid fa-trash"></i></button>
+            ${entry.type !== 'character' ? `<button class="btn btn-outline-secondary btn-icon" data-testid="combat-statblock-toggle" aria-label="Show statblock for ${attrEscape(entry.name)}" title="Show statblock" onclick="toggleCombatStatblock(${entry.id})"><i class="fa-solid fa-book" aria-hidden="true"></i></button>` : ''}
+            <button class="btn btn-sm btn-outline-primary" data-testid="combat-attack-btn" onclick="showAttackModal(${entry.id})" title="Attack"><i class="fa-solid fa-crosshairs me-1" aria-hidden="true"></i>Attack</button>
+            <button class="btn btn-outline-danger btn-icon" onclick="deleteCombatEntry(${entry.id})" aria-label="Remove ${attrEscape(entry.name)} from combat" title="Remove from combat"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
           </div>
         </td>
         <td class="text-center">
           <div class="d-flex gap-1 justify-content-center">
-            <button class="btn btn-sm ${entry.action_used ? 'btn-secondary' : 'btn-outline-success'} py-0 px-1" style="font-size:0.6rem" title="Action" data-testid="combat-economy-action" onclick="useCombatEconomy(${entry.id},'action')">A</button>
-            <button class="btn btn-sm ${entry.bonus_action_used ? 'btn-secondary' : 'btn-outline-success'} py-0 px-1" style="font-size:0.6rem" title="Bonus action" data-testid="combat-economy-bonus" onclick="useCombatEconomy(${entry.id},'bonus_action')">B</button>
-            <button class="btn btn-sm ${entry.reaction_used ? 'btn-secondary' : 'btn-outline-success'} py-0 px-1" style="font-size:0.6rem" title="Reaction" data-testid="combat-economy-reaction" onclick="useCombatEconomy(${entry.id},'reaction')">R</button>
+            <button class="btn btn-sm combat-economy-btn ${entry.action_used ? 'btn-secondary' : 'btn-outline-success'}" title="Action" aria-label="Spend action" data-testid="combat-economy-action" onclick="useCombatEconomy(${entry.id},'action')">A</button>
+            <button class="btn btn-sm combat-economy-btn ${entry.bonus_action_used ? 'btn-secondary' : 'btn-outline-success'}" title="Bonus action" aria-label="Spend bonus action" data-testid="combat-economy-bonus" onclick="useCombatEconomy(${entry.id},'bonus_action')">B</button>
+            <button class="btn btn-sm combat-economy-btn ${entry.reaction_used ? 'btn-secondary' : 'btn-outline-success'}" title="Reaction" aria-label="Spend reaction" data-testid="combat-economy-reaction" onclick="useCombatEconomy(${entry.id},'reaction')">R</button>
           </div>
           <div class="d-flex gap-1 align-items-center justify-content-center mt-1">
-            <span class="text-muted" style="font-size:0.6rem;white-space:nowrap">${entry.movement_used || 0}/${entry.movement_max || 30}ft</span>
-            <button class="btn btn-sm btn-outline-primary py-0 px-1" style="font-size:0.6rem" title="Spend 5 ft" data-testid="combat-economy-move" onclick="useCombatEconomy(${entry.id},'move')"><i class="fa-solid fa-shoe-prints"></i></button>
+            <span class="combat-movement">${entry.movement_used || 0}/${entry.movement_max || 30}ft</span>
+            <button class="btn btn-outline-primary btn-icon" title="Spend 5 ft" aria-label="Spend 5 ft of movement" data-testid="combat-economy-move" onclick="useCombatEconomy(${entry.id},'move')"><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i></button>
           </div>
         </td>
       </tr>`;

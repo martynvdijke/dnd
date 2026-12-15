@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, toast } from '../lib/dom';
+import { esc, attrEscape, toast } from '../lib/dom';
 import { api, aiEndpointEditId, setAiEndpointEditId } from './state';
 import { renderError } from '../lib/errors';
 async function loadBackupSettings() {
@@ -152,7 +152,7 @@ function wledDeviceRow(d: any = {}): HTMLDivElement {
     <div class="col-md-2"><label class="form-label small mb-0">Restore preset</label><input type="number" class="form-control form-control-sm wled-preset" min="0" max="250" value="${d.restore_preset ?? 0}"></div>
     <div class="col-md-1 d-flex align-items-center gap-2 pb-1">
       <input class="form-check-input wled-on" type="checkbox" ${d.enabled !== false ? 'checked' : ''}>
-      <button class="btn btn-sm btn-outline-danger" type="button" onclick="this.closest('.wled-device').remove()" title="Remove"><i class="fa-solid fa-trash"></i></button>
+      <button class="btn btn-outline-danger btn-icon" type="button" onclick="this.closest('.wled-device').remove()" aria-label="Remove WLED device" title="Remove"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
     </div>`;
   return row;
 }
@@ -247,9 +247,9 @@ async function loadAIEndpoints() {
         <td>${ep.tags && ep.tags.length ? ep.tags.map((t: string) => `<span class="badge bg-secondary me-1">${esc(t)}</span>`).join('') : '-'}</td>
         <td>${ep.enabled ? '<span class="text-success"><i class="fa-solid fa-check"></i></span>' : '<span class="text-danger"><i class="fa-solid fa-xmark"></i></span>'}</td>
         <td>
-          <button class="btn btn-outline-primary btn-sm" onclick="editAIEndpoint(${ep.id})" title="Edit"><i class="fa-solid fa-pen"></i></button>
-          <button class="btn btn-outline-danger btn-sm" onclick="deleteAIEndpoint(${ep.id})" title="Delete"><i class="fa-solid fa-trash"></i></button>
-          <button class="btn btn-outline-info btn-sm" onclick="testAIEndpoint(${ep.id})" title="Test Connection"><i class="fa-solid fa-flask"></i></button>
+          <button class="btn btn-outline-primary btn-icon" onclick="editAIEndpoint(${ep.id})" aria-label="Edit AI endpoint ${attrEscape(ep.name)}" title="Edit"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+          <button class="btn btn-outline-danger btn-icon" onclick="deleteAIEndpoint(${ep.id})" aria-label="Delete AI endpoint ${attrEscape(ep.name)}" title="Delete"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+          <button class="btn btn-outline-info btn-icon" onclick="testAIEndpoint(${ep.id})" aria-label="Test connection for ${attrEscape(ep.name)}" title="Test Connection"><i class="fa-solid fa-flask" aria-hidden="true"></i></button>
         </td>
       </tr>
     `).join('');

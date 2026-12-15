@@ -53,7 +53,7 @@ function getSchemaFieldHtml(field: any, index: number): string {
       </div>
     </div>
     <div class="col-1">
-      <button class="btn btn-sm btn-outline-danger" onclick="removeSchemaField(${index})" title="Remove field"><i class="fa-solid fa-xmark"></i></button>
+      <button class="btn btn-outline-danger btn-icon" onclick="removeSchemaField(${index})" aria-label="Remove field" title="Remove field"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
     </div>
   </div>`;
 }
