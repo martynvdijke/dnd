@@ -1,3 +1,11 @@
+## [3.11.2](https://github.com/martynvdijke/dnd/compare/v3.11.1...v3.11.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **trmnl:** clamp long names and tighten DnD layouts ([#290](https://github.com/martynvdijke/dnd/issues/290)) ([a87e6f9](https://github.com/martynvdijke/dnd/commit/a87e6f971ed59d9cb91f30f0e5848baa007ab38a))
+* **trmnl:** fit remaining DnD review findings ([#289](https://github.com/martynvdijke/dnd/issues/289)) ([3d242d9](https://github.com/martynvdijke/dnd/commit/3d242d90836567249c8d5f6755264be8dacd8e11))
+
 ## [3.11.1](https://github.com/martynvdijke/dnd/compare/v3.11.0...v3.11.1) (2026-12-15)
 
 
