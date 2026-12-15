@@ -7,7 +7,7 @@
         <div class="meta"></div>
         <div class="content">
           <span class="label lg:label--large">{{ ch.race }} {{ ch.class }}{% if ch.subclass %} · {{ ch.subclass }}{% endif %}</span>
-          <span class="value lg:value--large">{{ ch.name }}</span>
+          <span class="value lg:value--large" data-clamp="1">{{ ch.name }}</span>
           <span class="label lg:label--large">Level {{ ch.level }} · HP {{ ch.hp_current }}/{{ ch.hp_max }} · AC {{ ch.ac }} · {{ ch.xp }} xp</span>
         </div>
       </div>
@@ -20,9 +20,8 @@
       <div class="item">
         <div class="meta"></div>
         <div class="content">
-          <span class="label lg:label--large">Campaign Progress</span>
-          <span class="value value--small lg:value--large">{{ IDX_1.name }}</span>
           <span class="label lg:label--large">Level {{ IDX_1.level }}</span>
+          <span class="value value--small lg:value--large" data-clamp="1">{{ IDX_1.name }}</span>
         </div>
       </div>
       <div class="item">
@@ -37,7 +36,6 @@
         <div class="content">
           <span class="label lg:label--large">Total XP</span>
           <span class="value value--small lg:value--large">{{ IDX_1.total_xp_earned }}</span>
-          <span class="label lg:label--large">xp</span>
         </div>
       </div>
     </div>
@@ -77,7 +75,7 @@
         <div class="meta"></div>
         <div class="content">
           <span class="label lg:label--large">Initiative {{ e.initiative_total }} · {{ e.type }}</span>
-          <span class="value lg:value--large">{{ e.name }}</span>
+          <span class="value lg:value--large" data-clamp="1">{{ e.name }}</span>
           <span class="label lg:label--large">HP {{ e.hp_current }}/{{ e.hp_max }} · AC {{ e.ac }}{% if e.conditions.size > 0 %} · {% for c in e.conditions %}{{ c }}{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif %}</span>
         </div>
       </div>
@@ -91,9 +89,8 @@
       <div class="item">
         <div class="meta"></div>
         <div class="content">
-          <span class="label lg:label--large">{{ IDX_0.race }} {{ IDX_0.class }}</span>
-          <span class="value value--small lg:value--large">{{ IDX_0.name }}</span>
-          <span class="label lg:label--large">Level {{ IDX_0.level }}</span>
+          <span class="label lg:label--large">{{ IDX_0.race }} {{ IDX_0.class }} · Level {{ IDX_0.level }}</span>
+          <span class="value value--small lg:value--large" data-clamp="1">{{ IDX_0.name }}</span>
         </div>
       </div>
       <div class="item">
@@ -116,12 +113,12 @@
         <div class="meta"></div>
         <div class="content">
           <span class="label lg:label--large">Ability Scores</span>
-          <span class="value lg:value--large">STR {{ IDX_0.str }} <span class="label lg:label--large">{% if IDX_0.str_mod > 0 %}+{% endif %}{{ IDX_0.str_mod }}</span> · DEX {{ IDX_0.dex }} <span class="label lg:label--large">{% if IDX_0.dex_mod > 0 %}+{% endif %}{{ IDX_0.dex_mod }}</span> · CON {{ IDX_0.con }} <span class="label lg:label--large">{% if IDX_0.con_mod > 0 %}+{% endif %}{{ IDX_0.con_mod }}</span></span>
+          <span class="value value--small lg:value--large">STR {{ IDX_0.str }} <span class="label lg:label--large">{% if IDX_0.str_mod > 0 %}+{% endif %}{{ IDX_0.str_mod }}</span> · DEX {{ IDX_0.dex }} <span class="label lg:label--large">{% if IDX_0.dex_mod > 0 %}+{% endif %}{{ IDX_0.dex_mod }}</span> · CON {{ IDX_0.con }} <span class="label lg:label--large">{% if IDX_0.con_mod > 0 %}+{% endif %}{{ IDX_0.con_mod }}</span></span>
         </div>
       </div>
       <div class="item">
         <div class="content">
-          <span class="value lg:value--large">INT {{ IDX_0.int }} <span class="label lg:label--large">{% if IDX_0.int_mod > 0 %}+{% endif %}{{ IDX_0.int_mod }}</span> · WIS {{ IDX_0.wis }} <span class="label lg:label--large">{% if IDX_0.wis_mod > 0 %}+{% endif %}{{ IDX_0.wis_mod }}</span> · CHA {{ IDX_0.cha }} <span class="label lg:label--large">{% if IDX_0.cha_mod > 0 %}+{% endif %}{{ IDX_0.cha_mod }}</span></span>
+          <span class="value value--small lg:value--large">INT {{ IDX_0.int }} <span class="label lg:label--large">{% if IDX_0.int_mod > 0 %}+{% endif %}{{ IDX_0.int_mod }}</span> · WIS {{ IDX_0.wis }} <span class="label lg:label--large">{% if IDX_0.wis_mod > 0 %}+{% endif %}{{ IDX_0.wis_mod }}</span> · CHA {{ IDX_0.cha }} <span class="label lg:label--large">{% if IDX_0.cha_mod > 0 %}+{% endif %}{{ IDX_0.cha_mod }}</span></span>
         </div>
       </div>
     </div>

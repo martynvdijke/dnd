@@ -17,7 +17,7 @@
       <div class="meta"></div>
       <div class="content">
         <span class="label lg:label--large">{{ ch.race }} {{ ch.class }}{% if ch.subclass %} · {{ ch.subclass }}{% endif %}</span>
-        <span class="value lg:value--large">{{ ch.name }}</span>
+        <span class="value lg:value--large" data-clamp="1">{{ ch.name }}</span>
         <span class="label lg:label--large">Level {{ ch.level }} · HP {{ ch.hp_current }}/{{ ch.hp_max }}</span>
       </div>
     </div>
@@ -30,7 +30,7 @@
       <div class="meta"></div>
       <div class="content">
         <span class="label lg:label--large">Campaign Progress</span>
-        <span class="value value--small lg:value--large">{{ IDX_1.name }}</span>
+        <span class="value value--small lg:value--large" data-clamp="1">{{ IDX_1.name }}</span>
         <span class="label lg:label--large">Level {{ IDX_1.level }}</span>
       </div>
     </div>
@@ -55,7 +55,7 @@
       <div class="meta"></div>
       <div class="content">
         <span class="label lg:label--large">Total Gold</span>
-        <span class="value value--small lg:value--large">{{ IDX_1.total_gold_earned }}</span>
+        <span class="value value--small lg:value--large lg:portrait:value--base">{{ IDX_1.total_gold_earned }}</span>
         <span class="label lg:label--large">gp</span>
       </div>
     </div>
@@ -63,7 +63,7 @@
       <div class="meta"></div>
       <div class="content">
         <span class="label lg:label--large">Hit Points</span>
-        <span class="value lg:value--large">{{ IDX_1.hp_current }}/{{ IDX_1.hp_max }}</span>
+        <span class="value lg:value--large lg:portrait:value--base">{{ IDX_1.hp_current }}/{{ IDX_1.hp_max }}</span>
       </div>
     </div>
   </div>
@@ -72,7 +72,7 @@
       <div class="meta"></div>
       <div class="content">
         <span class="label lg:label--large">Quests</span>
-        <span class="value lg:value--large">{{ IDX_1.quests.active }} active</span>
+        <span class="value lg:value--large lg:portrait:value--base">{{ IDX_1.quests.active }} active</span>
         <span class="label lg:label--large">{{ IDX_1.quests.complete }} complete / {{ IDX_1.quests.failed }} failed</span>
       </div>
     </div>
@@ -80,15 +80,18 @@
       <div class="meta"></div>
       <div class="content">
         <span class="label lg:label--large">Rests</span>
-        <span class="value lg:value--large">{{ IDX_1.rests.short }} short / {{ IDX_1.rests.long }} long</span>
+        <span class="value lg:value--large lg:portrait:value--base">{{ IDX_1.rests.short }} short / {{ IDX_1.rests.long }} long</span>
         <span class="label lg:label--large">{{ IDX_1.rests.total_healed }} HP healed</span>
       </div>
     </div>
+  </div>
+  <div class="grid grid--cols-1 hidden lg:portrait:visible">
     <div class="item">
       <div class="meta"></div>
       <div class="content">
-        <span class="label lg:label--large">Top NPCs</span>
-        <span class="value lg:value--large">{% for npc in IDX_1.top_npcs limit:1 %}{{ npc }}{% unless forloop.last %}, {% endunless %}{% endfor %}</span>
+        <span class="label lg:label--large">Dice</span>
+        <span class="value value--small lg:value--large lg:portrait:value--base">{{ IDX_1.dice_rolls.total_rolls }} rolls</span>
+        <span class="label lg:label--large">{{ IDX_1.dice_rolls.natural_20s }} nat 20s / {{ IDX_1.dice_rolls.natural_1s }} nat 1s</span>
       </div>
     </div>
   </div>
@@ -112,7 +115,7 @@
       <div class="meta"></div>
       <div class="content">
         <span class="label lg:label--large">Initiative {{ e.initiative_total }} · {{ e.type }}</span>
-        <span class="value lg:value--large">{{ e.name }}</span>
+        <span class="value lg:value--large" data-clamp="1">{{ e.name }}</span>
         <span class="label lg:label--large">HP {{ e.hp_current }}/{{ e.hp_max }} · AC {{ e.ac }}{% if e.conditions.size > 0 %} · {% for c in e.conditions %}{{ c }}{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif %}</span>
       </div>
     </div>
@@ -126,7 +129,7 @@
       <div class="meta"></div>
       <div class="content">
         <span class="label lg:label--large">{{ IDX_0.race }} {{ IDX_0.class }}</span>
-        <span class="value value--small lg:value--large">{{ IDX_0.name }}</span>
+        <span class="value value--small lg:value--large" data-clamp="1">{{ IDX_0.name }}</span>
         <span class="label lg:label--large">Level {{ IDX_0.level }}</span>
       </div>
     </div>
@@ -194,6 +197,23 @@
         <span class="label lg:label--large">CHA</span>
         <span class="value lg:value--large">{{ IDX_0.cha }}</span>
         <span class="label lg:label--large">{% if IDX_0.cha_mod > 0 %}+{% endif %}{{ IDX_0.cha_mod }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="grid grid--cols-2 hidden lg:portrait:visible">
+    <div class="item">
+      <div class="meta"></div>
+      <div class="content">
+        <span class="label lg:label--large">Initiative</span>
+        <span class="value value--small lg:value--large">{% if IDX_0.initiative > 0 %}+{% endif %}{{ IDX_0.initiative }}</span>
+      </div>
+    </div>
+    <div class="item">
+      <div class="meta"></div>
+      <div class="content">
+        <span class="label lg:label--large">Experience</span>
+        <span class="value value--small lg:value--large lg:portrait:value--base">{{ IDX_0.xp }}</span>
+        <span class="label lg:label--large">xp</span>
       </div>
     </div>
   </div>
