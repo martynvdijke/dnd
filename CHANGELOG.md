@@ -1,3 +1,10 @@
+## [3.11.1](https://github.com/martynvdijke/dnd/compare/v3.11.0...v3.11.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **trmnl:** fit DnD views and title bar ([#288](https://github.com/martynvdijke/dnd/issues/288)) ([1cbf1b1](https://github.com/martynvdijke/dnd/commit/1cbf1b10b8dc432bb60a2d919f90adecc2d6838c))
+
 # [3.11.0](https://github.com/martynvdijke/dnd/compare/v3.10.1...v3.11.0) (2026-12-15)
 
 
