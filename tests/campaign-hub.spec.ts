@@ -113,6 +113,7 @@ test.describe('Campaign hub frontend', () => {
     await mockFetch(page, {
       '/api/party': [],
       '/api/campaigns/999/locations': campaignLocations,
+      '/api/campaigns/999/maps': [],
       '/api/campaigns/999/quests': sharedQuests,
       '/api/locations': [
         { id: 101, name: 'Waterdeep', type: 'city' },
@@ -139,5 +140,35 @@ test.describe('Campaign hub frontend', () => {
     await expect(page.getByTestId('shared-quest-save')).toBeVisible({ timeout: NAV_TIMEOUT });
     await page.locator('#genericModal').getByTestId('modal-close').click();
     await waitModalClosed(page);
+  });
+
+  test('locations tab uploads a campaign map and previews it', async ({ page }) => {
+    const camp = await page.evaluate(() =>
+      (window as any).api('POST', '/api/campaigns', { name: 'Hub Map Upload E2E', description: '', dm_notes: '' }),
+    );
+    const cid = camp.id as number;
+    await page.evaluate((c: number) => {
+      localStorage.setItem('villum_campaign', JSON.stringify({ id: c, name: 'Hub Map Upload E2E' }));
+      (window as any).showView('party');
+      (window as any).partySubTab('locations');
+    }, cid);
+    await expect(page.getByTestId('campaign-map-panel')).toBeVisible({ timeout: NAV_TIMEOUT });
+    const uploadBtn = page.getByTestId('campaign-map-upload');
+    await expect(uploadBtn).toBeVisible({ timeout: NAV_TIMEOUT });
+    await expect(uploadBtn).toHaveText(/Upload map/);
+    await uploadBtn.click();
+
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    await page.setInputFiles('#fpFileInput', { name: 'hub-map.png', mimeType: 'image/png', buffer: png });
+    await expect(page.getByTestId('campaign-map-preview')).toBeVisible({ timeout: NAV_TIMEOUT });
+
+    const maps = await page.evaluate(async (c: number) =>
+      (window as any).api('GET', `/api/campaigns/${c}/maps`), cid);
+    const worldMap = maps.find((m: any) => m.name === 'World Map');
+    expect(worldMap, 'campaign map row was not persisted').toBeTruthy();
+    expect(worldMap.image_url).toBeTruthy();
   });
 });

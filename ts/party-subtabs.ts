@@ -4,6 +4,8 @@ import { expose } from './lib/expose';
 import { esc, showModal, hideModal, toast } from './lib/dom';
 import { api } from './lib/api';
 import { currentCampaign } from './lib/state';
+import { FilePicker } from './file-picker';
+import { findWorldMap, WORLD_MAP_NAME } from './lib/fantasy-map';
 import * as d3 from 'd3';
 
 const PARTY_TABS = ['overview', 'hub', 'locations', 'npcs', 'sessions', 'quests', 'graph', 'analytics'];
@@ -522,13 +524,20 @@ export async function renderPartyLocations(): Promise<void> {
   if (!content) return;
   const cid = await activeCampaignId();
   let campaignLocations: any[] = [];
+  let campaignMaps: any[] = [];
   if (cid) {
     try {
       const res = await api('GET', `/api/campaigns/${cid}/locations`);
       campaignLocations = Array.isArray(res) ? res : [];
     } catch { campaignLocations = []; }
+    try {
+      const maps = await api('GET', `/api/campaigns/${cid}/maps`);
+      campaignMaps = Array.isArray(maps) ? maps : [];
+    } catch { campaignMaps = []; }
   }
   campaignLocationsCache = campaignLocations;
+  const campaignMap = cid ? findWorldMap(campaignMaps) : null;
+  const campaignMapImage = campaignMap?.image_url || '';
   const rows = await fetchForMembers('locations');
   const withCoords: any[] = [];
   for (const l of campaignLocations) {
@@ -562,6 +571,18 @@ export async function renderPartyLocations(): Promise<void> {
     if (ra !== rb) return ra - rb;
     return String(b.visited_at || b.updated_at || b.created_at || '').localeCompare(String(a.visited_at || a.updated_at || a.created_at || ''));
   });
+  const mapPanel = `<section class="campaign-map-panel mb-4" data-testid="campaign-map-panel">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+      <h6 class="text-gold mb-0"><i class="fa-solid fa-map me-1" aria-hidden="true"></i>Campaign Map</h6>
+      ${cid ? `<button class="btn btn-sm btn-gold" data-testid="campaign-map-upload" onclick="uploadCampaignMap()"><i class="fa-solid fa-upload me-1" aria-hidden="true"></i>${campaignMapImage ? 'Change map' : 'Upload map'}</button>` : ''}
+    </div>
+    ${!cid
+      ? '<p class="text-muted small mb-0">Select a campaign to upload a map.</p>'
+      : campaignMapImage
+        ? `<div class="small text-muted mb-2">${esc(campaignMap?.name || WORLD_MAP_NAME)}</div>
+           <img data-testid="campaign-map-preview" src="${esc(campaignMapImage)}" alt="Campaign map" class="img-fluid rounded border" style="max-height:300px;object-fit:contain">`
+        : '<p class="text-muted small mb-0">No map uploaded yet.</p>'}
+  </section>`;
   const travelBoard = `<section class="campaign-travel-board mb-4" data-testid="campaign-travel-board">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
       <h6 class="text-gold mb-0"><i class="fa-solid fa-route me-1" aria-hidden="true"></i>Campaign Travel</h6>
@@ -578,6 +599,7 @@ export async function renderPartyLocations(): Promise<void> {
     : '';
   content.innerHTML =
     `<div class="d-flex justify-content-between align-items-center"><h5 class="mb-2">Campaign Locations</h5></div>` +
+    mapPanel +
     travelBoard +
     (withCoords.length
       ? `<div id="partyLocationMap" style="height:300px" class="rounded border mb-3"></div>`
@@ -594,6 +616,29 @@ export async function renderPartyLocations(): Promise<void> {
         }
       }
     } catch { /* tiles unavailable — list is the fallback */ }
+  }
+}
+
+export async function uploadCampaignMap(): Promise<void> {
+  const cid = await activeCampaignId();
+  if (!cid) { toast('Select a campaign first', true); return; }
+  let url: string;
+  try {
+    url = await FilePicker.pick();
+  } catch { return; }
+  if (!url) return;
+  try {
+    const maps = await api('GET', `/api/campaigns/${cid}/maps`).catch(() => []);
+    const existing = findWorldMap(maps as any[]);
+    if (existing && existing.id != null) {
+      await api('PUT', `/api/maps/${existing.id}`, { ...existing, image_url: url });
+    } else {
+      await api('POST', `/api/campaigns/${cid}/maps`, { name: WORLD_MAP_NAME, image_url: url });
+    }
+    toast('Campaign map updated');
+    await renderPartyLocations();
+  } catch (e: any) {
+    toast(e?.message || 'Failed to upload campaign map', true);
   }
 }
 
@@ -992,6 +1037,7 @@ expose('showHubNoteModal', showHubNoteModal);
 expose('saveHubNote', saveHubNote);
 expose('hubDeleteNote', hubDeleteNote);
 expose('renderPartyLocations', renderPartyLocations);
+expose('uploadCampaignMap', uploadCampaignMap);
 expose('showCampaignLocationModal', showCampaignLocationModal);
 expose('saveCampaignLocation', saveCampaignLocation);
 expose('deleteCampaignLocation', deleteCampaignLocation);

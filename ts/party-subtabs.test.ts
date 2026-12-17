@@ -5,6 +5,7 @@ const { exposed, state, mocks } = vi.hoisted(() => ({
   state: { currentCampaign: null as any },
   mocks: {
     api: vi.fn(),
+    pick: vi.fn(),
     toast: vi.fn(),
     hideModal: vi.fn(),
     showModal: vi.fn((title: string, body: string) => {
@@ -40,6 +41,9 @@ vi.mock('./lib/api', () => ({
 }));
 vi.mock('./lib/state', () => ({
   get currentCampaign() { return state.currentCampaign; },
+}));
+vi.mock('./file-picker', () => ({
+  FilePicker: { pick: () => mocks.pick() },
 }));
 
 import './party-subtabs';
@@ -84,6 +88,7 @@ const sharedQuestsPayload = [
 beforeEach(() => {
   api.mockReset();
   mocks.toast.mockReset();
+  mocks.pick.mockReset();
   mocks.hideModal.mockReset();
   mocks.showModal.mockClear();
   state.currentCampaign = { id: 5, name: 'Storm King', my_role: 'dm' };
@@ -273,6 +278,50 @@ describe('campaign travel board on locations tab', () => {
     await exposed.deleteCampaignLocation(33);
     expect(api).toHaveBeenCalledWith('DELETE', '/api/campaign-locations/33');
     expect(modal).toBeTruthy();
+  });
+
+  it('renders the campaign map panel and uploads a first map via POST', async () => {
+    mockLocationsApi();
+    mocks.pick.mockResolvedValue('/media/hub-map.png');
+    await exposed.renderPartyLocations();
+    const content = document.getElementById('partyContent')!;
+    expect(content.querySelector('[data-testid="campaign-map-panel"]')!.textContent).toContain('No map uploaded yet.');
+    expect(content.querySelector('[data-testid="campaign-map-upload"]')!.textContent).toContain('Upload map');
+    expect(content.querySelector('[data-testid="campaign-map-preview"]')).toBeNull();
+
+    await exposed.uploadCampaignMap();
+    expect(api).toHaveBeenCalledWith('POST', '/api/campaigns/5/maps', { name: 'World Map', image_url: '/media/hub-map.png' });
+    expect(mocks.toast).toHaveBeenCalledWith('Campaign map updated');
+  });
+
+  it('previews an existing campaign map and uploads over it via PUT', async () => {
+    const existingMap = { id: 88, name: 'World Map', image_url: '/media/old.png' };
+    api.mockImplementation((_m: string, path: string) => {
+      if (path === '/api/campaigns/5/locations') return Promise.resolve([]);
+      if (path === '/api/campaigns/5/maps') return Promise.resolve([existingMap]);
+      if (path === '/api/party') return Promise.resolve([]);
+      return Promise.resolve([]);
+    });
+    mocks.pick.mockResolvedValue('/media/new.png');
+    await exposed.renderPartyLocations();
+    const content = document.getElementById('partyContent')!;
+    expect(content.querySelector('[data-testid="campaign-map-panel"]')!.textContent).toContain('World Map');
+    expect(content.querySelector('[data-testid="campaign-map-preview"]')!.getAttribute('src')).toBe('/media/old.png');
+    expect(content.querySelector('[data-testid="campaign-map-upload"]')!.textContent).toContain('Change map');
+
+    await exposed.uploadCampaignMap();
+    expect(api).toHaveBeenCalledWith('PUT', '/api/maps/88', { ...existingMap, image_url: '/media/new.png' });
+    expect(api).not.toHaveBeenCalledWith('POST', '/api/campaigns/5/maps', expect.anything());
+  });
+
+  it('does not show an upload action without a resolved campaign', async () => {
+    state.currentCampaign = null;
+    api.mockResolvedValue([]);
+    localStorage.removeItem('villum_campaign');
+    await exposed.renderPartyLocations();
+    const content = document.getElementById('partyContent')!;
+    expect(content.querySelector('[data-testid="campaign-map-upload"]')).toBeNull();
+    expect(content.querySelector('[data-testid="campaign-map-panel"]')!.textContent).toContain('Select a campaign');
   });
 });
 
