@@ -43,6 +43,7 @@ func (s *MemoryStore) Create(userID int64, username, role, ip string) string {
 
 func (s *MemoryStore) CreateWithAuth(userID int64, username, role, ip, authMethod, oidcSub string) string {
 	id := generateSessionID()
+	now := time.Now()
 	s.mu.Lock()
 	s.sessions[id] = &models.AuthSession{
 		ID:         id,
@@ -50,8 +51,8 @@ func (s *MemoryStore) CreateWithAuth(userID int64, username, role, ip, authMetho
 		Username:   username,
 		Role:       role,
 		IP:         ip,
-		CreatedAt:  time.Now(),
-		ExpiresAt:  time.Now().Add(24 * time.Hour),
+		CreatedAt:  now,
+		ExpiresAt:  now.Add(SessionTTL()),
 		AuthMethod: authMethod,
 		OIDCSub:    oidcSub,
 	}
@@ -60,14 +61,19 @@ func (s *MemoryStore) CreateWithAuth(userID int64, username, role, ip, authMetho
 }
 
 func (s *MemoryStore) Get(sessionID string) *models.AuthSession {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	sess, ok := s.sessions[sessionID]
 	if !ok {
 		return nil
 	}
-	if time.Now().After(sess.ExpiresAt) {
+	now := time.Now()
+	if now.After(sess.ExpiresAt) {
 		return nil
+	}
+	ttl := SessionTTL()
+	if sess.ExpiresAt.Sub(now) < ttl/2 {
+		sess.ExpiresAt = now.Add(ttl)
 	}
 	return sess
 }
@@ -103,6 +109,7 @@ func (s *MemoryStore) Cleanup() {
 type DBSessionStore struct {
 	db    *sql.DB
 	cache sync.Map // map[string]*models.AuthSession
+	mu    sync.Mutex
 }
 
 func NewDBSessionStore(db *sql.DB) *DBSessionStore {
@@ -116,7 +123,7 @@ func (s *DBSessionStore) Create(userID int64, username, role, ip string) string 
 func (s *DBSessionStore) CreateWithAuth(userID int64, username, role, ip, authMethod, oidcSub string) string {
 	id := generateSessionID()
 	now := time.Now()
-	expiresAt := now.Add(24 * time.Hour)
+	expiresAt := now.Add(SessionTTL())
 
 	sess := &models.AuthSession{
 		ID:         id,
@@ -143,14 +150,38 @@ func (s *DBSessionStore) CreateWithAuth(userID int64, username, role, ip, authMe
 	return id
 }
 
+// maybeExtendSession slides the expiry forward when less than half of the
+// configured TTL remains. The caller must hold s.mu. A DB failure is logged and
+// leaves the old expiry in place so the next lookup retries.
+func (s *DBSessionStore) maybeExtendSession(sess *models.AuthSession, now time.Time) {
+	ttl := SessionTTL()
+	if sess.ExpiresAt.Sub(now) >= ttl/2 {
+		return
+	}
+	newExpiry := now.Add(ttl)
+	if _, err := s.db.Exec(
+		`UPDATE auth_sessions SET expires_at = ? WHERE id = ?`,
+		newExpiry.UTC().Format(time.RFC3339), sess.ID,
+	); err != nil {
+		log.Printf("DBSessionStore.Get: extend session %s: %v", sess.ID, err)
+		return
+	}
+	sess.ExpiresAt = newExpiry
+}
+
 func (s *DBSessionStore) Get(sessionID string) *models.AuthSession {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	// Check cache first
 	if cached, ok := s.cache.Load(sessionID); ok {
 		sess := cached.(*models.AuthSession)
-		if time.Now().After(sess.ExpiresAt) {
+		now := time.Now().UTC()
+		if now.After(sess.ExpiresAt) {
 			s.cache.Delete(sessionID)
 			return nil
 		}
+		s.maybeExtendSession(sess, now)
 		return sess
 	}
 
@@ -180,11 +211,13 @@ func (s *DBSessionStore) Get(sessionID string) *models.AuthSession {
 		return nil
 	}
 
-	if time.Now().After(sess.ExpiresAt) {
+	now := time.Now().UTC()
+	if now.After(sess.ExpiresAt) {
 		s.Delete(sessionID)
 		return nil
 	}
 
+	s.maybeExtendSession(sess, now)
 	s.cache.Store(sessionID, sess)
 	return sess
 }

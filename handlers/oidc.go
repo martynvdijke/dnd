@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -167,6 +168,13 @@ func OIDCLogin(c *gin.Context) {
 	setOIDCCookie(c, "oidc_state", state, 300)
 	setOIDCCookie(c, "oidc_nonce", nonce, 300)
 	setOIDCCookie(c, "oidc_verifier", verifier, 300)
+	if c.Query("mobile") == "1" {
+		setOIDCCookie(c, "oidc_mobile", "1", oidcMobileCookieMaxAge)
+	} else {
+		// Drop a stale mobile marker from an abandoned custom-tab attempt so a
+		// normal web login stays on the browser redirect path.
+		setOIDCCookie(c, "oidc_mobile", "", -1)
+	}
 	url := p.oauth.AuthCodeURL(state,
 		oauth2.S256ChallengeOption(verifier),
 		oauth2.SetAuthURLParam("nonce", nonce),
@@ -185,13 +193,20 @@ type oidcClaims struct {
 }
 
 func clearOIDCCookies(c *gin.Context) {
-	for _, n := range []string{"oidc_state", "oidc_nonce", "oidc_verifier"} {
+	for _, n := range []string{"oidc_state", "oidc_nonce", "oidc_verifier", "oidc_mobile"} {
 		middleware.SetOIDCCookie(c, n, "", -1)
 	}
 }
 
 func oidcFail(c *gin.Context, msg string) {
+	mobile := isMobileOIDC(c)
 	clearOIDCCookies(c)
+	c.Header("Cache-Control", "no-store")
+	if mobile {
+		c.Redirect(http.StatusFound, mobileAuthCallbackURL+"?error="+url.QueryEscape(msg))
+		c.Abort()
+		return
+	}
 	c.Redirect(http.StatusFound, "/login?error="+msg)
 	c.Abort()
 }
@@ -273,9 +288,20 @@ func OIDCCallback(c *gin.Context) {
 		oidcFail(c, "oidc_user")
 		return
 	}
+	mobile := isMobileOIDC(c)
 	clearOIDCCookies(c)
+	c.Header("Cache-Control", "no-store")
+	if mobile {
+		code, err := createMobileAuthCode(u.id)
+		if err != nil {
+			c.Redirect(http.StatusFound, mobileAuthCallbackURL+"?error="+url.QueryEscape("oidc_handoff"))
+			return
+		}
+		c.Redirect(http.StatusFound, mobileAuthCallbackURL+"?code="+url.QueryEscape(code))
+		return
+	}
 	sessionID := middleware.Store.CreateWithAuth(u.id, u.username, u.role, c.ClientIP(), "oidc", sub)
-	middleware.SetSessionCookie(c, sessionID, 86400)
+	middleware.SetSessionCookie(c, sessionID, middleware.SessionCookieMaxAge())
 	c.Redirect(http.StatusFound, "/")
 }
 
@@ -297,6 +323,7 @@ type oidcUser struct {
 	id       int64
 	username string
 	role     string
+	oidcSub  string
 }
 
 // oidcRoleForGroups maps the IdP groups claim to a Villum role.
@@ -315,6 +342,7 @@ func scanOIDCUser(row *sql.Row) (*oidcUser, error) {
 	if err := row.Scan(&u.id, &u.username, &u.role, &sub); err != nil {
 		return nil, err
 	}
+	u.oidcSub = sub.String
 	return u, nil
 }
 
