@@ -1,3 +1,10 @@
+# [3.13.0](https://github.com/martynvdijke/dnd/compare/v3.12.1...v3.13.0) (2026-12-17)
+
+
+### Features
+
+* **campaign:** add campaign hub and Android parity ([#293](https://github.com/martynvdijke/dnd/issues/293)) ([e3acbe7](https://github.com/martynvdijke/dnd/commit/e3acbe78b65940d7bc4f2712070adf51ed01e0cc))
+
 ## [3.12.1](https://github.com/martynvdijke/dnd/compare/v3.12.0...v3.12.1) (2026-12-16)
 
 
