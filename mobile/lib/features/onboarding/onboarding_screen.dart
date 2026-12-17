@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/theme.dart';
@@ -11,30 +12,42 @@ import '../../core/auth_repository.dart';
 import '../../core/config.dart';
 import '../../core/providers.dart';
 import '../../core/server_url.dart';
-import 'oidc_webview_screen.dart';
+import 'oidc_mobile.dart';
 
-/// Opens the identity provider and resolves to the `session` cookie value, or
+/// Opens the identity provider and resolves to the session cookie value, or
 /// `null` when the user backed out. Overridable so widget tests can exercise
-/// the flow without a platform WebView.
+/// the completion flow without platform plugins.
 typedef SsoSessionLauncher = Future<String?> Function(
   BuildContext context,
   String serverUrl,
 );
 
-Future<String?> _pushOidcWebView(BuildContext context, String serverUrl) =>
-    Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => OidcWebViewScreen(serverUrl: serverUrl),
-      ),
-    );
+/// Thin seam over [FlutterWebAuth2.authenticate] so widget tests can simulate
+/// the system-browser callback without a real Custom Tab.
+typedef OidcBrowserAuthenticator = Future<String> Function({
+  required String url,
+  required String callbackUrlScheme,
+});
+
+Future<String> _defaultOidcBrowserAuth({
+  required String url,
+  required String callbackUrlScheme,
+}) {
+  return FlutterWebAuth2.authenticate(
+    url: url,
+    callbackUrlScheme: callbackUrlScheme,
+  );
+}
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   final bool forceSetup;
   final SsoSessionLauncher? ssoLauncher;
+  final OidcBrowserAuthenticator? browserAuthenticator;
   const OnboardingScreen({
     super.key,
     this.forceSetup = false,
     this.ssoLauncher,
+    this.browserAuthenticator,
   });
 
   @override
@@ -149,6 +162,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
+  /// Runs the system-browser OIDC flow and exchanges the one-time callback
+  /// code for a normal session id. Returns `null` if the user cancels.
+  Future<String?> _startMobileOidc(String serverUrl) async {
+    final authenticate = widget.browserAuthenticator ?? _defaultOidcBrowserAuth;
+    final String callbackUrl;
+    try {
+      callbackUrl = await authenticate(
+        url: buildMobileOidcLoginUrl(serverUrl),
+        callbackUrlScheme: oidcCallbackScheme,
+      );
+    } on PlatformException catch (e) {
+      if (e.code == 'CANCELED' || e.code == 'CANCELLED') return null;
+      rethrow;
+    }
+    final code = parseOidcCallback(callbackUrl);
+    return ref
+        .read(authRepositoryProvider)
+        .exchangeOidcCode(serverUrl: serverUrl, code: code);
+  }
+
   Future<void> _oidcLogin() async {
     _probeTimer?.cancel();
     final invalid = serverUrlError(_urlCtrl.text);
@@ -162,8 +195,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _error = null;
     });
     try {
-      final launcher = widget.ssoLauncher ?? _pushOidcWebView;
-      final session = await launcher(context, url);
+      final session = widget.ssoLauncher != null
+          ? await widget.ssoLauncher!(context, url)
+          : await _startMobileOidc(url);
       if (session == null || session.isEmpty) return;
       await ref
           .read(authControllerProvider.notifier)
@@ -442,7 +476,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Opens your identity provider in a secure sign-in window.',
+                  'Opens your identity provider in your browser for secure sign-in.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.lora(fontSize: 11, color: p.textSecondary),
                 ),

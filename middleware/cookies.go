@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -23,9 +24,23 @@ func cookieSecure(c *gin.Context) bool {
 
 // SetSessionCookie writes the session cookie with HttpOnly, SameSite=Lax and
 // Secure when the deployment is reached over TLS (directly or via a proxy).
+// maxAge is in seconds; for positive values the Expires attribute is set to
+// match so both browser- and API-level expiry track the session TTL.
 func SetSessionCookie(c *gin.Context, sessionID string, maxAge int) {
+	cookie := &http.Cookie{
+		Name:     "session",
+		Value:    sessionID,
+		MaxAge:   maxAge,
+		Path:     "/",
+		Secure:   cookieSecure(c),
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	}
+	if maxAge > 0 {
+		cookie.Expires = time.Now().Add(time.Duration(maxAge) * time.Second)
+	}
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie("session", sessionID, maxAge, "/", "", cookieSecure(c), true)
+	http.SetCookie(c.Writer, cookie)
 }
 
 // ClearSessionCookie expires the session cookie using the same attributes as

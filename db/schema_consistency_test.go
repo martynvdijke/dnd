@@ -61,6 +61,7 @@ var rawOnlyTables = map[string]string{
 	"external_import_logs":           "raw-managed via db/migrations — external import logs",
 	"google_events_cache":            "raw-managed via db/migrations — Google calendar cache",
 	"log_settings":                   "raw-managed via db/migrations — persisted log level",
+	"mobile_auth_codes":              "raw-managed via db/migrations — mobile OIDC one-time handoff codes",
 	"monster_library":                "raw-managed via db/migrations — monster library",
 	"npc_item_links":                 "raw-managed via db/migrations/npc_item_links.go — NPC-item join",
 	"oneshot_adventure_locations":    "raw-managed via db/migrations — oneshot adventure locations",

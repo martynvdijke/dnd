@@ -98,6 +98,7 @@ func Delete(ctx context.Context, userID int64) error {
 		args  []any
 	}{
 		{`DELETE FROM auth_sessions WHERE user_id = ?`, []any{userID}},
+		{`DELETE FROM mobile_auth_codes WHERE user_id = ?`, []any{userID}},
 		{`DELETE FROM api_tokens WHERE user_id = ?`, []any{userID}},
 		{`DELETE FROM password_reset_tokens WHERE user_id = ?`, []any{userID}},
 		{`DELETE FROM push_subscriptions WHERE user_id = ?`, []any{userID}},

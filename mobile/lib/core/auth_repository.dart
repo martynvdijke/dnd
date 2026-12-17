@@ -77,11 +77,22 @@ class AuthRepository {
     return false;
   }
 
-  /// Completes an OIDC login that was performed in an in-app WebView.
+  /// Exchanges a one-time OIDC handoff code from the system-browser callback
+  /// for the `session` cookie value created by the backend.
+  Future<String> exchangeOidcCode({
+    required String serverUrl,
+    required String code,
+  }) {
+    final client = clientFactory(serverUrl);
+    return client.exchangeOidcCode(code);
+  }
+
+  /// Completes an OIDC login after the system browser returned a handoff code
+  /// that was exchanged for a session.
   ///
-  /// [sessionId] is the value of the `HttpOnly` `session` cookie captured from
-  /// the native cookie store. The server-side session already exists, so this
-  /// only persists it and resolves the authenticated user from `/api/user/me`.
+  /// [sessionId] is the value of the `HttpOnly` `session` cookie issued by the
+  /// exchange endpoint. The server-side session already exists, so this only
+  /// persists it and resolves the authenticated user from `/api/user/me`.
   Future<UserSession> loginWithSession({
     required String serverUrl,
     required String sessionId,

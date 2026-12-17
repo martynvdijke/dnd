@@ -84,7 +84,7 @@ func HandleTelegramAuthLink(c *gin.Context) {
 	}
 
 	sessionID := middleware.Store.Create(u.ID, u.Username, u.Role, c.ClientIP())
-	middleware.SetSessionCookie(c, sessionID, 86400)
+	middleware.SetSessionCookie(c, sessionID, middleware.SessionCookieMaxAge())
 
 	display := u.Username
 	if display == "" {

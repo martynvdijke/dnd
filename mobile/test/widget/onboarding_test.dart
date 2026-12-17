@@ -295,6 +295,133 @@ void main() {
     expect(stored.serverUrl, 'http://villum.test');
   });
 
+  testWidgets(
+    'SSO sign-in opens the custom tab and exchanges the one-time code',
+    (tester) async {
+      final fake = FakeApi();
+      final store = InMemoryAuthStore();
+      String? launchedUrl;
+      String? launchedScheme;
+      Object? exchangeBody;
+      fake.onGet(
+        '/api/check-setup',
+        (o) async => jsonBody({'setup': true}, 200),
+      );
+      fake.onGet(
+        '/api/auth/oidc/status',
+        (o) async => jsonBody({'enabled': true}, 200),
+      );
+      fake.onPost('/api/auth/mobile/exchange', (o) async {
+        exchangeBody = o.data;
+        return jsonBody({'session': 'exchanged-session'}, 200);
+      });
+      fake.onGet(
+        '/api/user/me',
+        (o) async => jsonBody({
+          'id': 4,
+          'username': 'martyn',
+          'role': 'dm',
+        }, 200),
+      );
+      fake.onPost(
+        '/api/tokens',
+        (o) async => jsonBody({'token': 'vlt_sso'}, 201),
+      );
+
+      await pumpScreen(
+        tester,
+        OnboardingScreen(
+          browserAuthenticator: ({
+            required String url,
+            required String callbackUrlScheme,
+          }) async {
+            launchedUrl = url;
+            launchedScheme = callbackUrlScheme;
+            return 'dnd://auth?code=one-time-code';
+          },
+        ),
+        fake: fake,
+        store: store,
+      );
+      await tester.enterText(
+        find.byType(TextField).first,
+        'http://villum.test/',
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump();
+
+      final sso = find.byKey(const Key('sso-sign-in'));
+      await tester.ensureVisible(sso);
+      await tester.pumpAndSettle();
+      await tester.tap(sso);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(
+        launchedUrl,
+        'http://villum.test/api/auth/oidc/login?mobile=1',
+      );
+      expect(launchedScheme, 'dnd');
+      expect(exchangeBody, {'code': 'one-time-code'});
+      final exchangeRequests = fake.requests
+          .where(
+            (r) =>
+                r.method == 'POST' && r.path == '/api/auth/mobile/exchange',
+          )
+          .toList();
+      expect(exchangeRequests, hasLength(1));
+
+      final stored = await store.read();
+      expect(stored, isNotNull);
+      expect(stored!.sessionId, 'exchanged-session');
+      expect(stored.apiToken, 'vlt_sso');
+      expect(stored.serverUrl, 'http://villum.test');
+      expect(stored.username, 'martyn');
+    },
+  );
+
+  testWidgets('SSO callback error is shown in the existing error UI', (
+    tester,
+  ) async {
+    final fake = FakeApi();
+    final store = InMemoryAuthStore();
+    fake.onGet(
+      '/api/check-setup',
+      (o) async => jsonBody({'setup': true}, 200),
+    );
+    fake.onGet(
+      '/api/auth/oidc/status',
+      (o) async => jsonBody({'enabled': true}, 200),
+    );
+
+    await pumpScreen(
+      tester,
+      OnboardingScreen(
+        browserAuthenticator: ({
+          required String url,
+          required String callbackUrlScheme,
+        }) async {
+          return 'dnd://auth?error=oidc_expired';
+        },
+      ),
+      fake: fake,
+      store: store,
+    );
+    await tester.enterText(find.byType(TextField).first, 'http://villum.test');
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump();
+
+    final sso = find.byKey(const Key('sso-sign-in'));
+    await tester.ensureVisible(sso);
+    await tester.pumpAndSettle();
+    await tester.tap(sso);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.textContaining('OIDC login expired'), findsOneWidget);
+    expect(await store.read(), isNull);
+  });
+
   testWidgets('password 403 explains that Authelia sign-in is required', (
     tester,
   ) async {

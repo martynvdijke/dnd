@@ -168,6 +168,34 @@ class ApiClient {
         'until this succeeds; check that you are signed in and retry.$suffix';
   }
 
+  /// Redeems a one-time OIDC handoff code for a normal session cookie and
+  /// returns the session id from the JSON response. The request is
+  /// unauthenticated, so it skips the stored-auth interceptor entirely —
+  /// stale stored credentials must not trigger token provisioning here.
+  Future<String> exchangeOidcCode(String code) async {
+    final r = await dio.post(
+      '/api/auth/mobile/exchange',
+      data: {'code': code},
+      options: Options(
+        contentType: Headers.jsonContentType,
+        followRedirects: false,
+        extra: const {_authSkipKey: true},
+      ),
+    );
+    final status = r.statusCode ?? 0;
+    final data = r.data;
+    if (status >= 200 && status < 300) {
+      final session = data is Map ? data['session'] : null;
+      if (session is String && session.isNotEmpty) return session;
+      throw ApiException(status, 'OIDC login did not return a session.');
+    }
+    var msg = 'OIDC login could not be completed';
+    if (data is Map && data['error'] != null) {
+      msg = data['error'].toString();
+    }
+    throw ApiException(status, msg);
+  }
+
   /// Fails fast when the user has not chosen a server yet instead of sending
   /// requests to some guessed address.
   void _ensureConfigured() {

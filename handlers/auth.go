@@ -80,7 +80,7 @@ func HandleLogin(c *gin.Context) {
 			return
 		}
 		sessionID := middleware.Store.Create(u.ID, req.Username, "admin", c.ClientIP())
-		middleware.SetSessionCookie(c, sessionID, 86400)
+		middleware.SetSessionCookie(c, sessionID, middleware.SessionCookieMaxAge())
 		c.JSON(http.StatusOK, gin.H{"user": gin.H{"id": u.ID, "username": req.Username, "role": "admin"}})
 		return
 	}
@@ -101,7 +101,7 @@ func HandleLogin(c *gin.Context) {
 	}
 
 	sessionID := middleware.Store.Create(u.ID, u.Username, u.Role, c.ClientIP())
-	middleware.SetSessionCookie(c, sessionID, 86400)
+	middleware.SetSessionCookie(c, sessionID, middleware.SessionCookieMaxAge())
 	c.JSON(http.StatusOK, gin.H{"user": gin.H{"id": u.ID, "username": u.Username, "role": u.Role}})
 }
 

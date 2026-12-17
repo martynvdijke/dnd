@@ -258,3 +258,176 @@ func TestNewDBSessionStore(t *testing.T) {
 		t.Fatal("expected nil for missing")
 	}
 }
+
+// ─── Session TTL and sliding renewal ───
+
+func TestSessionTTLDefaultsAndValidation(t *testing.T) {
+	t.Setenv(SessionTTLEnvVar, "")
+	if got := SessionTTL(); got != 90*24*time.Hour {
+		t.Fatalf("unset TTL = %s, want 90 days", got)
+	}
+	t.Setenv(SessionTTLEnvVar, "2160h")
+	if got := SessionTTL(); got != 90*24*time.Hour {
+		t.Fatalf("2160h TTL = %s, want 90 days", got)
+	}
+	t.Setenv(SessionTTLEnvVar, "720h")
+	if got := SessionTTL(); got != 30*24*time.Hour {
+		t.Fatalf("720h TTL = %s, want 30 days", got)
+	}
+	t.Setenv(SessionTTLEnvVar, "not-a-duration")
+	if got := SessionTTL(); got != DefaultSessionTTL {
+		t.Fatalf("invalid TTL = %s, want %s", got, DefaultSessionTTL)
+	}
+	t.Setenv(SessionTTLEnvVar, "-1h")
+	if got := SessionTTL(); got != DefaultSessionTTL {
+		t.Fatalf("negative TTL = %s, want %s", got, DefaultSessionTTL)
+	}
+	t.Setenv(SessionTTLEnvVar, "0s")
+	if got := SessionTTL(); got != DefaultSessionTTL {
+		t.Fatalf("zero TTL = %s, want %s", got, DefaultSessionTTL)
+	}
+}
+
+func TestSessionCookieMaxAgeTracksTTL(t *testing.T) {
+	t.Setenv(SessionTTLEnvVar, "")
+	if got := SessionCookieMaxAge(); got != int((90*24*time.Hour)/time.Second) {
+		t.Fatalf("default session cookie max age = %d", got)
+	}
+	t.Setenv(SessionTTLEnvVar, "30m")
+	if got := SessionCookieMaxAge(); got != 1800 {
+		t.Fatalf("30m session cookie max age = %d, want 1800", got)
+	}
+}
+
+func TestMemoryStoreUsesConfiguredTTLAndSlides(t *testing.T) {
+	t.Setenv(SessionTTLEnvVar, "1h")
+	s := NewMemoryStore()
+	id := s.Create(7, "alice", "user", "127.0.0.1")
+
+	s.mu.RLock()
+	created := s.sessions[id]
+	s.mu.RUnlock()
+	if remaining := time.Until(created.ExpiresAt); remaining < 59*time.Minute || remaining > 61*time.Minute {
+		t.Fatalf("new memory session remaining = %s, want ~1h", remaining)
+	}
+
+	// Drop below half the TTL: Get must slide the expiry to now + TTL.
+	s.mu.Lock()
+	s.sessions[id].ExpiresAt = time.Now().Add(10 * time.Minute)
+	s.mu.Unlock()
+	sess := s.Get(id)
+	if sess == nil {
+		t.Fatal("expected session")
+	}
+	if remaining := time.Until(sess.ExpiresAt); remaining < 59*time.Minute || remaining > 61*time.Minute {
+		t.Fatalf("slid memory session remaining = %s, want ~1h", remaining)
+	}
+
+	// Expired sessions remain invalid.
+	s.mu.Lock()
+	s.sessions[id].ExpiresAt = time.Now().Add(-time.Minute)
+	s.mu.Unlock()
+	if got := s.Get(id); got != nil {
+		t.Fatal("expected expired memory session to remain invalid")
+	}
+}
+
+func TestDBSessionStoreUsesConfiguredTTL(t *testing.T) {
+	t.Setenv(SessionTTLEnvVar, "48h")
+	s := newDBStoreForTest(t)
+	id := s.CreateWithAuth(3, "carol", "dm", "10.0.0.2", "oidc", "issuer|sub")
+
+	var expiresRaw string
+	if err := s.db.QueryRow(`SELECT expires_at FROM auth_sessions WHERE id = ?`, id).Scan(&expiresRaw); err != nil {
+		t.Fatalf("query expires_at: %v", err)
+	}
+	expires, err := time.Parse(time.RFC3339, expiresRaw)
+	if err != nil {
+		t.Fatalf("parse expires_at %q: %v", expiresRaw, err)
+	}
+	if remaining := time.Until(expires); remaining < 47*time.Hour || remaining > 49*time.Hour {
+		t.Fatalf("new DB session remaining = %s, want ~48h", remaining)
+	}
+	sess := s.Get(id)
+	if sess.AuthMethod != "oidc" || sess.OIDCSub != "issuer|sub" {
+		t.Fatalf("unexpected auth fields: %+v", sess)
+	}
+}
+
+func TestDBSessionStoreSlidingRenewalCachePath(t *testing.T) {
+	t.Setenv(SessionTTLEnvVar, "1h")
+	s := newDBStoreForTest(t)
+	id := s.Create(1, "u", "user", "127.0.0.1")
+
+	// A fresh session with > half TTL remaining must not be extended.
+	first := s.Get(id)
+	initialExpiry := first.ExpiresAt
+
+	// Push both cache and DB below half TTL.
+	soon := time.Now().UTC().Add(10 * time.Minute)
+	if _, err := s.db.Exec(`UPDATE auth_sessions SET expires_at = ? WHERE id = ?`, soon.Format(time.RFC3339), id); err != nil {
+		t.Fatalf("update expires_at: %v", err)
+	}
+	if v, ok := s.cache.Load(id); ok {
+		v.(*models.AuthSession).ExpiresAt = soon
+	}
+
+	sess := s.Get(id)
+	if sess == nil {
+		t.Fatal("expected session")
+	}
+	if remaining := time.Until(sess.ExpiresAt); remaining < 59*time.Minute || remaining > 61*time.Minute {
+		t.Fatalf("cache path slid remaining = %s, want ~1h", remaining)
+	}
+	var expiresRaw string
+	if err := s.db.QueryRow(`SELECT expires_at FROM auth_sessions WHERE id = ?`, id).Scan(&expiresRaw); err != nil {
+		t.Fatalf("query expires_at: %v", err)
+	}
+	dbExpiry, err := time.Parse(time.RFC3339, expiresRaw)
+	if err != nil {
+		t.Fatalf("parse expires_at: %v", err)
+	}
+	if time.Until(dbExpiry) < 59*time.Minute {
+		t.Fatalf("DB expiry was not extended: %s", expiresRaw)
+	}
+	if !initialExpiry.Before(sess.ExpiresAt) {
+		t.Fatal("expected sliding renewal to move expiry forward")
+	}
+	if cached, ok := s.cache.Load(id); !ok || !cached.(*models.AuthSession).ExpiresAt.Equal(sess.ExpiresAt) {
+		t.Fatal("expected cache entry to be updated")
+	}
+}
+
+func TestDBSessionStoreSlidingRenewalDBFallbackPath(t *testing.T) {
+	t.Setenv(SessionTTLEnvVar, "1h")
+	s := newDBStoreForTest(t)
+	id := s.Create(2, "v", "user", "127.0.0.1")
+	s.cache.Delete(id)
+
+	soon := time.Now().UTC().Add(10 * time.Minute)
+	if _, err := s.db.Exec(`UPDATE auth_sessions SET expires_at = ? WHERE id = ?`, soon.Format(time.RFC3339), id); err != nil {
+		t.Fatalf("update expires_at: %v", err)
+	}
+
+	sess := s.Get(id)
+	if sess == nil {
+		t.Fatal("expected session from DB fallback")
+	}
+	if remaining := time.Until(sess.ExpiresAt); remaining < 59*time.Minute || remaining > 61*time.Minute {
+		t.Fatalf("DB fallback slid remaining = %s, want ~1h", remaining)
+	}
+	var expiresRaw string
+	if err := s.db.QueryRow(`SELECT expires_at FROM auth_sessions WHERE id = ?`, id).Scan(&expiresRaw); err != nil {
+		t.Fatalf("query expires_at: %v", err)
+	}
+	dbExpiry, err := time.Parse(time.RFC3339, expiresRaw)
+	if err != nil {
+		t.Fatalf("parse expires_at: %v", err)
+	}
+	if time.Until(dbExpiry) < 59*time.Minute {
+		t.Fatalf("DB expiry not extended on fallback path: %s", expiresRaw)
+	}
+	if cached, ok := s.cache.Load(id); !ok || !cached.(*models.AuthSession).ExpiresAt.Equal(sess.ExpiresAt) {
+		t.Fatal("expected fallback lookup to populate cache with slid expiry")
+	}
+}

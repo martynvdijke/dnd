@@ -26,6 +26,7 @@ func RegisterPublicRoutes(r *gin.Engine) {
 	r.GET("/api/auth/oidc/login", OIDCLogin)
 	r.GET("/api/auth/oidc/callback", OIDCCallback)
 	r.GET("/api/auth/oidc/logout", OIDCLogout)
+	r.POST("/api/auth/mobile/exchange", MobileAuthExchange)
 	r.GET("/api/share/:token", GetSharedEntity)
 	r.GET("/share/:token", GetSharedPage)
 	r.GET("/invite/:token", InviteAcceptPage)

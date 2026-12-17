@@ -33,6 +33,16 @@ void main() {
     expect(manifest, contains('villum_default'));
   });
 
+  test('manifest routes dnd://auth OIDC callbacks to flutter_web_auth_2', () {
+    expect(
+      manifest,
+      contains('com.linusu.flutter_web_auth_2.CallbackActivity'),
+    );
+    expect(manifest, contains('android:scheme="dnd"'));
+    expect(manifest, contains('android:host="auth"'));
+    expect(manifest, contains('android:taskAffinity=""'));
+  });
+
   test('debug manifest permits cleartext HTTP for self-hosted backends', () {
     expect(debugManifest, contains('android:usesCleartextTraffic="true"'));
   });
