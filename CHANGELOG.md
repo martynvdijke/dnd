@@ -1,3 +1,10 @@
+## [3.13.2](https://github.com/martynvdijke/dnd/compare/v3.13.1...v3.13.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **auth:** persist sessions for 90 days and use browser OIDC on Android ([#295](https://github.com/martynvdijke/dnd/issues/295)) ([25caff2](https://github.com/martynvdijke/dnd/commit/25caff2acff67232be5193a246ba326c49fae51a))
+
 ## [3.13.1](https://github.com/martynvdijke/dnd/compare/v3.13.0...v3.13.1) (2026-12-17)
 
 
