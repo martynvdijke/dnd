@@ -76,6 +76,11 @@ class _CharacterSheetScreenState extends ConsumerState<CharacterSheetScreen>
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.flag_outlined),
+            tooltip: 'Campaigns',
+            onPressed: () => context.push('/campaigns'),
+          ),
+          IconButton(
             icon: const Icon(Icons.gesture),
             tooltip: 'Ink notes',
             onPressed: () =>

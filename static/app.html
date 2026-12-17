@@ -125,6 +125,17 @@
     </div>
     <button class="btn btn-outline-secondary btn-sm" onclick="logout()" title="Sign out"><i class="fa-solid fa-right-from-bracket me-1" aria-hidden="true"></i>Sign Out</button>
   </div>
+  <div id="campaignPickerToolbar" class="campaign-picker-toolbar" style="display:none">
+    <div class="campaign-picker-search-wrap">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" id="campaignPickerSearch" class="form-control" placeholder="Search campaigns, parties, locations..." aria-label="Search campaigns" data-testid="campaign-picker-search">
+    </div>
+    <select id="campaignPickerSort" class="form-select campaign-picker-sort" aria-label="Sort campaigns" data-testid="campaign-picker-sort">
+      <option value="recent">Recently played</option>
+      <option value="name">Name (A–Z)</option>
+      <option value="role">Role</option>
+    </select>
+  </div>
   <div id="campaignPickerList" class="row g-3"></div>
 </div>
 

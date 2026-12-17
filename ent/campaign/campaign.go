@@ -54,6 +54,14 @@ const (
 	EdgePartyItems = "party_items"
 	// EdgeSessionPlans holds the string denoting the session_plans edge name in mutations.
 	EdgeSessionPlans = "session_plans"
+	// EdgeCampaignQuests holds the string denoting the campaign_quests edge name in mutations.
+	EdgeCampaignQuests = "campaign_quests"
+	// EdgeLocationStates holds the string denoting the location_states edge name in mutations.
+	EdgeLocationStates = "location_states"
+	// EdgeNotes holds the string denoting the notes edge name in mutations.
+	EdgeNotes = "notes"
+	// EdgeKnowledgeEntries holds the string denoting the knowledge_entries edge name in mutations.
+	EdgeKnowledgeEntries = "knowledge_entries"
 	// Table holds the table name of the campaign in the database.
 	Table = "campaigns"
 	// UserTable is the table that holds the user relation/edge.
@@ -161,6 +169,34 @@ const (
 	SessionPlansInverseTable = "session_plans"
 	// SessionPlansColumn is the table column denoting the session_plans relation/edge.
 	SessionPlansColumn = "campaign_id"
+	// CampaignQuestsTable is the table that holds the campaign_quests relation/edge.
+	CampaignQuestsTable = "campaign_quests"
+	// CampaignQuestsInverseTable is the table name for the CampaignQuest entity.
+	// It exists in this package in order to avoid circular dependency with the "campaignquest" package.
+	CampaignQuestsInverseTable = "campaign_quests"
+	// CampaignQuestsColumn is the table column denoting the campaign_quests relation/edge.
+	CampaignQuestsColumn = "campaign_id"
+	// LocationStatesTable is the table that holds the location_states relation/edge.
+	LocationStatesTable = "campaign_locations"
+	// LocationStatesInverseTable is the table name for the CampaignLocationState entity.
+	// It exists in this package in order to avoid circular dependency with the "campaignlocationstate" package.
+	LocationStatesInverseTable = "campaign_locations"
+	// LocationStatesColumn is the table column denoting the location_states relation/edge.
+	LocationStatesColumn = "campaign_id"
+	// NotesTable is the table that holds the notes relation/edge.
+	NotesTable = "campaign_notes"
+	// NotesInverseTable is the table name for the CampaignNote entity.
+	// It exists in this package in order to avoid circular dependency with the "campaignnote" package.
+	NotesInverseTable = "campaign_notes"
+	// NotesColumn is the table column denoting the notes relation/edge.
+	NotesColumn = "campaign_id"
+	// KnowledgeEntriesTable is the table that holds the knowledge_entries relation/edge.
+	KnowledgeEntriesTable = "campaign_knowledges"
+	// KnowledgeEntriesInverseTable is the table name for the CampaignKnowledge entity.
+	// It exists in this package in order to avoid circular dependency with the "campaignknowledge" package.
+	KnowledgeEntriesInverseTable = "campaign_knowledges"
+	// KnowledgeEntriesColumn is the table column denoting the knowledge_entries relation/edge.
+	KnowledgeEntriesColumn = "campaign_id"
 )
 
 // Columns holds all SQL columns for campaign fields.
@@ -435,6 +471,62 @@ func BySessionPlans(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newSessionPlansStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByCampaignQuestsCount orders the results by campaign_quests count.
+func ByCampaignQuestsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCampaignQuestsStep(), opts...)
+	}
+}
+
+// ByCampaignQuests orders the results by campaign_quests terms.
+func ByCampaignQuests(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCampaignQuestsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByLocationStatesCount orders the results by location_states count.
+func ByLocationStatesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newLocationStatesStep(), opts...)
+	}
+}
+
+// ByLocationStates orders the results by location_states terms.
+func ByLocationStates(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newLocationStatesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByNotesCount orders the results by notes count.
+func ByNotesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newNotesStep(), opts...)
+	}
+}
+
+// ByNotes orders the results by notes terms.
+func ByNotes(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newNotesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByKnowledgeEntriesCount orders the results by knowledge_entries count.
+func ByKnowledgeEntriesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newKnowledgeEntriesStep(), opts...)
+	}
+}
+
+// ByKnowledgeEntries orders the results by knowledge_entries terms.
+func ByKnowledgeEntries(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newKnowledgeEntriesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newUserStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -538,5 +630,33 @@ func newSessionPlansStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(SessionPlansInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, SessionPlansTable, SessionPlansColumn),
+	)
+}
+func newCampaignQuestsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CampaignQuestsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CampaignQuestsTable, CampaignQuestsColumn),
+	)
+}
+func newLocationStatesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(LocationStatesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, LocationStatesTable, LocationStatesColumn),
+	)
+}
+func newNotesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(NotesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, NotesTable, NotesColumn),
+	)
+}
+func newKnowledgeEntriesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(KnowledgeEntriesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, KnowledgeEntriesTable, KnowledgeEntriesColumn),
 	)
 }

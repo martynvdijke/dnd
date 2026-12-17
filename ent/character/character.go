@@ -152,6 +152,8 @@ const (
 	EdgeFactionReputations = "faction_reputations"
 	// EdgeCombatEntries holds the string denoting the combat_entries edge name in mutations.
 	EdgeCombatEntries = "combat_entries"
+	// EdgeKnowledgeKnownBy holds the string denoting the knowledge_known_by edge name in mutations.
+	EdgeKnowledgeKnownBy = "knowledge_known_by"
 	// Table holds the table name of the character in the database.
 	Table = "characters"
 	// UserTable is the table that holds the user relation/edge.
@@ -329,6 +331,13 @@ const (
 	CombatEntriesInverseTable = "combat_entries"
 	// CombatEntriesColumn is the table column denoting the combat_entries relation/edge.
 	CombatEntriesColumn = "character_id"
+	// KnowledgeKnownByTable is the table that holds the knowledge_known_by relation/edge.
+	KnowledgeKnownByTable = "campaign_knowledge_known_bys"
+	// KnowledgeKnownByInverseTable is the table name for the CampaignKnowledgeKnownBy entity.
+	// It exists in this package in order to avoid circular dependency with the "campaignknowledgeknownby" package.
+	KnowledgeKnownByInverseTable = "campaign_knowledge_known_bys"
+	// KnowledgeKnownByColumn is the table column denoting the knowledge_known_by relation/edge.
+	KnowledgeKnownByColumn = "character_id"
 )
 
 // Columns holds all SQL columns for character fields.
@@ -1051,6 +1060,20 @@ func ByCombatEntries(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newCombatEntriesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByKnowledgeKnownByCount orders the results by knowledge_known_by count.
+func ByKnowledgeKnownByCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newKnowledgeKnownByStep(), opts...)
+	}
+}
+
+// ByKnowledgeKnownBy orders the results by knowledge_known_by terms.
+func ByKnowledgeKnownBy(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newKnowledgeKnownByStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newUserStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -1224,5 +1247,12 @@ func newCombatEntriesStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(CombatEntriesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, CombatEntriesTable, CombatEntriesColumn),
+	)
+}
+func newKnowledgeKnownByStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(KnowledgeKnownByInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, KnowledgeKnownByTable, KnowledgeKnownByColumn),
 	)
 }

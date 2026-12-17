@@ -16,9 +16,14 @@ import (
 	"villum/ent/campaign"
 	"villum/ent/campaigncalendarevent"
 	"villum/ent/campaigncharacter"
+	"villum/ent/campaignknowledge"
+	"villum/ent/campaignknowledgeknownby"
+	"villum/ent/campaignlocationstate"
 	"villum/ent/campaignmap"
 	"villum/ent/campaignmappin"
 	"villum/ent/campaignmember"
+	"villum/ent/campaignnote"
+	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
 	"villum/ent/campaignwikipage"
@@ -99,12 +104,22 @@ type Client struct {
 	CampaignCalendarEvent *CampaignCalendarEventClient
 	// CampaignCharacter is the client for interacting with the CampaignCharacter builders.
 	CampaignCharacter *CampaignCharacterClient
+	// CampaignKnowledge is the client for interacting with the CampaignKnowledge builders.
+	CampaignKnowledge *CampaignKnowledgeClient
+	// CampaignKnowledgeKnownBy is the client for interacting with the CampaignKnowledgeKnownBy builders.
+	CampaignKnowledgeKnownBy *CampaignKnowledgeKnownByClient
+	// CampaignLocationState is the client for interacting with the CampaignLocationState builders.
+	CampaignLocationState *CampaignLocationStateClient
 	// CampaignMap is the client for interacting with the CampaignMap builders.
 	CampaignMap *CampaignMapClient
 	// CampaignMapPin is the client for interacting with the CampaignMapPin builders.
 	CampaignMapPin *CampaignMapPinClient
 	// CampaignMember is the client for interacting with the CampaignMember builders.
 	CampaignMember *CampaignMemberClient
+	// CampaignNote is the client for interacting with the CampaignNote builders.
+	CampaignNote *CampaignNoteClient
+	// CampaignQuest is the client for interacting with the CampaignQuest builders.
+	CampaignQuest *CampaignQuestClient
 	// CampaignRecap is the client for interacting with the CampaignRecap builders.
 	CampaignRecap *CampaignRecapClient
 	// CampaignTimelineEvent is the client for interacting with the CampaignTimelineEvent builders.
@@ -237,9 +252,14 @@ func (c *Client) init() {
 	c.Campaign = NewCampaignClient(c.config)
 	c.CampaignCalendarEvent = NewCampaignCalendarEventClient(c.config)
 	c.CampaignCharacter = NewCampaignCharacterClient(c.config)
+	c.CampaignKnowledge = NewCampaignKnowledgeClient(c.config)
+	c.CampaignKnowledgeKnownBy = NewCampaignKnowledgeKnownByClient(c.config)
+	c.CampaignLocationState = NewCampaignLocationStateClient(c.config)
 	c.CampaignMap = NewCampaignMapClient(c.config)
 	c.CampaignMapPin = NewCampaignMapPinClient(c.config)
 	c.CampaignMember = NewCampaignMemberClient(c.config)
+	c.CampaignNote = NewCampaignNoteClient(c.config)
+	c.CampaignQuest = NewCampaignQuestClient(c.config)
 	c.CampaignRecap = NewCampaignRecapClient(c.config)
 	c.CampaignTimelineEvent = NewCampaignTimelineEventClient(c.config)
 	c.CampaignWikiPage = NewCampaignWikiPageClient(c.config)
@@ -395,9 +415,14 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Campaign:                  NewCampaignClient(cfg),
 		CampaignCalendarEvent:     NewCampaignCalendarEventClient(cfg),
 		CampaignCharacter:         NewCampaignCharacterClient(cfg),
+		CampaignKnowledge:         NewCampaignKnowledgeClient(cfg),
+		CampaignKnowledgeKnownBy:  NewCampaignKnowledgeKnownByClient(cfg),
+		CampaignLocationState:     NewCampaignLocationStateClient(cfg),
 		CampaignMap:               NewCampaignMapClient(cfg),
 		CampaignMapPin:            NewCampaignMapPinClient(cfg),
 		CampaignMember:            NewCampaignMemberClient(cfg),
+		CampaignNote:              NewCampaignNoteClient(cfg),
+		CampaignQuest:             NewCampaignQuestClient(cfg),
 		CampaignRecap:             NewCampaignRecapClient(cfg),
 		CampaignTimelineEvent:     NewCampaignTimelineEventClient(cfg),
 		CampaignWikiPage:          NewCampaignWikiPageClient(cfg),
@@ -480,9 +505,14 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Campaign:                  NewCampaignClient(cfg),
 		CampaignCalendarEvent:     NewCampaignCalendarEventClient(cfg),
 		CampaignCharacter:         NewCampaignCharacterClient(cfg),
+		CampaignKnowledge:         NewCampaignKnowledgeClient(cfg),
+		CampaignKnowledgeKnownBy:  NewCampaignKnowledgeKnownByClient(cfg),
+		CampaignLocationState:     NewCampaignLocationStateClient(cfg),
 		CampaignMap:               NewCampaignMapClient(cfg),
 		CampaignMapPin:            NewCampaignMapPinClient(cfg),
 		CampaignMember:            NewCampaignMemberClient(cfg),
+		CampaignNote:              NewCampaignNoteClient(cfg),
+		CampaignQuest:             NewCampaignQuestClient(cfg),
 		CampaignRecap:             NewCampaignRecapClient(cfg),
 		CampaignTimelineEvent:     NewCampaignTimelineEventClient(cfg),
 		CampaignWikiPage:          NewCampaignWikiPageClient(cfg),
@@ -571,13 +601,14 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AIEndpoint, c.BackupSetting, c.Campaign, c.CampaignCalendarEvent,
-		c.CampaignCharacter, c.CampaignMap, c.CampaignMapPin, c.CampaignMember,
-		c.CampaignRecap, c.CampaignTimelineEvent, c.CampaignWikiPage, c.Character,
-		c.CharacterClass, c.CharacterCondition, c.CharacterCrafting,
-		c.CharacterCurrency, c.CharacterFeat, c.CharacterFeature, c.CharacterLocation,
-		c.CharacterNPC, c.CharacterNote, c.CharacterProficiency, c.CharacterResource,
-		c.CharacterSpellcasting, c.CombatEntry, c.CombatLogEntry, c.Companion,
-		c.CompendiumBackground, c.CompendiumClass, c.CompendiumEquipment,
+		c.CampaignCharacter, c.CampaignKnowledge, c.CampaignKnowledgeKnownBy,
+		c.CampaignLocationState, c.CampaignMap, c.CampaignMapPin, c.CampaignMember,
+		c.CampaignNote, c.CampaignQuest, c.CampaignRecap, c.CampaignTimelineEvent,
+		c.CampaignWikiPage, c.Character, c.CharacterClass, c.CharacterCondition,
+		c.CharacterCrafting, c.CharacterCurrency, c.CharacterFeat, c.CharacterFeature,
+		c.CharacterLocation, c.CharacterNPC, c.CharacterNote, c.CharacterProficiency,
+		c.CharacterResource, c.CharacterSpellcasting, c.CombatEntry, c.CombatLogEntry,
+		c.Companion, c.CompendiumBackground, c.CompendiumClass, c.CompendiumEquipment,
 		c.CompendiumFeat, c.CompendiumRace, c.CompendiumSpell, c.CraftingRecipe,
 		c.DiceRoll, c.DowntimeActivity, c.EmailSetting, c.EncounterMonster,
 		c.EncounterTemplate, c.Faction, c.FactionReputation, c.InventoryItem,
@@ -596,13 +627,14 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AIEndpoint, c.BackupSetting, c.Campaign, c.CampaignCalendarEvent,
-		c.CampaignCharacter, c.CampaignMap, c.CampaignMapPin, c.CampaignMember,
-		c.CampaignRecap, c.CampaignTimelineEvent, c.CampaignWikiPage, c.Character,
-		c.CharacterClass, c.CharacterCondition, c.CharacterCrafting,
-		c.CharacterCurrency, c.CharacterFeat, c.CharacterFeature, c.CharacterLocation,
-		c.CharacterNPC, c.CharacterNote, c.CharacterProficiency, c.CharacterResource,
-		c.CharacterSpellcasting, c.CombatEntry, c.CombatLogEntry, c.Companion,
-		c.CompendiumBackground, c.CompendiumClass, c.CompendiumEquipment,
+		c.CampaignCharacter, c.CampaignKnowledge, c.CampaignKnowledgeKnownBy,
+		c.CampaignLocationState, c.CampaignMap, c.CampaignMapPin, c.CampaignMember,
+		c.CampaignNote, c.CampaignQuest, c.CampaignRecap, c.CampaignTimelineEvent,
+		c.CampaignWikiPage, c.Character, c.CharacterClass, c.CharacterCondition,
+		c.CharacterCrafting, c.CharacterCurrency, c.CharacterFeat, c.CharacterFeature,
+		c.CharacterLocation, c.CharacterNPC, c.CharacterNote, c.CharacterProficiency,
+		c.CharacterResource, c.CharacterSpellcasting, c.CombatEntry, c.CombatLogEntry,
+		c.Companion, c.CompendiumBackground, c.CompendiumClass, c.CompendiumEquipment,
 		c.CompendiumFeat, c.CompendiumRace, c.CompendiumSpell, c.CraftingRecipe,
 		c.DiceRoll, c.DowntimeActivity, c.EmailSetting, c.EncounterMonster,
 		c.EncounterTemplate, c.Faction, c.FactionReputation, c.InventoryItem,
@@ -629,12 +661,22 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CampaignCalendarEvent.mutate(ctx, m)
 	case *CampaignCharacterMutation:
 		return c.CampaignCharacter.mutate(ctx, m)
+	case *CampaignKnowledgeMutation:
+		return c.CampaignKnowledge.mutate(ctx, m)
+	case *CampaignKnowledgeKnownByMutation:
+		return c.CampaignKnowledgeKnownBy.mutate(ctx, m)
+	case *CampaignLocationStateMutation:
+		return c.CampaignLocationState.mutate(ctx, m)
 	case *CampaignMapMutation:
 		return c.CampaignMap.mutate(ctx, m)
 	case *CampaignMapPinMutation:
 		return c.CampaignMapPin.mutate(ctx, m)
 	case *CampaignMemberMutation:
 		return c.CampaignMember.mutate(ctx, m)
+	case *CampaignNoteMutation:
+		return c.CampaignNote.mutate(ctx, m)
+	case *CampaignQuestMutation:
+		return c.CampaignQuest.mutate(ctx, m)
 	case *CampaignRecapMutation:
 		return c.CampaignRecap.mutate(ctx, m)
 	case *CampaignTimelineEventMutation:
@@ -1370,6 +1412,70 @@ func (c *CampaignClient) QuerySessionPlans(_m *Campaign) *SessionPlanQuery {
 	return query
 }
 
+// QueryCampaignQuests queries the campaign_quests edge of a Campaign.
+func (c *CampaignClient) QueryCampaignQuests(_m *Campaign) *CampaignQuestQuery {
+	query := (&CampaignQuestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaign.Table, campaign.FieldID, id),
+			sqlgraph.To(campaignquest.Table, campaignquest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, campaign.CampaignQuestsTable, campaign.CampaignQuestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryLocationStates queries the location_states edge of a Campaign.
+func (c *CampaignClient) QueryLocationStates(_m *Campaign) *CampaignLocationStateQuery {
+	query := (&CampaignLocationStateClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaign.Table, campaign.FieldID, id),
+			sqlgraph.To(campaignlocationstate.Table, campaignlocationstate.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, campaign.LocationStatesTable, campaign.LocationStatesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryNotes queries the notes edge of a Campaign.
+func (c *CampaignClient) QueryNotes(_m *Campaign) *CampaignNoteQuery {
+	query := (&CampaignNoteClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaign.Table, campaign.FieldID, id),
+			sqlgraph.To(campaignnote.Table, campaignnote.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, campaign.NotesTable, campaign.NotesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryKnowledgeEntries queries the knowledge_entries edge of a Campaign.
+func (c *CampaignClient) QueryKnowledgeEntries(_m *Campaign) *CampaignKnowledgeQuery {
+	query := (&CampaignKnowledgeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaign.Table, campaign.FieldID, id),
+			sqlgraph.To(campaignknowledge.Table, campaignknowledge.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, campaign.KnowledgeEntriesTable, campaign.KnowledgeEntriesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CampaignClient) Hooks() []Hook {
 	return c.hooks.Campaign
@@ -1706,6 +1812,501 @@ func (c *CampaignCharacterClient) mutate(ctx context.Context, m *CampaignCharact
 		return (&CampaignCharacterDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown CampaignCharacter mutation op: %q", m.Op())
+	}
+}
+
+// CampaignKnowledgeClient is a client for the CampaignKnowledge schema.
+type CampaignKnowledgeClient struct {
+	config
+}
+
+// NewCampaignKnowledgeClient returns a client for the CampaignKnowledge from the given config.
+func NewCampaignKnowledgeClient(c config) *CampaignKnowledgeClient {
+	return &CampaignKnowledgeClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `campaignknowledge.Hooks(f(g(h())))`.
+func (c *CampaignKnowledgeClient) Use(hooks ...Hook) {
+	c.hooks.CampaignKnowledge = append(c.hooks.CampaignKnowledge, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `campaignknowledge.Intercept(f(g(h())))`.
+func (c *CampaignKnowledgeClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CampaignKnowledge = append(c.inters.CampaignKnowledge, interceptors...)
+}
+
+// Create returns a builder for creating a CampaignKnowledge entity.
+func (c *CampaignKnowledgeClient) Create() *CampaignKnowledgeCreate {
+	mutation := newCampaignKnowledgeMutation(c.config, OpCreate)
+	return &CampaignKnowledgeCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CampaignKnowledge entities.
+func (c *CampaignKnowledgeClient) CreateBulk(builders ...*CampaignKnowledgeCreate) *CampaignKnowledgeCreateBulk {
+	return &CampaignKnowledgeCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CampaignKnowledgeClient) MapCreateBulk(slice any, setFunc func(*CampaignKnowledgeCreate, int)) *CampaignKnowledgeCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CampaignKnowledgeCreateBulk{err: fmt.Errorf("calling to CampaignKnowledgeClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CampaignKnowledgeCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CampaignKnowledgeCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CampaignKnowledge.
+func (c *CampaignKnowledgeClient) Update() *CampaignKnowledgeUpdate {
+	mutation := newCampaignKnowledgeMutation(c.config, OpUpdate)
+	return &CampaignKnowledgeUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CampaignKnowledgeClient) UpdateOne(_m *CampaignKnowledge) *CampaignKnowledgeUpdateOne {
+	mutation := newCampaignKnowledgeMutation(c.config, OpUpdateOne, withCampaignKnowledge(_m))
+	return &CampaignKnowledgeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CampaignKnowledgeClient) UpdateOneID(id int64) *CampaignKnowledgeUpdateOne {
+	mutation := newCampaignKnowledgeMutation(c.config, OpUpdateOne, withCampaignKnowledgeID(id))
+	return &CampaignKnowledgeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CampaignKnowledge.
+func (c *CampaignKnowledgeClient) Delete() *CampaignKnowledgeDelete {
+	mutation := newCampaignKnowledgeMutation(c.config, OpDelete)
+	return &CampaignKnowledgeDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CampaignKnowledgeClient) DeleteOne(_m *CampaignKnowledge) *CampaignKnowledgeDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CampaignKnowledgeClient) DeleteOneID(id int64) *CampaignKnowledgeDeleteOne {
+	builder := c.Delete().Where(campaignknowledge.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CampaignKnowledgeDeleteOne{builder}
+}
+
+// Query returns a query builder for CampaignKnowledge.
+func (c *CampaignKnowledgeClient) Query() *CampaignKnowledgeQuery {
+	return &CampaignKnowledgeQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCampaignKnowledge},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CampaignKnowledge entity by its id.
+func (c *CampaignKnowledgeClient) Get(ctx context.Context, id int64) (*CampaignKnowledge, error) {
+	return c.Query().Where(campaignknowledge.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CampaignKnowledgeClient) GetX(ctx context.Context, id int64) *CampaignKnowledge {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryCampaign queries the campaign edge of a CampaignKnowledge.
+func (c *CampaignKnowledgeClient) QueryCampaign(_m *CampaignKnowledge) *CampaignQuery {
+	query := (&CampaignClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaignknowledge.Table, campaignknowledge.FieldID, id),
+			sqlgraph.To(campaign.Table, campaign.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, campaignknowledge.CampaignTable, campaignknowledge.CampaignColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryKnownBy queries the known_by edge of a CampaignKnowledge.
+func (c *CampaignKnowledgeClient) QueryKnownBy(_m *CampaignKnowledge) *CampaignKnowledgeKnownByQuery {
+	query := (&CampaignKnowledgeKnownByClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaignknowledge.Table, campaignknowledge.FieldID, id),
+			sqlgraph.To(campaignknowledgeknownby.Table, campaignknowledgeknownby.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, campaignknowledge.KnownByTable, campaignknowledge.KnownByColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CampaignKnowledgeClient) Hooks() []Hook {
+	return c.hooks.CampaignKnowledge
+}
+
+// Interceptors returns the client interceptors.
+func (c *CampaignKnowledgeClient) Interceptors() []Interceptor {
+	return c.inters.CampaignKnowledge
+}
+
+func (c *CampaignKnowledgeClient) mutate(ctx context.Context, m *CampaignKnowledgeMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CampaignKnowledgeCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CampaignKnowledgeUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CampaignKnowledgeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CampaignKnowledgeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CampaignKnowledge mutation op: %q", m.Op())
+	}
+}
+
+// CampaignKnowledgeKnownByClient is a client for the CampaignKnowledgeKnownBy schema.
+type CampaignKnowledgeKnownByClient struct {
+	config
+}
+
+// NewCampaignKnowledgeKnownByClient returns a client for the CampaignKnowledgeKnownBy from the given config.
+func NewCampaignKnowledgeKnownByClient(c config) *CampaignKnowledgeKnownByClient {
+	return &CampaignKnowledgeKnownByClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `campaignknowledgeknownby.Hooks(f(g(h())))`.
+func (c *CampaignKnowledgeKnownByClient) Use(hooks ...Hook) {
+	c.hooks.CampaignKnowledgeKnownBy = append(c.hooks.CampaignKnowledgeKnownBy, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `campaignknowledgeknownby.Intercept(f(g(h())))`.
+func (c *CampaignKnowledgeKnownByClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CampaignKnowledgeKnownBy = append(c.inters.CampaignKnowledgeKnownBy, interceptors...)
+}
+
+// Create returns a builder for creating a CampaignKnowledgeKnownBy entity.
+func (c *CampaignKnowledgeKnownByClient) Create() *CampaignKnowledgeKnownByCreate {
+	mutation := newCampaignKnowledgeKnownByMutation(c.config, OpCreate)
+	return &CampaignKnowledgeKnownByCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CampaignKnowledgeKnownBy entities.
+func (c *CampaignKnowledgeKnownByClient) CreateBulk(builders ...*CampaignKnowledgeKnownByCreate) *CampaignKnowledgeKnownByCreateBulk {
+	return &CampaignKnowledgeKnownByCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CampaignKnowledgeKnownByClient) MapCreateBulk(slice any, setFunc func(*CampaignKnowledgeKnownByCreate, int)) *CampaignKnowledgeKnownByCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CampaignKnowledgeKnownByCreateBulk{err: fmt.Errorf("calling to CampaignKnowledgeKnownByClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CampaignKnowledgeKnownByCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CampaignKnowledgeKnownByCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CampaignKnowledgeKnownBy.
+func (c *CampaignKnowledgeKnownByClient) Update() *CampaignKnowledgeKnownByUpdate {
+	mutation := newCampaignKnowledgeKnownByMutation(c.config, OpUpdate)
+	return &CampaignKnowledgeKnownByUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CampaignKnowledgeKnownByClient) UpdateOne(_m *CampaignKnowledgeKnownBy) *CampaignKnowledgeKnownByUpdateOne {
+	mutation := newCampaignKnowledgeKnownByMutation(c.config, OpUpdateOne, withCampaignKnowledgeKnownBy(_m))
+	return &CampaignKnowledgeKnownByUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CampaignKnowledgeKnownByClient) UpdateOneID(id int64) *CampaignKnowledgeKnownByUpdateOne {
+	mutation := newCampaignKnowledgeKnownByMutation(c.config, OpUpdateOne, withCampaignKnowledgeKnownByID(id))
+	return &CampaignKnowledgeKnownByUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CampaignKnowledgeKnownBy.
+func (c *CampaignKnowledgeKnownByClient) Delete() *CampaignKnowledgeKnownByDelete {
+	mutation := newCampaignKnowledgeKnownByMutation(c.config, OpDelete)
+	return &CampaignKnowledgeKnownByDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CampaignKnowledgeKnownByClient) DeleteOne(_m *CampaignKnowledgeKnownBy) *CampaignKnowledgeKnownByDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CampaignKnowledgeKnownByClient) DeleteOneID(id int64) *CampaignKnowledgeKnownByDeleteOne {
+	builder := c.Delete().Where(campaignknowledgeknownby.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CampaignKnowledgeKnownByDeleteOne{builder}
+}
+
+// Query returns a query builder for CampaignKnowledgeKnownBy.
+func (c *CampaignKnowledgeKnownByClient) Query() *CampaignKnowledgeKnownByQuery {
+	return &CampaignKnowledgeKnownByQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCampaignKnowledgeKnownBy},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CampaignKnowledgeKnownBy entity by its id.
+func (c *CampaignKnowledgeKnownByClient) Get(ctx context.Context, id int64) (*CampaignKnowledgeKnownBy, error) {
+	return c.Query().Where(campaignknowledgeknownby.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CampaignKnowledgeKnownByClient) GetX(ctx context.Context, id int64) *CampaignKnowledgeKnownBy {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryKnowledge queries the knowledge edge of a CampaignKnowledgeKnownBy.
+func (c *CampaignKnowledgeKnownByClient) QueryKnowledge(_m *CampaignKnowledgeKnownBy) *CampaignKnowledgeQuery {
+	query := (&CampaignKnowledgeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaignknowledgeknownby.Table, campaignknowledgeknownby.FieldID, id),
+			sqlgraph.To(campaignknowledge.Table, campaignknowledge.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, campaignknowledgeknownby.KnowledgeTable, campaignknowledgeknownby.KnowledgeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCharacter queries the character edge of a CampaignKnowledgeKnownBy.
+func (c *CampaignKnowledgeKnownByClient) QueryCharacter(_m *CampaignKnowledgeKnownBy) *CharacterQuery {
+	query := (&CharacterClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaignknowledgeknownby.Table, campaignknowledgeknownby.FieldID, id),
+			sqlgraph.To(character.Table, character.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, campaignknowledgeknownby.CharacterTable, campaignknowledgeknownby.CharacterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CampaignKnowledgeKnownByClient) Hooks() []Hook {
+	return c.hooks.CampaignKnowledgeKnownBy
+}
+
+// Interceptors returns the client interceptors.
+func (c *CampaignKnowledgeKnownByClient) Interceptors() []Interceptor {
+	return c.inters.CampaignKnowledgeKnownBy
+}
+
+func (c *CampaignKnowledgeKnownByClient) mutate(ctx context.Context, m *CampaignKnowledgeKnownByMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CampaignKnowledgeKnownByCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CampaignKnowledgeKnownByUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CampaignKnowledgeKnownByUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CampaignKnowledgeKnownByDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CampaignKnowledgeKnownBy mutation op: %q", m.Op())
+	}
+}
+
+// CampaignLocationStateClient is a client for the CampaignLocationState schema.
+type CampaignLocationStateClient struct {
+	config
+}
+
+// NewCampaignLocationStateClient returns a client for the CampaignLocationState from the given config.
+func NewCampaignLocationStateClient(c config) *CampaignLocationStateClient {
+	return &CampaignLocationStateClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `campaignlocationstate.Hooks(f(g(h())))`.
+func (c *CampaignLocationStateClient) Use(hooks ...Hook) {
+	c.hooks.CampaignLocationState = append(c.hooks.CampaignLocationState, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `campaignlocationstate.Intercept(f(g(h())))`.
+func (c *CampaignLocationStateClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CampaignLocationState = append(c.inters.CampaignLocationState, interceptors...)
+}
+
+// Create returns a builder for creating a CampaignLocationState entity.
+func (c *CampaignLocationStateClient) Create() *CampaignLocationStateCreate {
+	mutation := newCampaignLocationStateMutation(c.config, OpCreate)
+	return &CampaignLocationStateCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CampaignLocationState entities.
+func (c *CampaignLocationStateClient) CreateBulk(builders ...*CampaignLocationStateCreate) *CampaignLocationStateCreateBulk {
+	return &CampaignLocationStateCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CampaignLocationStateClient) MapCreateBulk(slice any, setFunc func(*CampaignLocationStateCreate, int)) *CampaignLocationStateCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CampaignLocationStateCreateBulk{err: fmt.Errorf("calling to CampaignLocationStateClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CampaignLocationStateCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CampaignLocationStateCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CampaignLocationState.
+func (c *CampaignLocationStateClient) Update() *CampaignLocationStateUpdate {
+	mutation := newCampaignLocationStateMutation(c.config, OpUpdate)
+	return &CampaignLocationStateUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CampaignLocationStateClient) UpdateOne(_m *CampaignLocationState) *CampaignLocationStateUpdateOne {
+	mutation := newCampaignLocationStateMutation(c.config, OpUpdateOne, withCampaignLocationState(_m))
+	return &CampaignLocationStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CampaignLocationStateClient) UpdateOneID(id int64) *CampaignLocationStateUpdateOne {
+	mutation := newCampaignLocationStateMutation(c.config, OpUpdateOne, withCampaignLocationStateID(id))
+	return &CampaignLocationStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CampaignLocationState.
+func (c *CampaignLocationStateClient) Delete() *CampaignLocationStateDelete {
+	mutation := newCampaignLocationStateMutation(c.config, OpDelete)
+	return &CampaignLocationStateDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CampaignLocationStateClient) DeleteOne(_m *CampaignLocationState) *CampaignLocationStateDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CampaignLocationStateClient) DeleteOneID(id int64) *CampaignLocationStateDeleteOne {
+	builder := c.Delete().Where(campaignlocationstate.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CampaignLocationStateDeleteOne{builder}
+}
+
+// Query returns a query builder for CampaignLocationState.
+func (c *CampaignLocationStateClient) Query() *CampaignLocationStateQuery {
+	return &CampaignLocationStateQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCampaignLocationState},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CampaignLocationState entity by its id.
+func (c *CampaignLocationStateClient) Get(ctx context.Context, id int64) (*CampaignLocationState, error) {
+	return c.Query().Where(campaignlocationstate.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CampaignLocationStateClient) GetX(ctx context.Context, id int64) *CampaignLocationState {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryCampaign queries the campaign edge of a CampaignLocationState.
+func (c *CampaignLocationStateClient) QueryCampaign(_m *CampaignLocationState) *CampaignQuery {
+	query := (&CampaignClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaignlocationstate.Table, campaignlocationstate.FieldID, id),
+			sqlgraph.To(campaign.Table, campaign.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, campaignlocationstate.CampaignTable, campaignlocationstate.CampaignColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryLocation queries the location edge of a CampaignLocationState.
+func (c *CampaignLocationStateClient) QueryLocation(_m *CampaignLocationState) *LocationQuery {
+	query := (&LocationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaignlocationstate.Table, campaignlocationstate.FieldID, id),
+			sqlgraph.To(location.Table, location.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, campaignlocationstate.LocationTable, campaignlocationstate.LocationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CampaignLocationStateClient) Hooks() []Hook {
+	return c.hooks.CampaignLocationState
+}
+
+// Interceptors returns the client interceptors.
+func (c *CampaignLocationStateClient) Interceptors() []Interceptor {
+	return c.inters.CampaignLocationState
+}
+
+func (c *CampaignLocationStateClient) mutate(ctx context.Context, m *CampaignLocationStateMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CampaignLocationStateCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CampaignLocationStateUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CampaignLocationStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CampaignLocationStateDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CampaignLocationState mutation op: %q", m.Op())
 	}
 }
 
@@ -2185,6 +2786,304 @@ func (c *CampaignMemberClient) mutate(ctx context.Context, m *CampaignMemberMuta
 		return (&CampaignMemberDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown CampaignMember mutation op: %q", m.Op())
+	}
+}
+
+// CampaignNoteClient is a client for the CampaignNote schema.
+type CampaignNoteClient struct {
+	config
+}
+
+// NewCampaignNoteClient returns a client for the CampaignNote from the given config.
+func NewCampaignNoteClient(c config) *CampaignNoteClient {
+	return &CampaignNoteClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `campaignnote.Hooks(f(g(h())))`.
+func (c *CampaignNoteClient) Use(hooks ...Hook) {
+	c.hooks.CampaignNote = append(c.hooks.CampaignNote, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `campaignnote.Intercept(f(g(h())))`.
+func (c *CampaignNoteClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CampaignNote = append(c.inters.CampaignNote, interceptors...)
+}
+
+// Create returns a builder for creating a CampaignNote entity.
+func (c *CampaignNoteClient) Create() *CampaignNoteCreate {
+	mutation := newCampaignNoteMutation(c.config, OpCreate)
+	return &CampaignNoteCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CampaignNote entities.
+func (c *CampaignNoteClient) CreateBulk(builders ...*CampaignNoteCreate) *CampaignNoteCreateBulk {
+	return &CampaignNoteCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CampaignNoteClient) MapCreateBulk(slice any, setFunc func(*CampaignNoteCreate, int)) *CampaignNoteCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CampaignNoteCreateBulk{err: fmt.Errorf("calling to CampaignNoteClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CampaignNoteCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CampaignNoteCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CampaignNote.
+func (c *CampaignNoteClient) Update() *CampaignNoteUpdate {
+	mutation := newCampaignNoteMutation(c.config, OpUpdate)
+	return &CampaignNoteUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CampaignNoteClient) UpdateOne(_m *CampaignNote) *CampaignNoteUpdateOne {
+	mutation := newCampaignNoteMutation(c.config, OpUpdateOne, withCampaignNote(_m))
+	return &CampaignNoteUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CampaignNoteClient) UpdateOneID(id int64) *CampaignNoteUpdateOne {
+	mutation := newCampaignNoteMutation(c.config, OpUpdateOne, withCampaignNoteID(id))
+	return &CampaignNoteUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CampaignNote.
+func (c *CampaignNoteClient) Delete() *CampaignNoteDelete {
+	mutation := newCampaignNoteMutation(c.config, OpDelete)
+	return &CampaignNoteDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CampaignNoteClient) DeleteOne(_m *CampaignNote) *CampaignNoteDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CampaignNoteClient) DeleteOneID(id int64) *CampaignNoteDeleteOne {
+	builder := c.Delete().Where(campaignnote.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CampaignNoteDeleteOne{builder}
+}
+
+// Query returns a query builder for CampaignNote.
+func (c *CampaignNoteClient) Query() *CampaignNoteQuery {
+	return &CampaignNoteQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCampaignNote},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CampaignNote entity by its id.
+func (c *CampaignNoteClient) Get(ctx context.Context, id int64) (*CampaignNote, error) {
+	return c.Query().Where(campaignnote.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CampaignNoteClient) GetX(ctx context.Context, id int64) *CampaignNote {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryCampaign queries the campaign edge of a CampaignNote.
+func (c *CampaignNoteClient) QueryCampaign(_m *CampaignNote) *CampaignQuery {
+	query := (&CampaignClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaignnote.Table, campaignnote.FieldID, id),
+			sqlgraph.To(campaign.Table, campaign.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, campaignnote.CampaignTable, campaignnote.CampaignColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CampaignNoteClient) Hooks() []Hook {
+	return c.hooks.CampaignNote
+}
+
+// Interceptors returns the client interceptors.
+func (c *CampaignNoteClient) Interceptors() []Interceptor {
+	return c.inters.CampaignNote
+}
+
+func (c *CampaignNoteClient) mutate(ctx context.Context, m *CampaignNoteMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CampaignNoteCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CampaignNoteUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CampaignNoteUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CampaignNoteDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CampaignNote mutation op: %q", m.Op())
+	}
+}
+
+// CampaignQuestClient is a client for the CampaignQuest schema.
+type CampaignQuestClient struct {
+	config
+}
+
+// NewCampaignQuestClient returns a client for the CampaignQuest from the given config.
+func NewCampaignQuestClient(c config) *CampaignQuestClient {
+	return &CampaignQuestClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `campaignquest.Hooks(f(g(h())))`.
+func (c *CampaignQuestClient) Use(hooks ...Hook) {
+	c.hooks.CampaignQuest = append(c.hooks.CampaignQuest, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `campaignquest.Intercept(f(g(h())))`.
+func (c *CampaignQuestClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CampaignQuest = append(c.inters.CampaignQuest, interceptors...)
+}
+
+// Create returns a builder for creating a CampaignQuest entity.
+func (c *CampaignQuestClient) Create() *CampaignQuestCreate {
+	mutation := newCampaignQuestMutation(c.config, OpCreate)
+	return &CampaignQuestCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CampaignQuest entities.
+func (c *CampaignQuestClient) CreateBulk(builders ...*CampaignQuestCreate) *CampaignQuestCreateBulk {
+	return &CampaignQuestCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CampaignQuestClient) MapCreateBulk(slice any, setFunc func(*CampaignQuestCreate, int)) *CampaignQuestCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CampaignQuestCreateBulk{err: fmt.Errorf("calling to CampaignQuestClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CampaignQuestCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CampaignQuestCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CampaignQuest.
+func (c *CampaignQuestClient) Update() *CampaignQuestUpdate {
+	mutation := newCampaignQuestMutation(c.config, OpUpdate)
+	return &CampaignQuestUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CampaignQuestClient) UpdateOne(_m *CampaignQuest) *CampaignQuestUpdateOne {
+	mutation := newCampaignQuestMutation(c.config, OpUpdateOne, withCampaignQuest(_m))
+	return &CampaignQuestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CampaignQuestClient) UpdateOneID(id int64) *CampaignQuestUpdateOne {
+	mutation := newCampaignQuestMutation(c.config, OpUpdateOne, withCampaignQuestID(id))
+	return &CampaignQuestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CampaignQuest.
+func (c *CampaignQuestClient) Delete() *CampaignQuestDelete {
+	mutation := newCampaignQuestMutation(c.config, OpDelete)
+	return &CampaignQuestDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CampaignQuestClient) DeleteOne(_m *CampaignQuest) *CampaignQuestDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CampaignQuestClient) DeleteOneID(id int64) *CampaignQuestDeleteOne {
+	builder := c.Delete().Where(campaignquest.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CampaignQuestDeleteOne{builder}
+}
+
+// Query returns a query builder for CampaignQuest.
+func (c *CampaignQuestClient) Query() *CampaignQuestQuery {
+	return &CampaignQuestQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCampaignQuest},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CampaignQuest entity by its id.
+func (c *CampaignQuestClient) Get(ctx context.Context, id int64) (*CampaignQuest, error) {
+	return c.Query().Where(campaignquest.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CampaignQuestClient) GetX(ctx context.Context, id int64) *CampaignQuest {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryCampaign queries the campaign edge of a CampaignQuest.
+func (c *CampaignQuestClient) QueryCampaign(_m *CampaignQuest) *CampaignQuery {
+	query := (&CampaignClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaignquest.Table, campaignquest.FieldID, id),
+			sqlgraph.To(campaign.Table, campaign.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, campaignquest.CampaignTable, campaignquest.CampaignColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CampaignQuestClient) Hooks() []Hook {
+	return c.hooks.CampaignQuest
+}
+
+// Interceptors returns the client interceptors.
+func (c *CampaignQuestClient) Interceptors() []Interceptor {
+	return c.inters.CampaignQuest
+}
+
+func (c *CampaignQuestClient) mutate(ctx context.Context, m *CampaignQuestMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CampaignQuestCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CampaignQuestUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CampaignQuestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CampaignQuestDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CampaignQuest mutation op: %q", m.Op())
 	}
 }
 
@@ -3184,6 +4083,22 @@ func (c *CharacterClient) QueryCombatEntries(_m *Character) *CombatEntryQuery {
 			sqlgraph.From(character.Table, character.FieldID, id),
 			sqlgraph.To(combatentry.Table, combatentry.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, character.CombatEntriesTable, character.CombatEntriesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryKnowledgeKnownBy queries the knowledge_known_by edge of a Character.
+func (c *CharacterClient) QueryKnowledgeKnownBy(_m *Character) *CampaignKnowledgeKnownByQuery {
+	query := (&CampaignKnowledgeKnownByClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(character.Table, character.FieldID, id),
+			sqlgraph.To(campaignknowledgeknownby.Table, campaignknowledgeknownby.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, character.KnowledgeKnownByTable, character.KnowledgeKnownByColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -8188,6 +9103,22 @@ func (c *LocationClient) QueryCharacterLocations(_m *Location) *CharacterLocatio
 	return query
 }
 
+// QueryCampaignLocationStates queries the campaign_location_states edge of a Location.
+func (c *LocationClient) QueryCampaignLocationStates(_m *Location) *CampaignLocationStateQuery {
+	query := (&CampaignLocationStateClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(location.Table, location.FieldID, id),
+			sqlgraph.To(campaignlocationstate.Table, campaignlocationstate.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, location.CampaignLocationStatesTable, location.CampaignLocationStatesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *LocationClient) Hooks() []Hook {
 	return c.hooks.Location
@@ -11602,12 +12533,13 @@ func (c *UserClient) mutate(ctx context.Context, m *UserMutation) (Value, error)
 type (
 	hooks struct {
 		AIEndpoint, BackupSetting, Campaign, CampaignCalendarEvent, CampaignCharacter,
-		CampaignMap, CampaignMapPin, CampaignMember, CampaignRecap,
-		CampaignTimelineEvent, CampaignWikiPage, Character, CharacterClass,
-		CharacterCondition, CharacterCrafting, CharacterCurrency, CharacterFeat,
-		CharacterFeature, CharacterLocation, CharacterNPC, CharacterNote,
-		CharacterProficiency, CharacterResource, CharacterSpellcasting, CombatEntry,
-		CombatLogEntry, Companion, CompendiumBackground, CompendiumClass,
+		CampaignKnowledge, CampaignKnowledgeKnownBy, CampaignLocationState,
+		CampaignMap, CampaignMapPin, CampaignMember, CampaignNote, CampaignQuest,
+		CampaignRecap, CampaignTimelineEvent, CampaignWikiPage, Character,
+		CharacterClass, CharacterCondition, CharacterCrafting, CharacterCurrency,
+		CharacterFeat, CharacterFeature, CharacterLocation, CharacterNPC,
+		CharacterNote, CharacterProficiency, CharacterResource, CharacterSpellcasting,
+		CombatEntry, CombatLogEntry, Companion, CompendiumBackground, CompendiumClass,
 		CompendiumEquipment, CompendiumFeat, CompendiumRace, CompendiumSpell,
 		CraftingRecipe, DiceRoll, DowntimeActivity, EmailSetting, EncounterMonster,
 		EncounterTemplate, Faction, FactionReputation, InventoryItem, JournalEntry,
@@ -11618,12 +12550,13 @@ type (
 	}
 	inters struct {
 		AIEndpoint, BackupSetting, Campaign, CampaignCalendarEvent, CampaignCharacter,
-		CampaignMap, CampaignMapPin, CampaignMember, CampaignRecap,
-		CampaignTimelineEvent, CampaignWikiPage, Character, CharacterClass,
-		CharacterCondition, CharacterCrafting, CharacterCurrency, CharacterFeat,
-		CharacterFeature, CharacterLocation, CharacterNPC, CharacterNote,
-		CharacterProficiency, CharacterResource, CharacterSpellcasting, CombatEntry,
-		CombatLogEntry, Companion, CompendiumBackground, CompendiumClass,
+		CampaignKnowledge, CampaignKnowledgeKnownBy, CampaignLocationState,
+		CampaignMap, CampaignMapPin, CampaignMember, CampaignNote, CampaignQuest,
+		CampaignRecap, CampaignTimelineEvent, CampaignWikiPage, Character,
+		CharacterClass, CharacterCondition, CharacterCrafting, CharacterCurrency,
+		CharacterFeat, CharacterFeature, CharacterLocation, CharacterNPC,
+		CharacterNote, CharacterProficiency, CharacterResource, CharacterSpellcasting,
+		CombatEntry, CombatLogEntry, Companion, CompendiumBackground, CompendiumClass,
 		CompendiumEquipment, CompendiumFeat, CompendiumRace, CompendiumSpell,
 		CraftingRecipe, DiceRoll, DowntimeActivity, EmailSetting, EncounterMonster,
 		EncounterTemplate, Faction, FactionReputation, InventoryItem, JournalEntry,

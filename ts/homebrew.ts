@@ -695,6 +695,7 @@ function openForm(type: HbTypeKey, row: HbRow | null): void {
   });
   document.getElementById('hbCancel')?.addEventListener('click', () => hideModal());
   window.setTimeout(() => {
+    if (typeof document === 'undefined') return;
     (document.getElementById('hbFormName') as HTMLInputElement | null)?.focus();
   }, 120);
 }

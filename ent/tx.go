@@ -22,12 +22,22 @@ type Tx struct {
 	CampaignCalendarEvent *CampaignCalendarEventClient
 	// CampaignCharacter is the client for interacting with the CampaignCharacter builders.
 	CampaignCharacter *CampaignCharacterClient
+	// CampaignKnowledge is the client for interacting with the CampaignKnowledge builders.
+	CampaignKnowledge *CampaignKnowledgeClient
+	// CampaignKnowledgeKnownBy is the client for interacting with the CampaignKnowledgeKnownBy builders.
+	CampaignKnowledgeKnownBy *CampaignKnowledgeKnownByClient
+	// CampaignLocationState is the client for interacting with the CampaignLocationState builders.
+	CampaignLocationState *CampaignLocationStateClient
 	// CampaignMap is the client for interacting with the CampaignMap builders.
 	CampaignMap *CampaignMapClient
 	// CampaignMapPin is the client for interacting with the CampaignMapPin builders.
 	CampaignMapPin *CampaignMapPinClient
 	// CampaignMember is the client for interacting with the CampaignMember builders.
 	CampaignMember *CampaignMemberClient
+	// CampaignNote is the client for interacting with the CampaignNote builders.
+	CampaignNote *CampaignNoteClient
+	// CampaignQuest is the client for interacting with the CampaignQuest builders.
+	CampaignQuest *CampaignQuestClient
 	// CampaignRecap is the client for interacting with the CampaignRecap builders.
 	CampaignRecap *CampaignRecapClient
 	// CampaignTimelineEvent is the client for interacting with the CampaignTimelineEvent builders.
@@ -280,9 +290,14 @@ func (tx *Tx) init() {
 	tx.Campaign = NewCampaignClient(tx.config)
 	tx.CampaignCalendarEvent = NewCampaignCalendarEventClient(tx.config)
 	tx.CampaignCharacter = NewCampaignCharacterClient(tx.config)
+	tx.CampaignKnowledge = NewCampaignKnowledgeClient(tx.config)
+	tx.CampaignKnowledgeKnownBy = NewCampaignKnowledgeKnownByClient(tx.config)
+	tx.CampaignLocationState = NewCampaignLocationStateClient(tx.config)
 	tx.CampaignMap = NewCampaignMapClient(tx.config)
 	tx.CampaignMapPin = NewCampaignMapPinClient(tx.config)
 	tx.CampaignMember = NewCampaignMemberClient(tx.config)
+	tx.CampaignNote = NewCampaignNoteClient(tx.config)
+	tx.CampaignQuest = NewCampaignQuestClient(tx.config)
 	tx.CampaignRecap = NewCampaignRecapClient(tx.config)
 	tx.CampaignTimelineEvent = NewCampaignTimelineEventClient(tx.config)
 	tx.CampaignWikiPage = NewCampaignWikiPageClient(tx.config)

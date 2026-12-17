@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"villum/ent/campaigncharacter"
+	"villum/ent/campaignknowledgeknownby"
 	"villum/ent/character"
 	"villum/ent/characterclass"
 	"villum/ent/charactercondition"
@@ -73,6 +74,7 @@ type CharacterQuery struct {
 	withCharacterNpcs      *CharacterNPCQuery
 	withFactionReputations *FactionReputationQuery
 	withCombatEntries      *CombatEntryQuery
+	withKnowledgeKnownBy   *CampaignKnowledgeKnownByQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -659,6 +661,28 @@ func (_q *CharacterQuery) QueryCombatEntries() *CombatEntryQuery {
 	return query
 }
 
+// QueryKnowledgeKnownBy chains the current query on the "knowledge_known_by" edge.
+func (_q *CharacterQuery) QueryKnowledgeKnownBy() *CampaignKnowledgeKnownByQuery {
+	query := (&CampaignKnowledgeKnownByClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(character.Table, character.FieldID, selector),
+			sqlgraph.To(campaignknowledgeknownby.Table, campaignknowledgeknownby.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, character.KnowledgeKnownByTable, character.KnowledgeKnownByColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first Character entity from the query.
 // Returns a *NotFoundError when no Character was found.
 func (_q *CharacterQuery) First(ctx context.Context) (*Character, error) {
@@ -876,6 +900,7 @@ func (_q *CharacterQuery) Clone() *CharacterQuery {
 		withCharacterNpcs:      _q.withCharacterNpcs.Clone(),
 		withFactionReputations: _q.withFactionReputations.Clone(),
 		withCombatEntries:      _q.withCombatEntries.Clone(),
+		withKnowledgeKnownBy:   _q.withKnowledgeKnownBy.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -1157,6 +1182,17 @@ func (_q *CharacterQuery) WithCombatEntries(opts ...func(*CombatEntryQuery)) *Ch
 	return _q
 }
 
+// WithKnowledgeKnownBy tells the query-builder to eager-load the nodes that are connected to
+// the "knowledge_known_by" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CharacterQuery) WithKnowledgeKnownBy(opts ...func(*CampaignKnowledgeKnownByQuery)) *CharacterQuery {
+	query := (&CampaignKnowledgeKnownByClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withKnowledgeKnownBy = query
+	return _q
+}
+
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -1235,7 +1271,7 @@ func (_q *CharacterQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Ch
 	var (
 		nodes       = []*Character{}
 		_spec       = _q.querySpec()
-		loadedTypes = [25]bool{
+		loadedTypes = [26]bool{
 			_q.withUser != nil,
 			_q.withCampaignLinks != nil,
 			_q.withCurrency != nil,
@@ -1261,6 +1297,7 @@ func (_q *CharacterQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Ch
 			_q.withCharacterNpcs != nil,
 			_q.withFactionReputations != nil,
 			_q.withCombatEntries != nil,
+			_q.withKnowledgeKnownBy != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -1458,6 +1495,15 @@ func (_q *CharacterQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Ch
 		if err := _q.loadCombatEntries(ctx, query, nodes,
 			func(n *Character) { n.Edges.CombatEntries = []*CombatEntry{} },
 			func(n *Character, e *CombatEntry) { n.Edges.CombatEntries = append(n.Edges.CombatEntries, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withKnowledgeKnownBy; query != nil {
+		if err := _q.loadKnowledgeKnownBy(ctx, query, nodes,
+			func(n *Character) { n.Edges.KnowledgeKnownBy = []*CampaignKnowledgeKnownBy{} },
+			func(n *Character, e *CampaignKnowledgeKnownBy) {
+				n.Edges.KnowledgeKnownBy = append(n.Edges.KnowledgeKnownBy, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -2198,6 +2244,36 @@ func (_q *CharacterQuery) loadCombatEntries(ctx context.Context, query *CombatEn
 	}
 	query.Where(predicate.CombatEntry(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(character.CombatEntriesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CharacterID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "character_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *CharacterQuery) loadKnowledgeKnownBy(ctx context.Context, query *CampaignKnowledgeKnownByQuery, nodes []*Character, init func(*Character), assign func(*Character, *CampaignKnowledgeKnownBy)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*Character)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(campaignknowledgeknownby.FieldCharacterID)
+	}
+	query.Where(predicate.CampaignKnowledgeKnownBy(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(character.KnowledgeKnownByColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

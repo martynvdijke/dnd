@@ -165,9 +165,11 @@ type CharacterEdges struct {
 	FactionReputations []*FactionReputation `json:"faction_reputations,omitempty"`
 	// CombatEntries holds the value of the combat_entries edge.
 	CombatEntries []*CombatEntry `json:"combat_entries,omitempty"`
+	// KnowledgeKnownBy holds the value of the knowledge_known_by edge.
+	KnowledgeKnownBy []*CampaignKnowledgeKnownBy `json:"knowledge_known_by,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [25]bool
+	loadedTypes [26]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -395,6 +397,15 @@ func (e CharacterEdges) CombatEntriesOrErr() ([]*CombatEntry, error) {
 		return e.CombatEntries, nil
 	}
 	return nil, &NotLoadedError{edge: "combat_entries"}
+}
+
+// KnowledgeKnownByOrErr returns the KnowledgeKnownBy value or an error if the edge
+// was not loaded in eager-loading.
+func (e CharacterEdges) KnowledgeKnownByOrErr() ([]*CampaignKnowledgeKnownBy, error) {
+	if e.loadedTypes[25] {
+		return e.KnowledgeKnownBy, nil
+	}
+	return nil, &NotLoadedError{edge: "knowledge_known_by"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -836,6 +847,11 @@ func (_m *Character) QueryFactionReputations() *FactionReputationQuery {
 // QueryCombatEntries queries the "combat_entries" edge of the Character entity.
 func (_m *Character) QueryCombatEntries() *CombatEntryQuery {
 	return NewCharacterClient(_m.config).QueryCombatEntries(_m)
+}
+
+// QueryKnowledgeKnownBy queries the "knowledge_known_by" edge of the Character entity.
+func (_m *Character) QueryKnowledgeKnownBy() *CampaignKnowledgeKnownByQuery {
+	return NewCharacterClient(_m.config).QueryKnowledgeKnownBy(_m)
 }
 
 // Update returns a builder for updating this Character.

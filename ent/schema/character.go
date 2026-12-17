@@ -89,6 +89,7 @@ func (Character) Edges() []ent.Edge {
 		edge.To("character_npcs", CharacterNPC.Type),
 		edge.To("faction_reputations", FactionReputation.Type),
 		edge.To("combat_entries", CombatEntry.Type),
+		edge.To("knowledge_known_by", CampaignKnowledgeKnownBy.Type),
 	}
 }
 

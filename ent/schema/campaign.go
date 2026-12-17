@@ -39,5 +39,9 @@ func (Campaign) Edges() []ent.Edge {
 		edge.To("combat_log_entries", CombatLogEntry.Type),
 		edge.To("party_items", PartyItem.Type),
 		edge.To("session_plans", SessionPlan.Type),
+		edge.To("campaign_quests", CampaignQuest.Type),
+		edge.To("location_states", CampaignLocationState.Type),
+		edge.To("notes", CampaignNote.Type),
+		edge.To("knowledge_entries", CampaignKnowledge.Type),
 	}
 }

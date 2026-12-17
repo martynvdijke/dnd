@@ -9,8 +9,12 @@ import (
 	"villum/ent/campaign"
 	"villum/ent/campaigncalendarevent"
 	"villum/ent/campaigncharacter"
+	"villum/ent/campaignknowledge"
+	"villum/ent/campaignlocationstate"
 	"villum/ent/campaignmap"
 	"villum/ent/campaignmember"
+	"villum/ent/campaignnote"
+	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
 	"villum/ent/campaignwikipage"
@@ -341,6 +345,66 @@ func (_u *CampaignUpdate) AddSessionPlans(v ...*SessionPlan) *CampaignUpdate {
 	return _u.AddSessionPlanIDs(ids...)
 }
 
+// AddCampaignQuestIDs adds the "campaign_quests" edge to the CampaignQuest entity by IDs.
+func (_u *CampaignUpdate) AddCampaignQuestIDs(ids ...int64) *CampaignUpdate {
+	_u.mutation.AddCampaignQuestIDs(ids...)
+	return _u
+}
+
+// AddCampaignQuests adds the "campaign_quests" edges to the CampaignQuest entity.
+func (_u *CampaignUpdate) AddCampaignQuests(v ...*CampaignQuest) *CampaignUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCampaignQuestIDs(ids...)
+}
+
+// AddLocationStateIDs adds the "location_states" edge to the CampaignLocationState entity by IDs.
+func (_u *CampaignUpdate) AddLocationStateIDs(ids ...int64) *CampaignUpdate {
+	_u.mutation.AddLocationStateIDs(ids...)
+	return _u
+}
+
+// AddLocationStates adds the "location_states" edges to the CampaignLocationState entity.
+func (_u *CampaignUpdate) AddLocationStates(v ...*CampaignLocationState) *CampaignUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddLocationStateIDs(ids...)
+}
+
+// AddNoteIDs adds the "notes" edge to the CampaignNote entity by IDs.
+func (_u *CampaignUpdate) AddNoteIDs(ids ...int64) *CampaignUpdate {
+	_u.mutation.AddNoteIDs(ids...)
+	return _u
+}
+
+// AddNotes adds the "notes" edges to the CampaignNote entity.
+func (_u *CampaignUpdate) AddNotes(v ...*CampaignNote) *CampaignUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddNoteIDs(ids...)
+}
+
+// AddKnowledgeEntryIDs adds the "knowledge_entries" edge to the CampaignKnowledge entity by IDs.
+func (_u *CampaignUpdate) AddKnowledgeEntryIDs(ids ...int64) *CampaignUpdate {
+	_u.mutation.AddKnowledgeEntryIDs(ids...)
+	return _u
+}
+
+// AddKnowledgeEntries adds the "knowledge_entries" edges to the CampaignKnowledge entity.
+func (_u *CampaignUpdate) AddKnowledgeEntries(v ...*CampaignKnowledge) *CampaignUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddKnowledgeEntryIDs(ids...)
+}
+
 // Mutation returns the CampaignMutation object of the builder.
 func (_u *CampaignUpdate) Mutation() *CampaignMutation {
 	return _u.mutation
@@ -644,6 +708,90 @@ func (_u *CampaignUpdate) RemoveSessionPlans(v ...*SessionPlan) *CampaignUpdate 
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveSessionPlanIDs(ids...)
+}
+
+// ClearCampaignQuests clears all "campaign_quests" edges to the CampaignQuest entity.
+func (_u *CampaignUpdate) ClearCampaignQuests() *CampaignUpdate {
+	_u.mutation.ClearCampaignQuests()
+	return _u
+}
+
+// RemoveCampaignQuestIDs removes the "campaign_quests" edge to CampaignQuest entities by IDs.
+func (_u *CampaignUpdate) RemoveCampaignQuestIDs(ids ...int64) *CampaignUpdate {
+	_u.mutation.RemoveCampaignQuestIDs(ids...)
+	return _u
+}
+
+// RemoveCampaignQuests removes "campaign_quests" edges to CampaignQuest entities.
+func (_u *CampaignUpdate) RemoveCampaignQuests(v ...*CampaignQuest) *CampaignUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCampaignQuestIDs(ids...)
+}
+
+// ClearLocationStates clears all "location_states" edges to the CampaignLocationState entity.
+func (_u *CampaignUpdate) ClearLocationStates() *CampaignUpdate {
+	_u.mutation.ClearLocationStates()
+	return _u
+}
+
+// RemoveLocationStateIDs removes the "location_states" edge to CampaignLocationState entities by IDs.
+func (_u *CampaignUpdate) RemoveLocationStateIDs(ids ...int64) *CampaignUpdate {
+	_u.mutation.RemoveLocationStateIDs(ids...)
+	return _u
+}
+
+// RemoveLocationStates removes "location_states" edges to CampaignLocationState entities.
+func (_u *CampaignUpdate) RemoveLocationStates(v ...*CampaignLocationState) *CampaignUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveLocationStateIDs(ids...)
+}
+
+// ClearNotes clears all "notes" edges to the CampaignNote entity.
+func (_u *CampaignUpdate) ClearNotes() *CampaignUpdate {
+	_u.mutation.ClearNotes()
+	return _u
+}
+
+// RemoveNoteIDs removes the "notes" edge to CampaignNote entities by IDs.
+func (_u *CampaignUpdate) RemoveNoteIDs(ids ...int64) *CampaignUpdate {
+	_u.mutation.RemoveNoteIDs(ids...)
+	return _u
+}
+
+// RemoveNotes removes "notes" edges to CampaignNote entities.
+func (_u *CampaignUpdate) RemoveNotes(v ...*CampaignNote) *CampaignUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveNoteIDs(ids...)
+}
+
+// ClearKnowledgeEntries clears all "knowledge_entries" edges to the CampaignKnowledge entity.
+func (_u *CampaignUpdate) ClearKnowledgeEntries() *CampaignUpdate {
+	_u.mutation.ClearKnowledgeEntries()
+	return _u
+}
+
+// RemoveKnowledgeEntryIDs removes the "knowledge_entries" edge to CampaignKnowledge entities by IDs.
+func (_u *CampaignUpdate) RemoveKnowledgeEntryIDs(ids ...int64) *CampaignUpdate {
+	_u.mutation.RemoveKnowledgeEntryIDs(ids...)
+	return _u
+}
+
+// RemoveKnowledgeEntries removes "knowledge_entries" edges to CampaignKnowledge entities.
+func (_u *CampaignUpdate) RemoveKnowledgeEntries(v ...*CampaignKnowledge) *CampaignUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveKnowledgeEntryIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -1367,6 +1515,186 @@ func (_u *CampaignUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.CampaignQuestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignQuestsTable,
+			Columns: []string{campaign.CampaignQuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignquest.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCampaignQuestsIDs(); len(nodes) > 0 && !_u.mutation.CampaignQuestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignQuestsTable,
+			Columns: []string{campaign.CampaignQuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignquest.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CampaignQuestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignQuestsTable,
+			Columns: []string{campaign.CampaignQuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignquest.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.LocationStatesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.LocationStatesTable,
+			Columns: []string{campaign.LocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedLocationStatesIDs(); len(nodes) > 0 && !_u.mutation.LocationStatesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.LocationStatesTable,
+			Columns: []string{campaign.LocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.LocationStatesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.LocationStatesTable,
+			Columns: []string{campaign.LocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.NotesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.NotesTable,
+			Columns: []string{campaign.NotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnote.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedNotesIDs(); len(nodes) > 0 && !_u.mutation.NotesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.NotesTable,
+			Columns: []string{campaign.NotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnote.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.NotesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.NotesTable,
+			Columns: []string{campaign.NotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnote.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.KnowledgeEntriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.KnowledgeEntriesTable,
+			Columns: []string{campaign.KnowledgeEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledge.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedKnowledgeEntriesIDs(); len(nodes) > 0 && !_u.mutation.KnowledgeEntriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.KnowledgeEntriesTable,
+			Columns: []string{campaign.KnowledgeEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledge.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.KnowledgeEntriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.KnowledgeEntriesTable,
+			Columns: []string{campaign.KnowledgeEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledge.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{campaign.Label}
@@ -1686,6 +2014,66 @@ func (_u *CampaignUpdateOne) AddSessionPlans(v ...*SessionPlan) *CampaignUpdateO
 	return _u.AddSessionPlanIDs(ids...)
 }
 
+// AddCampaignQuestIDs adds the "campaign_quests" edge to the CampaignQuest entity by IDs.
+func (_u *CampaignUpdateOne) AddCampaignQuestIDs(ids ...int64) *CampaignUpdateOne {
+	_u.mutation.AddCampaignQuestIDs(ids...)
+	return _u
+}
+
+// AddCampaignQuests adds the "campaign_quests" edges to the CampaignQuest entity.
+func (_u *CampaignUpdateOne) AddCampaignQuests(v ...*CampaignQuest) *CampaignUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCampaignQuestIDs(ids...)
+}
+
+// AddLocationStateIDs adds the "location_states" edge to the CampaignLocationState entity by IDs.
+func (_u *CampaignUpdateOne) AddLocationStateIDs(ids ...int64) *CampaignUpdateOne {
+	_u.mutation.AddLocationStateIDs(ids...)
+	return _u
+}
+
+// AddLocationStates adds the "location_states" edges to the CampaignLocationState entity.
+func (_u *CampaignUpdateOne) AddLocationStates(v ...*CampaignLocationState) *CampaignUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddLocationStateIDs(ids...)
+}
+
+// AddNoteIDs adds the "notes" edge to the CampaignNote entity by IDs.
+func (_u *CampaignUpdateOne) AddNoteIDs(ids ...int64) *CampaignUpdateOne {
+	_u.mutation.AddNoteIDs(ids...)
+	return _u
+}
+
+// AddNotes adds the "notes" edges to the CampaignNote entity.
+func (_u *CampaignUpdateOne) AddNotes(v ...*CampaignNote) *CampaignUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddNoteIDs(ids...)
+}
+
+// AddKnowledgeEntryIDs adds the "knowledge_entries" edge to the CampaignKnowledge entity by IDs.
+func (_u *CampaignUpdateOne) AddKnowledgeEntryIDs(ids ...int64) *CampaignUpdateOne {
+	_u.mutation.AddKnowledgeEntryIDs(ids...)
+	return _u
+}
+
+// AddKnowledgeEntries adds the "knowledge_entries" edges to the CampaignKnowledge entity.
+func (_u *CampaignUpdateOne) AddKnowledgeEntries(v ...*CampaignKnowledge) *CampaignUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddKnowledgeEntryIDs(ids...)
+}
+
 // Mutation returns the CampaignMutation object of the builder.
 func (_u *CampaignUpdateOne) Mutation() *CampaignMutation {
 	return _u.mutation
@@ -1989,6 +2377,90 @@ func (_u *CampaignUpdateOne) RemoveSessionPlans(v ...*SessionPlan) *CampaignUpda
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveSessionPlanIDs(ids...)
+}
+
+// ClearCampaignQuests clears all "campaign_quests" edges to the CampaignQuest entity.
+func (_u *CampaignUpdateOne) ClearCampaignQuests() *CampaignUpdateOne {
+	_u.mutation.ClearCampaignQuests()
+	return _u
+}
+
+// RemoveCampaignQuestIDs removes the "campaign_quests" edge to CampaignQuest entities by IDs.
+func (_u *CampaignUpdateOne) RemoveCampaignQuestIDs(ids ...int64) *CampaignUpdateOne {
+	_u.mutation.RemoveCampaignQuestIDs(ids...)
+	return _u
+}
+
+// RemoveCampaignQuests removes "campaign_quests" edges to CampaignQuest entities.
+func (_u *CampaignUpdateOne) RemoveCampaignQuests(v ...*CampaignQuest) *CampaignUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCampaignQuestIDs(ids...)
+}
+
+// ClearLocationStates clears all "location_states" edges to the CampaignLocationState entity.
+func (_u *CampaignUpdateOne) ClearLocationStates() *CampaignUpdateOne {
+	_u.mutation.ClearLocationStates()
+	return _u
+}
+
+// RemoveLocationStateIDs removes the "location_states" edge to CampaignLocationState entities by IDs.
+func (_u *CampaignUpdateOne) RemoveLocationStateIDs(ids ...int64) *CampaignUpdateOne {
+	_u.mutation.RemoveLocationStateIDs(ids...)
+	return _u
+}
+
+// RemoveLocationStates removes "location_states" edges to CampaignLocationState entities.
+func (_u *CampaignUpdateOne) RemoveLocationStates(v ...*CampaignLocationState) *CampaignUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveLocationStateIDs(ids...)
+}
+
+// ClearNotes clears all "notes" edges to the CampaignNote entity.
+func (_u *CampaignUpdateOne) ClearNotes() *CampaignUpdateOne {
+	_u.mutation.ClearNotes()
+	return _u
+}
+
+// RemoveNoteIDs removes the "notes" edge to CampaignNote entities by IDs.
+func (_u *CampaignUpdateOne) RemoveNoteIDs(ids ...int64) *CampaignUpdateOne {
+	_u.mutation.RemoveNoteIDs(ids...)
+	return _u
+}
+
+// RemoveNotes removes "notes" edges to CampaignNote entities.
+func (_u *CampaignUpdateOne) RemoveNotes(v ...*CampaignNote) *CampaignUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveNoteIDs(ids...)
+}
+
+// ClearKnowledgeEntries clears all "knowledge_entries" edges to the CampaignKnowledge entity.
+func (_u *CampaignUpdateOne) ClearKnowledgeEntries() *CampaignUpdateOne {
+	_u.mutation.ClearKnowledgeEntries()
+	return _u
+}
+
+// RemoveKnowledgeEntryIDs removes the "knowledge_entries" edge to CampaignKnowledge entities by IDs.
+func (_u *CampaignUpdateOne) RemoveKnowledgeEntryIDs(ids ...int64) *CampaignUpdateOne {
+	_u.mutation.RemoveKnowledgeEntryIDs(ids...)
+	return _u
+}
+
+// RemoveKnowledgeEntries removes "knowledge_entries" edges to CampaignKnowledge entities.
+func (_u *CampaignUpdateOne) RemoveKnowledgeEntries(v ...*CampaignKnowledge) *CampaignUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveKnowledgeEntryIDs(ids...)
 }
 
 // Where appends a list predicates to the CampaignUpdate builder.
@@ -2735,6 +3207,186 @@ func (_u *CampaignUpdateOne) sqlSave(ctx context.Context) (_node *Campaign, err 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(sessionplan.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CampaignQuestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignQuestsTable,
+			Columns: []string{campaign.CampaignQuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignquest.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCampaignQuestsIDs(); len(nodes) > 0 && !_u.mutation.CampaignQuestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignQuestsTable,
+			Columns: []string{campaign.CampaignQuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignquest.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CampaignQuestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignQuestsTable,
+			Columns: []string{campaign.CampaignQuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignquest.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.LocationStatesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.LocationStatesTable,
+			Columns: []string{campaign.LocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedLocationStatesIDs(); len(nodes) > 0 && !_u.mutation.LocationStatesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.LocationStatesTable,
+			Columns: []string{campaign.LocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.LocationStatesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.LocationStatesTable,
+			Columns: []string{campaign.LocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.NotesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.NotesTable,
+			Columns: []string{campaign.NotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnote.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedNotesIDs(); len(nodes) > 0 && !_u.mutation.NotesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.NotesTable,
+			Columns: []string{campaign.NotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnote.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.NotesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.NotesTable,
+			Columns: []string{campaign.NotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnote.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.KnowledgeEntriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.KnowledgeEntriesTable,
+			Columns: []string{campaign.KnowledgeEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledge.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedKnowledgeEntriesIDs(); len(nodes) > 0 && !_u.mutation.KnowledgeEntriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.KnowledgeEntriesTable,
+			Columns: []string{campaign.KnowledgeEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledge.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.KnowledgeEntriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.KnowledgeEntriesTable,
+			Columns: []string{campaign.KnowledgeEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledge.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

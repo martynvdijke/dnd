@@ -11,7 +11,7 @@ vi.mock('./lib/dom', async (importOriginal) => {
   return { ...orig, toast: (...a: unknown[]) => toastMock(...a) };
 });
 
-import { enterDefaultView, continueAsDm, selectCampaign } from './selection';
+import { enterDefaultView, continueAsDm, selectCampaign, loadCampaignPicker, clearCampaignPickerSearch, adoptCampaign } from './selection';
 import { setCurrentCampaign, setCurrentChar, currentChar } from './lib/state';
 
 const storage: Record<string, string> = {};
@@ -30,7 +30,7 @@ beforeEach(() => {
   setCurrentCampaign(null);
   setCurrentChar(null);
   delete (window as any).showParty;
-  document.body.innerHTML = '<div id="campaignPickerList"></div><div id="characterPickerList"></div><button id="continueAsDmBtn"></button>';
+  document.body.innerHTML = '<div id="campaignPickerView"><div id="campaignPickerList"></div></div><div id="characterPickerList"></div><button id="continueAsDmBtn"></button>';
 });
 
 describe('role-aware campaign selection', () => {
@@ -74,5 +74,102 @@ describe('role-aware campaign selection', () => {
     continueAsDm(4);
     expect(currentChar).toBeNull();
     expect((window as any).showParty).toHaveBeenCalled();
+  });
+});
+
+
+const sampleCampaigns = [
+  {
+    id: 1, name: 'Alpha Chronicles', party_name: 'The Bright Blades', my_role: 'player',
+    member_count: 3, character_count: 2, active_quest_count: 1, current_location: 'Waterdeep',
+    last_activity_at: '2026-01-01T10:00:00Z', created_at: '2025-12-01T10:00:00Z',
+  },
+  {
+    id: 2, name: 'Zeta Depths', party_name: 'Deep Delvers', my_role: 'dm',
+    member_count: 1, character_count: 1, active_quest_count: 0,
+    current_location: { location_name: 'Neverwinter' }, last_activity_at: '2025-06-01T10:00:00Z',
+    created_at: '2025-05-01T10:00:00Z',
+  },
+];
+
+describe('campaign picker toolbar, cards and sorting', () => {
+  it('renders richer cards with counts, role, location and activity', async () => {
+    apiMock.mockResolvedValue(sampleCampaigns);
+    await loadCampaignPicker();
+    const html = document.getElementById('campaignPickerList')!.innerHTML;
+    expect(html).toContain('The Bright Blades');
+    expect(html).toContain('3 members');
+    expect(html).toContain('2 characters');
+    expect(html).toContain('1 active quest');
+    expect(html).toContain('Waterdeep');
+    expect(html).toContain('Last active');
+    expect(html).toContain('DM');
+    expect(html).toContain('Neverwinter');
+    expect(document.querySelector('[data-testid="campaign-picker-search"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="campaign-picker-sort"]')).toBeTruthy();
+    expect((document.getElementById('campaignPickerToolbar') as HTMLElement).style.display).toBe('flex');
+  });
+
+  it('filters cards by search and shows a no-match state that can be cleared', async () => {
+    apiMock.mockResolvedValue(sampleCampaigns);
+    await loadCampaignPicker();
+    const search = document.getElementById('campaignPickerSearch') as HTMLInputElement;
+    search.value = 'neverwinter';
+    search.dispatchEvent(new Event('input'));
+    let cards = document.querySelectorAll('[data-testid="campaign-picker-card"]');
+    expect(cards.length).toBe(1);
+    expect(cards[0].textContent).toContain('Zeta Depths');
+
+    search.value = 'does-not-exist';
+    search.dispatchEvent(new Event('input'));
+    expect(document.querySelector('[data-testid="campaign-picker-no-match"]')).toBeTruthy();
+    expect(document.querySelectorAll('[data-testid="campaign-picker-card"]').length).toBe(0);
+
+    clearCampaignPickerSearch();
+    cards = document.querySelectorAll('[data-testid="campaign-picker-card"]');
+    expect(cards.length).toBe(2);
+    expect((document.getElementById('campaignPickerSearch') as HTMLInputElement).value).toBe('');
+  });
+
+  it('sorts by name, role and recently played with local recency winning', async () => {
+    apiMock.mockResolvedValue(sampleCampaigns);
+    await loadCampaignPicker();
+    const sort = document.getElementById('campaignPickerSort') as HTMLSelectElement;
+    const firstCard = () => document.querySelector('[data-testid="campaign-picker-card"]')!.textContent || '';
+
+    sort.value = 'name';
+    sort.dispatchEvent(new Event('change'));
+    expect(firstCard()).toContain('Alpha Chronicles');
+
+    sort.value = 'role';
+    sort.dispatchEvent(new Event('change'));
+    expect(firstCard()).toContain('Zeta Depths');
+
+    sort.value = 'recent';
+    sort.dispatchEvent(new Event('change'));
+    // Server last_activity_at puts Alpha first...
+    expect(firstCard()).toContain('Alpha Chronicles');
+    // ...until the user has locally opened Zeta more recently.
+    localStorage.setItem('villum_campaign_recency', JSON.stringify({ '2': Date.now() }));
+    sort.dispatchEvent(new Event('change'));
+    expect(firstCard()).toContain('Zeta Depths');
+  });
+
+  it('shows the empty state and hides the toolbar when there are no campaigns', async () => {
+    apiMock.mockResolvedValue([]);
+    await loadCampaignPicker();
+    const html = document.getElementById('campaignPickerList')!.innerHTML;
+    expect(html).toContain('You are not part of any campaign yet.');
+    expect(html).toContain('create-campaign-from-picker');
+    expect((document.getElementById('campaignPickerToolbar') as HTMLElement).style.display).toBe('none');
+  });
+
+  it('records local recency when adopting or selecting a campaign', async () => {
+    adoptCampaign({ id: 12, name: 'Local Camp', my_role: 'player' });
+    expect(JSON.parse(localStorage.getItem('villum_campaign_recency')!)['12']).toBeGreaterThan(0);
+    apiMock.mockResolvedValue([{ id: 7, name: 'Curse of Strahd', my_role: 'dm' }]);
+    (window as any).showParty = vi.fn();
+    await selectCampaign(7);
+    expect(JSON.parse(localStorage.getItem('villum_campaign_recency')!)['7']).toBeGreaterThan(0);
   });
 });

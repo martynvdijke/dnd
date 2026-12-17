@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"villum/ent/campaignlocationstate"
 	"villum/ent/characterlocation"
 	"villum/ent/location"
 	"villum/ent/user"
@@ -163,6 +164,21 @@ func (_c *LocationCreate) AddCharacterLocations(v ...*CharacterLocation) *Locati
 		ids[i] = v[i].ID
 	}
 	return _c.AddCharacterLocationIDs(ids...)
+}
+
+// AddCampaignLocationStateIDs adds the "campaign_location_states" edge to the CampaignLocationState entity by IDs.
+func (_c *LocationCreate) AddCampaignLocationStateIDs(ids ...int64) *LocationCreate {
+	_c.mutation.AddCampaignLocationStateIDs(ids...)
+	return _c
+}
+
+// AddCampaignLocationStates adds the "campaign_location_states" edges to the CampaignLocationState entity.
+func (_c *LocationCreate) AddCampaignLocationStates(v ...*CampaignLocationState) *LocationCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddCampaignLocationStateIDs(ids...)
 }
 
 // Mutation returns the LocationMutation object of the builder.
@@ -350,6 +366,22 @@ func (_c *LocationCreate) createSpec() (*Location, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(characterlocation.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CampaignLocationStatesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   location.CampaignLocationStatesTable,
+			Columns: []string{location.CampaignLocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

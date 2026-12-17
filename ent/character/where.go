@@ -3139,6 +3139,29 @@ func HasCombatEntriesWith(preds ...predicate.CombatEntry) predicate.Character {
 	})
 }
 
+// HasKnowledgeKnownBy applies the HasEdge predicate on the "knowledge_known_by" edge.
+func HasKnowledgeKnownBy() predicate.Character {
+	return predicate.Character(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, KnowledgeKnownByTable, KnowledgeKnownByColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasKnowledgeKnownByWith applies the HasEdge predicate on the "knowledge_known_by" edge with a given conditions (other predicates).
+func HasKnowledgeKnownByWith(preds ...predicate.CampaignKnowledgeKnownBy) predicate.Character {
+	return predicate.Character(func(s *sql.Selector) {
+		step := newKnowledgeKnownByStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Character) predicate.Character {
 	return predicate.Character(sql.AndPredicates(predicates...))

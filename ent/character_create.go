@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"villum/ent/campaigncharacter"
+	"villum/ent/campaignknowledgeknownby"
 	"villum/ent/character"
 	"villum/ent/characterclass"
 	"villum/ent/charactercondition"
@@ -1039,6 +1040,21 @@ func (_c *CharacterCreate) AddCombatEntries(v ...*CombatEntry) *CharacterCreate 
 	return _c.AddCombatEntryIDs(ids...)
 }
 
+// AddKnowledgeKnownByIDs adds the "knowledge_known_by" edge to the CampaignKnowledgeKnownBy entity by IDs.
+func (_c *CharacterCreate) AddKnowledgeKnownByIDs(ids ...int64) *CharacterCreate {
+	_c.mutation.AddKnowledgeKnownByIDs(ids...)
+	return _c
+}
+
+// AddKnowledgeKnownBy adds the "knowledge_known_by" edges to the CampaignKnowledgeKnownBy entity.
+func (_c *CharacterCreate) AddKnowledgeKnownBy(v ...*CampaignKnowledgeKnownBy) *CharacterCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddKnowledgeKnownByIDs(ids...)
+}
+
 // Mutation returns the CharacterMutation object of the builder.
 func (_c *CharacterCreate) Mutation() *CharacterMutation {
 	return _c.mutation
@@ -1974,6 +1990,22 @@ func (_c *CharacterCreate) createSpec() (*Character, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(combatentry.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.KnowledgeKnownByIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   character.KnowledgeKnownByTable,
+			Columns: []string{character.KnowledgeKnownByColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledgeknownby.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

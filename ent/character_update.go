@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"villum/ent/campaigncharacter"
+	"villum/ent/campaignknowledgeknownby"
 	"villum/ent/character"
 	"villum/ent/characterclass"
 	"villum/ent/charactercondition"
@@ -1240,6 +1241,21 @@ func (_u *CharacterUpdate) AddCombatEntries(v ...*CombatEntry) *CharacterUpdate 
 	return _u.AddCombatEntryIDs(ids...)
 }
 
+// AddKnowledgeKnownByIDs adds the "knowledge_known_by" edge to the CampaignKnowledgeKnownBy entity by IDs.
+func (_u *CharacterUpdate) AddKnowledgeKnownByIDs(ids ...int64) *CharacterUpdate {
+	_u.mutation.AddKnowledgeKnownByIDs(ids...)
+	return _u
+}
+
+// AddKnowledgeKnownBy adds the "knowledge_known_by" edges to the CampaignKnowledgeKnownBy entity.
+func (_u *CharacterUpdate) AddKnowledgeKnownBy(v ...*CampaignKnowledgeKnownBy) *CharacterUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddKnowledgeKnownByIDs(ids...)
+}
+
 // Mutation returns the CharacterMutation object of the builder.
 func (_u *CharacterUpdate) Mutation() *CharacterMutation {
 	return _u.mutation
@@ -1753,6 +1769,27 @@ func (_u *CharacterUpdate) RemoveCombatEntries(v ...*CombatEntry) *CharacterUpda
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveCombatEntryIDs(ids...)
+}
+
+// ClearKnowledgeKnownBy clears all "knowledge_known_by" edges to the CampaignKnowledgeKnownBy entity.
+func (_u *CharacterUpdate) ClearKnowledgeKnownBy() *CharacterUpdate {
+	_u.mutation.ClearKnowledgeKnownBy()
+	return _u
+}
+
+// RemoveKnowledgeKnownByIDs removes the "knowledge_known_by" edge to CampaignKnowledgeKnownBy entities by IDs.
+func (_u *CharacterUpdate) RemoveKnowledgeKnownByIDs(ids ...int64) *CharacterUpdate {
+	_u.mutation.RemoveKnowledgeKnownByIDs(ids...)
+	return _u
+}
+
+// RemoveKnowledgeKnownBy removes "knowledge_known_by" edges to CampaignKnowledgeKnownBy entities.
+func (_u *CharacterUpdate) RemoveKnowledgeKnownBy(v ...*CampaignKnowledgeKnownBy) *CharacterUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveKnowledgeKnownByIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -3127,6 +3164,51 @@ func (_u *CharacterUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.KnowledgeKnownByCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   character.KnowledgeKnownByTable,
+			Columns: []string{character.KnowledgeKnownByColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledgeknownby.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedKnowledgeKnownByIDs(); len(nodes) > 0 && !_u.mutation.KnowledgeKnownByCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   character.KnowledgeKnownByTable,
+			Columns: []string{character.KnowledgeKnownByColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledgeknownby.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.KnowledgeKnownByIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   character.KnowledgeKnownByTable,
+			Columns: []string{character.KnowledgeKnownByColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledgeknownby.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{character.Label}
@@ -4335,6 +4417,21 @@ func (_u *CharacterUpdateOne) AddCombatEntries(v ...*CombatEntry) *CharacterUpda
 	return _u.AddCombatEntryIDs(ids...)
 }
 
+// AddKnowledgeKnownByIDs adds the "knowledge_known_by" edge to the CampaignKnowledgeKnownBy entity by IDs.
+func (_u *CharacterUpdateOne) AddKnowledgeKnownByIDs(ids ...int64) *CharacterUpdateOne {
+	_u.mutation.AddKnowledgeKnownByIDs(ids...)
+	return _u
+}
+
+// AddKnowledgeKnownBy adds the "knowledge_known_by" edges to the CampaignKnowledgeKnownBy entity.
+func (_u *CharacterUpdateOne) AddKnowledgeKnownBy(v ...*CampaignKnowledgeKnownBy) *CharacterUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddKnowledgeKnownByIDs(ids...)
+}
+
 // Mutation returns the CharacterMutation object of the builder.
 func (_u *CharacterUpdateOne) Mutation() *CharacterMutation {
 	return _u.mutation
@@ -4848,6 +4945,27 @@ func (_u *CharacterUpdateOne) RemoveCombatEntries(v ...*CombatEntry) *CharacterU
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveCombatEntryIDs(ids...)
+}
+
+// ClearKnowledgeKnownBy clears all "knowledge_known_by" edges to the CampaignKnowledgeKnownBy entity.
+func (_u *CharacterUpdateOne) ClearKnowledgeKnownBy() *CharacterUpdateOne {
+	_u.mutation.ClearKnowledgeKnownBy()
+	return _u
+}
+
+// RemoveKnowledgeKnownByIDs removes the "knowledge_known_by" edge to CampaignKnowledgeKnownBy entities by IDs.
+func (_u *CharacterUpdateOne) RemoveKnowledgeKnownByIDs(ids ...int64) *CharacterUpdateOne {
+	_u.mutation.RemoveKnowledgeKnownByIDs(ids...)
+	return _u
+}
+
+// RemoveKnowledgeKnownBy removes "knowledge_known_by" edges to CampaignKnowledgeKnownBy entities.
+func (_u *CharacterUpdateOne) RemoveKnowledgeKnownBy(v ...*CampaignKnowledgeKnownBy) *CharacterUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveKnowledgeKnownByIDs(ids...)
 }
 
 // Where appends a list predicates to the CharacterUpdate builder.
@@ -6245,6 +6363,51 @@ func (_u *CharacterUpdateOne) sqlSave(ctx context.Context) (_node *Character, er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(combatentry.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.KnowledgeKnownByCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   character.KnowledgeKnownByTable,
+			Columns: []string{character.KnowledgeKnownByColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledgeknownby.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedKnowledgeKnownByIDs(); len(nodes) > 0 && !_u.mutation.KnowledgeKnownByCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   character.KnowledgeKnownByTable,
+			Columns: []string{character.KnowledgeKnownByColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledgeknownby.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.KnowledgeKnownByIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   character.KnowledgeKnownByTable,
+			Columns: []string{character.KnowledgeKnownByColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledgeknownby.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

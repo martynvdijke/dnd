@@ -7,9 +7,14 @@ import (
 	"villum/ent/backupsetting"
 	"villum/ent/campaign"
 	"villum/ent/campaigncalendarevent"
+	"villum/ent/campaignknowledge"
+	"villum/ent/campaignknowledgeknownby"
+	"villum/ent/campaignlocationstate"
 	"villum/ent/campaignmap"
 	"villum/ent/campaignmappin"
 	"villum/ent/campaignmember"
+	"villum/ent/campaignnote"
+	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
 	"villum/ent/campaignwikipage"
@@ -137,6 +142,60 @@ func init() {
 	campaigncalendareventDescCreatedAt := campaigncalendareventFields[7].Descriptor()
 	// campaigncalendarevent.DefaultCreatedAt holds the default value on creation for the created_at field.
 	campaigncalendarevent.DefaultCreatedAt = campaigncalendareventDescCreatedAt.Default.(string)
+	campaignknowledgeFields := schema.CampaignKnowledge{}.Fields()
+	_ = campaignknowledgeFields
+	// campaignknowledgeDescContent is the schema descriptor for content field.
+	campaignknowledgeDescContent := campaignknowledgeFields[3].Descriptor()
+	// campaignknowledge.DefaultContent holds the default value on creation for the content field.
+	campaignknowledge.DefaultContent = campaignknowledgeDescContent.Default.(string)
+	// campaignknowledgeDescSource is the schema descriptor for source field.
+	campaignknowledgeDescSource := campaignknowledgeFields[4].Descriptor()
+	// campaignknowledge.DefaultSource holds the default value on creation for the source field.
+	campaignknowledge.DefaultSource = campaignknowledgeDescSource.Default.(string)
+	// campaignknowledgeDescStatus is the schema descriptor for status field.
+	campaignknowledgeDescStatus := campaignknowledgeFields[5].Descriptor()
+	// campaignknowledge.DefaultStatus holds the default value on creation for the status field.
+	campaignknowledge.DefaultStatus = campaignknowledgeDescStatus.Default.(string)
+	// campaignknowledgeDescShared is the schema descriptor for shared field.
+	campaignknowledgeDescShared := campaignknowledgeFields[6].Descriptor()
+	// campaignknowledge.DefaultShared holds the default value on creation for the shared field.
+	campaignknowledge.DefaultShared = campaignknowledgeDescShared.Default.(bool)
+	// campaignknowledgeDescStatusHistory is the schema descriptor for status_history field.
+	campaignknowledgeDescStatusHistory := campaignknowledgeFields[7].Descriptor()
+	// campaignknowledge.DefaultStatusHistory holds the default value on creation for the status_history field.
+	campaignknowledge.DefaultStatusHistory = campaignknowledgeDescStatusHistory.Default.(string)
+	// campaignknowledgeDescCreatedAt is the schema descriptor for created_at field.
+	campaignknowledgeDescCreatedAt := campaignknowledgeFields[8].Descriptor()
+	// campaignknowledge.DefaultCreatedAt holds the default value on creation for the created_at field.
+	campaignknowledge.DefaultCreatedAt = campaignknowledgeDescCreatedAt.Default.(string)
+	// campaignknowledgeDescUpdatedAt is the schema descriptor for updated_at field.
+	campaignknowledgeDescUpdatedAt := campaignknowledgeFields[9].Descriptor()
+	// campaignknowledge.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	campaignknowledge.DefaultUpdatedAt = campaignknowledgeDescUpdatedAt.Default.(string)
+	campaignknowledgeknownbyFields := schema.CampaignKnowledgeKnownBy{}.Fields()
+	_ = campaignknowledgeknownbyFields
+	// campaignknowledgeknownbyDescCreatedAt is the schema descriptor for created_at field.
+	campaignknowledgeknownbyDescCreatedAt := campaignknowledgeknownbyFields[3].Descriptor()
+	// campaignknowledgeknownby.DefaultCreatedAt holds the default value on creation for the created_at field.
+	campaignknowledgeknownby.DefaultCreatedAt = campaignknowledgeknownbyDescCreatedAt.Default.(string)
+	campaignlocationstateFields := schema.CampaignLocationState{}.Fields()
+	_ = campaignlocationstateFields
+	// campaignlocationstateDescRelationship is the schema descriptor for relationship field.
+	campaignlocationstateDescRelationship := campaignlocationstateFields[3].Descriptor()
+	// campaignlocationstate.DefaultRelationship holds the default value on creation for the relationship field.
+	campaignlocationstate.DefaultRelationship = campaignlocationstateDescRelationship.Default.(string)
+	// campaignlocationstateDescNotes is the schema descriptor for notes field.
+	campaignlocationstateDescNotes := campaignlocationstateFields[4].Descriptor()
+	// campaignlocationstate.DefaultNotes holds the default value on creation for the notes field.
+	campaignlocationstate.DefaultNotes = campaignlocationstateDescNotes.Default.(string)
+	// campaignlocationstateDescCreatedAt is the schema descriptor for created_at field.
+	campaignlocationstateDescCreatedAt := campaignlocationstateFields[6].Descriptor()
+	// campaignlocationstate.DefaultCreatedAt holds the default value on creation for the created_at field.
+	campaignlocationstate.DefaultCreatedAt = campaignlocationstateDescCreatedAt.Default.(string)
+	// campaignlocationstateDescUpdatedAt is the schema descriptor for updated_at field.
+	campaignlocationstateDescUpdatedAt := campaignlocationstateFields[7].Descriptor()
+	// campaignlocationstate.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	campaignlocationstate.DefaultUpdatedAt = campaignlocationstateDescUpdatedAt.Default.(string)
 	campaignmapFields := schema.CampaignMap{}.Fields()
 	_ = campaignmapFields
 	// campaignmapDescImageURL is the schema descriptor for image_url field.
@@ -215,6 +274,58 @@ func init() {
 	campaignmemberDescRole := campaignmemberFields[3].Descriptor()
 	// campaignmember.DefaultRole holds the default value on creation for the role field.
 	campaignmember.DefaultRole = campaignmemberDescRole.Default.(string)
+	campaignnoteFields := schema.CampaignNote{}.Fields()
+	_ = campaignnoteFields
+	// campaignnoteDescContent is the schema descriptor for content field.
+	campaignnoteDescContent := campaignnoteFields[3].Descriptor()
+	// campaignnote.DefaultContent holds the default value on creation for the content field.
+	campaignnote.DefaultContent = campaignnoteDescContent.Default.(string)
+	// campaignnoteDescVisibility is the schema descriptor for visibility field.
+	campaignnoteDescVisibility := campaignnoteFields[4].Descriptor()
+	// campaignnote.DefaultVisibility holds the default value on creation for the visibility field.
+	campaignnote.DefaultVisibility = campaignnoteDescVisibility.Default.(string)
+	// campaignnoteDescStatus is the schema descriptor for status field.
+	campaignnoteDescStatus := campaignnoteFields[5].Descriptor()
+	// campaignnote.DefaultStatus holds the default value on creation for the status field.
+	campaignnote.DefaultStatus = campaignnoteDescStatus.Default.(string)
+	// campaignnoteDescLinkedType is the schema descriptor for linked_type field.
+	campaignnoteDescLinkedType := campaignnoteFields[6].Descriptor()
+	// campaignnote.DefaultLinkedType holds the default value on creation for the linked_type field.
+	campaignnote.DefaultLinkedType = campaignnoteDescLinkedType.Default.(string)
+	// campaignnoteDescCreatedBy is the schema descriptor for created_by field.
+	campaignnoteDescCreatedBy := campaignnoteFields[8].Descriptor()
+	// campaignnote.DefaultCreatedBy holds the default value on creation for the created_by field.
+	campaignnote.DefaultCreatedBy = campaignnoteDescCreatedBy.Default.(int64)
+	// campaignnoteDescCreatedAt is the schema descriptor for created_at field.
+	campaignnoteDescCreatedAt := campaignnoteFields[9].Descriptor()
+	// campaignnote.DefaultCreatedAt holds the default value on creation for the created_at field.
+	campaignnote.DefaultCreatedAt = campaignnoteDescCreatedAt.Default.(string)
+	// campaignnoteDescUpdatedAt is the schema descriptor for updated_at field.
+	campaignnoteDescUpdatedAt := campaignnoteFields[10].Descriptor()
+	// campaignnote.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	campaignnote.DefaultUpdatedAt = campaignnoteDescUpdatedAt.Default.(string)
+	campaignquestFields := schema.CampaignQuest{}.Fields()
+	_ = campaignquestFields
+	// campaignquestDescDescription is the schema descriptor for description field.
+	campaignquestDescDescription := campaignquestFields[3].Descriptor()
+	// campaignquest.DefaultDescription holds the default value on creation for the description field.
+	campaignquest.DefaultDescription = campaignquestDescDescription.Default.(string)
+	// campaignquestDescStatus is the schema descriptor for status field.
+	campaignquestDescStatus := campaignquestFields[4].Descriptor()
+	// campaignquest.DefaultStatus holds the default value on creation for the status field.
+	campaignquest.DefaultStatus = campaignquestDescStatus.Default.(string)
+	// campaignquestDescNotes is the schema descriptor for notes field.
+	campaignquestDescNotes := campaignquestFields[5].Descriptor()
+	// campaignquest.DefaultNotes holds the default value on creation for the notes field.
+	campaignquest.DefaultNotes = campaignquestDescNotes.Default.(string)
+	// campaignquestDescCreatedAt is the schema descriptor for created_at field.
+	campaignquestDescCreatedAt := campaignquestFields[6].Descriptor()
+	// campaignquest.DefaultCreatedAt holds the default value on creation for the created_at field.
+	campaignquest.DefaultCreatedAt = campaignquestDescCreatedAt.Default.(string)
+	// campaignquestDescUpdatedAt is the schema descriptor for updated_at field.
+	campaignquestDescUpdatedAt := campaignquestFields[7].Descriptor()
+	// campaignquest.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	campaignquest.DefaultUpdatedAt = campaignquestDescUpdatedAt.Default.(string)
 	campaignrecapFields := schema.CampaignRecap{}.Fields()
 	_ = campaignrecapFields
 	// campaignrecapDescContent is the schema descriptor for content field.
