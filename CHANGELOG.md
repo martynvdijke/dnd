@@ -1,3 +1,10 @@
+## [3.13.1](https://github.com/martynvdijke/dnd/compare/v3.13.0...v3.13.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **campaign-hub:** add campaign map upload to locations tab ([#294](https://github.com/martynvdijke/dnd/issues/294)) ([ccfa673](https://github.com/martynvdijke/dnd/commit/ccfa673e0ecd0dbe8d4118a64327f72acfddaef3))
+
 # [3.13.0](https://github.com/martynvdijke/dnd/compare/v3.12.1...v3.13.0) (2026-12-17)
 
 
