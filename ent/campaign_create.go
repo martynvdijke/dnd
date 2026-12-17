@@ -9,8 +9,12 @@ import (
 	"villum/ent/campaign"
 	"villum/ent/campaigncalendarevent"
 	"villum/ent/campaigncharacter"
+	"villum/ent/campaignknowledge"
+	"villum/ent/campaignlocationstate"
 	"villum/ent/campaignmap"
 	"villum/ent/campaignmember"
+	"villum/ent/campaignnote"
+	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
 	"villum/ent/campaignwikipage"
@@ -323,6 +327,66 @@ func (_c *CampaignCreate) AddSessionPlans(v ...*SessionPlan) *CampaignCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddSessionPlanIDs(ids...)
+}
+
+// AddCampaignQuestIDs adds the "campaign_quests" edge to the CampaignQuest entity by IDs.
+func (_c *CampaignCreate) AddCampaignQuestIDs(ids ...int64) *CampaignCreate {
+	_c.mutation.AddCampaignQuestIDs(ids...)
+	return _c
+}
+
+// AddCampaignQuests adds the "campaign_quests" edges to the CampaignQuest entity.
+func (_c *CampaignCreate) AddCampaignQuests(v ...*CampaignQuest) *CampaignCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddCampaignQuestIDs(ids...)
+}
+
+// AddLocationStateIDs adds the "location_states" edge to the CampaignLocationState entity by IDs.
+func (_c *CampaignCreate) AddLocationStateIDs(ids ...int64) *CampaignCreate {
+	_c.mutation.AddLocationStateIDs(ids...)
+	return _c
+}
+
+// AddLocationStates adds the "location_states" edges to the CampaignLocationState entity.
+func (_c *CampaignCreate) AddLocationStates(v ...*CampaignLocationState) *CampaignCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddLocationStateIDs(ids...)
+}
+
+// AddNoteIDs adds the "notes" edge to the CampaignNote entity by IDs.
+func (_c *CampaignCreate) AddNoteIDs(ids ...int64) *CampaignCreate {
+	_c.mutation.AddNoteIDs(ids...)
+	return _c
+}
+
+// AddNotes adds the "notes" edges to the CampaignNote entity.
+func (_c *CampaignCreate) AddNotes(v ...*CampaignNote) *CampaignCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddNoteIDs(ids...)
+}
+
+// AddKnowledgeEntryIDs adds the "knowledge_entries" edge to the CampaignKnowledge entity by IDs.
+func (_c *CampaignCreate) AddKnowledgeEntryIDs(ids ...int64) *CampaignCreate {
+	_c.mutation.AddKnowledgeEntryIDs(ids...)
+	return _c
+}
+
+// AddKnowledgeEntries adds the "knowledge_entries" edges to the CampaignKnowledge entity.
+func (_c *CampaignCreate) AddKnowledgeEntries(v ...*CampaignKnowledge) *CampaignCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddKnowledgeEntryIDs(ids...)
 }
 
 // Mutation returns the CampaignMutation object of the builder.
@@ -688,6 +752,70 @@ func (_c *CampaignCreate) createSpec() (*Campaign, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(sessionplan.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CampaignQuestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignQuestsTable,
+			Columns: []string{campaign.CampaignQuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignquest.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.LocationStatesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.LocationStatesTable,
+			Columns: []string{campaign.LocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.NotesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.NotesTable,
+			Columns: []string{campaign.NotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnote.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.KnowledgeEntriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.KnowledgeEntriesTable,
+			Columns: []string{campaign.KnowledgeEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignknowledge.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

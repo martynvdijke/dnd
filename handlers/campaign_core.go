@@ -35,7 +35,12 @@ func ListCampaigns(c *gin.Context) {
 	}
 	type CampaignWithRole struct {
 		models.Campaign
-		MyRole string `json:"my_role"`
+		MyRole           string  `json:"my_role"`
+		MemberCount      int     `json:"member_count"`
+		CharacterCount   int     `json:"character_count"`
+		ActiveQuestCount int     `json:"active_quest_count"`
+		LastActivityAt   *string `json:"last_activity_at"`
+		CurrentLocation  *string `json:"current_location"`
 	}
 	var out = make([]CampaignWithRole, 0)
 	for _, ca := range camps {
@@ -53,7 +58,12 @@ func ListCampaigns(c *gin.Context) {
 				ID: ca.ID, UserID: ca.UserID, Name: ca.Name, PartyName: ca.PartyName,
 				Description: ca.Description, DMNotes: ca.DmNotes, CreatedAt: ca.CreatedAt,
 			},
-			MyRole: myRole,
+			MyRole:           myRole,
+			MemberCount:      campaignMemberCount(ctx, ca.ID),
+			CharacterCount:   campaignCharacterCount(ctx, ca.ID),
+			ActiveQuestCount: campaignActiveQuestCount(ctx, ca.ID),
+			LastActivityAt:   campaignLastActivityAt(ctx, ca.ID, ca.CreatedAt),
+			CurrentLocation:  campaignCurrentLocationName(ctx, ca.ID),
 		})
 	}
 	WriteJSON(c, http.StatusOK, out)

@@ -10,8 +10,12 @@ import (
 	"villum/ent/campaign"
 	"villum/ent/campaigncalendarevent"
 	"villum/ent/campaigncharacter"
+	"villum/ent/campaignknowledge"
+	"villum/ent/campaignlocationstate"
 	"villum/ent/campaignmap"
 	"villum/ent/campaignmember"
+	"villum/ent/campaignnote"
+	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
 	"villum/ent/campaignwikipage"
@@ -53,6 +57,10 @@ type CampaignQuery struct {
 	withCombatLogEntries   *CombatLogEntryQuery
 	withPartyItems         *PartyItemQuery
 	withSessionPlans       *SessionPlanQuery
+	withCampaignQuests     *CampaignQuestQuery
+	withLocationStates     *CampaignLocationStateQuery
+	withNotes              *CampaignNoteQuery
+	withKnowledgeEntries   *CampaignKnowledgeQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -419,6 +427,94 @@ func (_q *CampaignQuery) QuerySessionPlans() *SessionPlanQuery {
 	return query
 }
 
+// QueryCampaignQuests chains the current query on the "campaign_quests" edge.
+func (_q *CampaignQuery) QueryCampaignQuests() *CampaignQuestQuery {
+	query := (&CampaignQuestClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaign.Table, campaign.FieldID, selector),
+			sqlgraph.To(campaignquest.Table, campaignquest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, campaign.CampaignQuestsTable, campaign.CampaignQuestsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryLocationStates chains the current query on the "location_states" edge.
+func (_q *CampaignQuery) QueryLocationStates() *CampaignLocationStateQuery {
+	query := (&CampaignLocationStateClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaign.Table, campaign.FieldID, selector),
+			sqlgraph.To(campaignlocationstate.Table, campaignlocationstate.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, campaign.LocationStatesTable, campaign.LocationStatesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryNotes chains the current query on the "notes" edge.
+func (_q *CampaignQuery) QueryNotes() *CampaignNoteQuery {
+	query := (&CampaignNoteClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaign.Table, campaign.FieldID, selector),
+			sqlgraph.To(campaignnote.Table, campaignnote.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, campaign.NotesTable, campaign.NotesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryKnowledgeEntries chains the current query on the "knowledge_entries" edge.
+func (_q *CampaignQuery) QueryKnowledgeEntries() *CampaignKnowledgeQuery {
+	query := (&CampaignKnowledgeClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaign.Table, campaign.FieldID, selector),
+			sqlgraph.To(campaignknowledge.Table, campaignknowledge.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, campaign.KnowledgeEntriesTable, campaign.KnowledgeEntriesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first Campaign entity from the query.
 // Returns a *NotFoundError when no Campaign was found.
 func (_q *CampaignQuery) First(ctx context.Context) (*Campaign, error) {
@@ -626,6 +722,10 @@ func (_q *CampaignQuery) Clone() *CampaignQuery {
 		withCombatLogEntries:   _q.withCombatLogEntries.Clone(),
 		withPartyItems:         _q.withPartyItems.Clone(),
 		withSessionPlans:       _q.withSessionPlans.Clone(),
+		withCampaignQuests:     _q.withCampaignQuests.Clone(),
+		withLocationStates:     _q.withLocationStates.Clone(),
+		withNotes:              _q.withNotes.Clone(),
+		withKnowledgeEntries:   _q.withKnowledgeEntries.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -797,6 +897,50 @@ func (_q *CampaignQuery) WithSessionPlans(opts ...func(*SessionPlanQuery)) *Camp
 	return _q
 }
 
+// WithCampaignQuests tells the query-builder to eager-load the nodes that are connected to
+// the "campaign_quests" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CampaignQuery) WithCampaignQuests(opts ...func(*CampaignQuestQuery)) *CampaignQuery {
+	query := (&CampaignQuestClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCampaignQuests = query
+	return _q
+}
+
+// WithLocationStates tells the query-builder to eager-load the nodes that are connected to
+// the "location_states" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CampaignQuery) WithLocationStates(opts ...func(*CampaignLocationStateQuery)) *CampaignQuery {
+	query := (&CampaignLocationStateClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withLocationStates = query
+	return _q
+}
+
+// WithNotes tells the query-builder to eager-load the nodes that are connected to
+// the "notes" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CampaignQuery) WithNotes(opts ...func(*CampaignNoteQuery)) *CampaignQuery {
+	query := (&CampaignNoteClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withNotes = query
+	return _q
+}
+
+// WithKnowledgeEntries tells the query-builder to eager-load the nodes that are connected to
+// the "knowledge_entries" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CampaignQuery) WithKnowledgeEntries(opts ...func(*CampaignKnowledgeQuery)) *CampaignQuery {
+	query := (&CampaignKnowledgeClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withKnowledgeEntries = query
+	return _q
+}
+
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -875,7 +1019,7 @@ func (_q *CampaignQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cam
 	var (
 		nodes       = []*Campaign{}
 		_spec       = _q.querySpec()
-		loadedTypes = [15]bool{
+		loadedTypes = [19]bool{
 			_q.withUser != nil,
 			_q.withMembers != nil,
 			_q.withCharacterLinks != nil,
@@ -891,6 +1035,10 @@ func (_q *CampaignQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cam
 			_q.withCombatLogEntries != nil,
 			_q.withPartyItems != nil,
 			_q.withSessionPlans != nil,
+			_q.withCampaignQuests != nil,
+			_q.withLocationStates != nil,
+			_q.withNotes != nil,
+			_q.withKnowledgeEntries != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -1018,6 +1166,38 @@ func (_q *CampaignQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cam
 		if err := _q.loadSessionPlans(ctx, query, nodes,
 			func(n *Campaign) { n.Edges.SessionPlans = []*SessionPlan{} },
 			func(n *Campaign, e *SessionPlan) { n.Edges.SessionPlans = append(n.Edges.SessionPlans, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCampaignQuests; query != nil {
+		if err := _q.loadCampaignQuests(ctx, query, nodes,
+			func(n *Campaign) { n.Edges.CampaignQuests = []*CampaignQuest{} },
+			func(n *Campaign, e *CampaignQuest) { n.Edges.CampaignQuests = append(n.Edges.CampaignQuests, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withLocationStates; query != nil {
+		if err := _q.loadLocationStates(ctx, query, nodes,
+			func(n *Campaign) { n.Edges.LocationStates = []*CampaignLocationState{} },
+			func(n *Campaign, e *CampaignLocationState) {
+				n.Edges.LocationStates = append(n.Edges.LocationStates, e)
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withNotes; query != nil {
+		if err := _q.loadNotes(ctx, query, nodes,
+			func(n *Campaign) { n.Edges.Notes = []*CampaignNote{} },
+			func(n *Campaign, e *CampaignNote) { n.Edges.Notes = append(n.Edges.Notes, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withKnowledgeEntries; query != nil {
+		if err := _q.loadKnowledgeEntries(ctx, query, nodes,
+			func(n *Campaign) { n.Edges.KnowledgeEntries = []*CampaignKnowledge{} },
+			func(n *Campaign, e *CampaignKnowledge) {
+				n.Edges.KnowledgeEntries = append(n.Edges.KnowledgeEntries, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -1458,6 +1638,126 @@ func (_q *CampaignQuery) loadSessionPlans(ctx context.Context, query *SessionPla
 	}
 	query.Where(predicate.SessionPlan(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(campaign.SessionPlansColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CampaignID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "campaign_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *CampaignQuery) loadCampaignQuests(ctx context.Context, query *CampaignQuestQuery, nodes []*Campaign, init func(*Campaign), assign func(*Campaign, *CampaignQuest)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*Campaign)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(campaignquest.FieldCampaignID)
+	}
+	query.Where(predicate.CampaignQuest(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(campaign.CampaignQuestsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CampaignID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "campaign_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *CampaignQuery) loadLocationStates(ctx context.Context, query *CampaignLocationStateQuery, nodes []*Campaign, init func(*Campaign), assign func(*Campaign, *CampaignLocationState)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*Campaign)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(campaignlocationstate.FieldCampaignID)
+	}
+	query.Where(predicate.CampaignLocationState(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(campaign.LocationStatesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CampaignID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "campaign_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *CampaignQuery) loadNotes(ctx context.Context, query *CampaignNoteQuery, nodes []*Campaign, init func(*Campaign), assign func(*Campaign, *CampaignNote)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*Campaign)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(campaignnote.FieldCampaignID)
+	}
+	query.Where(predicate.CampaignNote(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(campaign.NotesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CampaignID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "campaign_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *CampaignQuery) loadKnowledgeEntries(ctx context.Context, query *CampaignKnowledgeQuery, nodes []*Campaign, init func(*Campaign), assign func(*Campaign, *CampaignKnowledge)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*Campaign)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(campaignknowledge.FieldCampaignID)
+	}
+	query.Where(predicate.CampaignKnowledge(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(campaign.KnowledgeEntriesColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

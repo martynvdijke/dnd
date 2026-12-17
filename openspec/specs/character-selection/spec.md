@@ -3,6 +3,19 @@
 ## Purpose
 TBD - created by archiving change character-selection-ownership. Update Purpose after archive.
 ## Requirements
+
+### Requirement: Enriched campaign picker
+
+The campaign picker SHALL display enriched campaign cards with party name, role, member/character counts, active quest count, current location (when set), and last activity. The picker SHALL support searching campaigns by visible metadata and sorting by recent activity or name, and SHALL prefer recently opened campaigns while preserving role-aware entry (DM to Party View, player to character picker).
+
+#### Scenario: Search and recent sorting in campaign picker
+
+- **WHEN** the campaign picker is opened with multiple campaigns
+- **THEN** the user SHALL be able to filter by text and sort/surface recently active or locally opened campaigns, and selecting a campaign SHALL preserve existing role-aware routing
+
+### Requirement: Campaign-first selection after login
+
+(Existing requirements retained below.)
 ### Requirement: Campaign-first selection after login
 
 For campaigns the user plays in, the system SHALL present a campaign selection step before character selection. After login, the user SHALL first choose a campaign. Selecting a campaign the user runs (owner, or `my_role` equal to `dm`) SHALL enter that campaign's Party View directly without requiring a character. Selecting a campaign the user only plays in SHALL show that campaign's characters. A user with no campaigns SHALL see an empty state that includes an action to create a campaign.

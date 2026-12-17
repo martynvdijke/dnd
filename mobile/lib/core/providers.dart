@@ -8,6 +8,7 @@ import 'auth_repository.dart';
 import 'ws_client.dart';
 import '../data/models/character_summary.dart';
 import '../data/models/campaign.dart';
+import '../data/models/campaign_hub.dart';
 import '../data/api/character_api.dart';
 import '../data/api/campaign_api.dart';
 import '../src/notifications/push_api.dart';
@@ -256,13 +257,49 @@ class CampaignsListController extends AsyncNotifier<List<Campaign>> {
   Future<void> refresh() async {
     state = const AsyncLoading();
     final api = CampaignApi(ref.read(apiClientProvider));
-    final l = await api.list();
-    if (!ref.mounted) return;
-    state = AsyncData(l);
+    try {
+      final l = await api.list();
+      if (!ref.mounted) return;
+      state = AsyncData(l);
+    } catch (e, st) {
+      if (!ref.mounted) return;
+      state = AsyncError(e, st);
+    }
   }
 }
 
 final campaignsListProvider =
     AsyncNotifierProvider<CampaignsListController, List<Campaign>>(
       CampaignsListController.new,
+      retry: (_, _) => null,
+    );
+
+/// Campaign hub keyed by campaign id. Mutations call [refresh] (or invalidate
+/// this provider) so the whole hub reloads with fresh stats and lists.
+class CampaignHubController extends AsyncNotifier<CampaignHub> {
+  final int arg;
+  CampaignHubController(this.arg);
+
+  CampaignApi get _api => CampaignApi(ref.read(apiClientProvider));
+
+  @override
+  Future<CampaignHub> build() => _api.hub(arg);
+
+  Future<void> refresh() async {
+    state = const AsyncLoading();
+    try {
+      final hub = await _api.hub(arg);
+      if (!ref.mounted) return;
+      state = AsyncData(hub);
+    } catch (e, st) {
+      if (!ref.mounted) return;
+      state = AsyncError(e, st);
+    }
+  }
+}
+
+final campaignHubProvider =
+    AsyncNotifierProvider.family<CampaignHubController, CampaignHub, int>(
+      (arg) => CampaignHubController(arg),
+      retry: (_, _) => null,
     );

@@ -4828,3 +4828,176 @@ body.session-mode.table-hud-open .container { padding-bottom: 47vh; }
     min-height: 44px;
   }
 }
+
+/* ---- Campaign picker toolbar & richer cards (feat/campaign-hub) ---- */
+
+.campaign-picker-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: 1rem;
+}
+
+.campaign-picker-search-wrap {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 200px;
+}
+
+.campaign-picker-search-wrap > .fa-magnifying-glass {
+  position: absolute;
+  left: .75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-muted);
+  font-size: .85rem;
+  pointer-events: none;
+}
+
+.campaign-picker-search-wrap .form-control {
+  padding-left: 2.1rem;
+  background: var(--parchment);
+  color: var(--ink);
+  border-color: var(--border);
+}
+
+.campaign-picker-sort {
+  flex: 0 1 180px;
+  width: auto;
+  min-width: 150px;
+  background: var(--parchment);
+  color: var(--ink);
+  border-color: var(--border);
+}
+
+.campaign-picker-search-wrap .form-control:focus,
+.campaign-picker-sort:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 .2rem var(--gold-soft);
+  background: var(--parchment);
+  color: var(--ink);
+}
+
+.campaign-picker-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .75rem;
+  font-size: .78rem;
+  color: var(--ink-muted);
+  margin-top: .25rem;
+}
+
+.campaign-picker-stats span {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.campaign-picker-location {
+  font-size: .8rem;
+  color: var(--ink-light);
+  margin-top: .35rem;
+}
+
+.campaign-picker-activity {
+  font-size: .75rem;
+  color: var(--ink-muted);
+  margin-top: .35rem;
+}
+
+.campaign-picker-card .char-name {
+  overflow-wrap: anywhere;
+}
+
+.campaign-role-badge {
+  font-size: .68rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+/* ---- Campaign hub / travel board / shared quests ---- */
+
+.party-hub .hub-card,
+.hub-card {
+  background: var(--parchment);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+
+.party-hub .hub-stat {
+  background: var(--parchment-light);
+  border-color: var(--border) !important;
+}
+
+.party-hub .hub-list-item,
+.campaign-quest-board .campaign-quest-item,
+.campaign-travel-board .campaign-location-card {
+  background: var(--parchment-light);
+  border-color: var(--border) !important;
+  color: var(--ink);
+}
+
+.party-hub .hub-list-item .form-select,
+.campaign-quest-board .campaign-quest-item .form-select {
+  background-color: var(--parchment);
+  color: var(--ink);
+  border-color: var(--border);
+}
+
+.party-hub .hub-status-select {
+  max-width: 150px;
+}
+
+.party-hub .hub-visibility-select {
+  max-width: 120px;
+}
+
+.party-hub .hub-note-resolved {
+  opacity: .68;
+}
+
+.party-hub .hub-timeline {
+  position: relative;
+  padding-left: .25rem;
+}
+
+.party-hub .hub-timeline-item {
+  display: flex;
+  gap: .6rem;
+  align-items: flex-start;
+  padding: .4rem 0;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.party-hub .hub-timeline-item:last-child {
+  border-bottom: 0;
+}
+
+.party-hub .hub-timeline-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--gold-soft);
+  color: var(--gold-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: .78rem;
+}
+
+.campaign-travel-board .campaign-location-card.is-current {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 1px var(--gold), var(--shadow);
+}
+
+.campaign-travel-board .campaign-location-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  background: var(--parchment);
+}

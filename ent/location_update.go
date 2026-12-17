@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"villum/ent/campaignlocationstate"
 	"villum/ent/characterlocation"
 	"villum/ent/location"
 	"villum/ent/predicate"
@@ -213,6 +214,21 @@ func (_u *LocationUpdate) AddCharacterLocations(v ...*CharacterLocation) *Locati
 	return _u.AddCharacterLocationIDs(ids...)
 }
 
+// AddCampaignLocationStateIDs adds the "campaign_location_states" edge to the CampaignLocationState entity by IDs.
+func (_u *LocationUpdate) AddCampaignLocationStateIDs(ids ...int64) *LocationUpdate {
+	_u.mutation.AddCampaignLocationStateIDs(ids...)
+	return _u
+}
+
+// AddCampaignLocationStates adds the "campaign_location_states" edges to the CampaignLocationState entity.
+func (_u *LocationUpdate) AddCampaignLocationStates(v ...*CampaignLocationState) *LocationUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCampaignLocationStateIDs(ids...)
+}
+
 // Mutation returns the LocationMutation object of the builder.
 func (_u *LocationUpdate) Mutation() *LocationMutation {
 	return _u.mutation
@@ -270,6 +286,27 @@ func (_u *LocationUpdate) RemoveCharacterLocations(v ...*CharacterLocation) *Loc
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveCharacterLocationIDs(ids...)
+}
+
+// ClearCampaignLocationStates clears all "campaign_location_states" edges to the CampaignLocationState entity.
+func (_u *LocationUpdate) ClearCampaignLocationStates() *LocationUpdate {
+	_u.mutation.ClearCampaignLocationStates()
+	return _u
+}
+
+// RemoveCampaignLocationStateIDs removes the "campaign_location_states" edge to CampaignLocationState entities by IDs.
+func (_u *LocationUpdate) RemoveCampaignLocationStateIDs(ids ...int64) *LocationUpdate {
+	_u.mutation.RemoveCampaignLocationStateIDs(ids...)
+	return _u
+}
+
+// RemoveCampaignLocationStates removes "campaign_location_states" edges to CampaignLocationState entities.
+func (_u *LocationUpdate) RemoveCampaignLocationStates(v ...*CampaignLocationState) *LocationUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCampaignLocationStateIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -497,6 +534,51 @@ func (_u *LocationUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.CampaignLocationStatesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   location.CampaignLocationStatesTable,
+			Columns: []string{location.CampaignLocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCampaignLocationStatesIDs(); len(nodes) > 0 && !_u.mutation.CampaignLocationStatesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   location.CampaignLocationStatesTable,
+			Columns: []string{location.CampaignLocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CampaignLocationStatesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   location.CampaignLocationStatesTable,
+			Columns: []string{location.CampaignLocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{location.Label}
@@ -701,6 +783,21 @@ func (_u *LocationUpdateOne) AddCharacterLocations(v ...*CharacterLocation) *Loc
 	return _u.AddCharacterLocationIDs(ids...)
 }
 
+// AddCampaignLocationStateIDs adds the "campaign_location_states" edge to the CampaignLocationState entity by IDs.
+func (_u *LocationUpdateOne) AddCampaignLocationStateIDs(ids ...int64) *LocationUpdateOne {
+	_u.mutation.AddCampaignLocationStateIDs(ids...)
+	return _u
+}
+
+// AddCampaignLocationStates adds the "campaign_location_states" edges to the CampaignLocationState entity.
+func (_u *LocationUpdateOne) AddCampaignLocationStates(v ...*CampaignLocationState) *LocationUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCampaignLocationStateIDs(ids...)
+}
+
 // Mutation returns the LocationMutation object of the builder.
 func (_u *LocationUpdateOne) Mutation() *LocationMutation {
 	return _u.mutation
@@ -758,6 +855,27 @@ func (_u *LocationUpdateOne) RemoveCharacterLocations(v ...*CharacterLocation) *
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveCharacterLocationIDs(ids...)
+}
+
+// ClearCampaignLocationStates clears all "campaign_location_states" edges to the CampaignLocationState entity.
+func (_u *LocationUpdateOne) ClearCampaignLocationStates() *LocationUpdateOne {
+	_u.mutation.ClearCampaignLocationStates()
+	return _u
+}
+
+// RemoveCampaignLocationStateIDs removes the "campaign_location_states" edge to CampaignLocationState entities by IDs.
+func (_u *LocationUpdateOne) RemoveCampaignLocationStateIDs(ids ...int64) *LocationUpdateOne {
+	_u.mutation.RemoveCampaignLocationStateIDs(ids...)
+	return _u
+}
+
+// RemoveCampaignLocationStates removes "campaign_location_states" edges to CampaignLocationState entities.
+func (_u *LocationUpdateOne) RemoveCampaignLocationStates(v ...*CampaignLocationState) *LocationUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCampaignLocationStateIDs(ids...)
 }
 
 // Where appends a list predicates to the LocationUpdate builder.
@@ -1008,6 +1126,51 @@ func (_u *LocationUpdateOne) sqlSave(ctx context.Context) (_node *Location, err 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(characterlocation.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CampaignLocationStatesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   location.CampaignLocationStatesTable,
+			Columns: []string{location.CampaignLocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCampaignLocationStatesIDs(); len(nodes) > 0 && !_u.mutation.CampaignLocationStatesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   location.CampaignLocationStatesTable,
+			Columns: []string{location.CampaignLocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CampaignLocationStatesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   location.CampaignLocationStatesTable,
+			Columns: []string{location.CampaignLocationStatesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignlocationstate.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

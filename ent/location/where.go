@@ -596,6 +596,29 @@ func HasCharacterLocationsWith(preds ...predicate.CharacterLocation) predicate.L
 	})
 }
 
+// HasCampaignLocationStates applies the HasEdge predicate on the "campaign_location_states" edge.
+func HasCampaignLocationStates() predicate.Location {
+	return predicate.Location(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, CampaignLocationStatesTable, CampaignLocationStatesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCampaignLocationStatesWith applies the HasEdge predicate on the "campaign_location_states" edge with a given conditions (other predicates).
+func HasCampaignLocationStatesWith(preds ...predicate.CampaignLocationState) predicate.Location {
+	return predicate.Location(func(s *sql.Selector) {
+		step := newCampaignLocationStatesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Location) predicate.Location {
 	return predicate.Location(sql.AndPredicates(predicates...))

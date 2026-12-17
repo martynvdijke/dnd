@@ -29,6 +29,7 @@ func (CampaignKnowledge) Fields() []ent.Field {
 func (CampaignKnowledge) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("campaign", Campaign.Type).Ref("knowledge_entries").Field("campaign_id").Unique().Required(),
+		edge.To("known_by", CampaignKnowledgeKnownBy.Type),
 	}
 }
 

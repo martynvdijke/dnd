@@ -9,6 +9,7 @@ import '../../core/auth_repository.dart';
 import '../../core/providers.dart';
 import '../../data/api/ai_api.dart';
 import '../../data/api/generator_api.dart';
+import '../campaigns/campaigns_screen.dart';
 import '../ink/ink_screen.dart';
 import '../shared/states.dart';
 import '../shared/section_header.dart';
@@ -96,6 +97,13 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
           ],
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.flag_outlined),
+            tooltip: 'Campaigns',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CampaignsScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.gesture),
             tooltip: 'Ink notes',

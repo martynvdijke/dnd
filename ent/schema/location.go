@@ -30,6 +30,7 @@ func (Location) Edges() []ent.Edge {
 		edge.From("user", User.Type).Ref("locations").Field("user_id").Unique().Required(),
 		edge.To("children", Location.Type).From("parent").Field("parent_id").Unique(),
 		edge.To("character_locations", CharacterLocation.Type),
+		edge.To("campaign_location_states", CampaignLocationState.Type),
 	}
 }
 

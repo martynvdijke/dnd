@@ -65,6 +65,25 @@ func RegisterCampaignRoutes(r *gin.RouterGroup) {
 
 	// Campaign Dashboard
 	r.GET("/campaigns/:id/dashboard", GetCampaignDashboard)
+	r.GET("/campaigns/:id/hub", GetCampaignHub)
+
+	// Shared campaign quests
+	r.GET("/campaigns/:id/quests", ListCampaignQuests)
+	r.POST("/campaigns/:id/quests", CreateCampaignQuest)
+	r.PUT("/campaign-quests/:id", UpdateCampaignQuest)
+	r.DELETE("/campaign-quests/:id", DeleteCampaignQuest)
+
+	// Campaign locations / travel tracking
+	r.GET("/campaigns/:id/locations", ListCampaignLocations)
+	r.POST("/campaigns/:id/locations", CreateCampaignLocation)
+	r.PUT("/campaign-locations/:id", UpdateCampaignLocation)
+	r.DELETE("/campaign-locations/:id", DeleteCampaignLocation)
+
+	// Shared campaign notes
+	r.GET("/campaigns/:id/notes", ListCampaignNotes)
+	r.POST("/campaigns/:id/notes", CreateCampaignNote)
+	r.PUT("/campaign-notes/:id", UpdateCampaignNote)
+	r.DELETE("/campaign-notes/:id", DeleteCampaignNote)
 	r.GET("/campaigns/:id/dm-screen", HandleCampaignDMScreen)
 	r.GET("/campaigns/:id/table-state", GetCampaignTableState)
 	r.POST("/campaigns/:id/ambience", SetCampaignAmbience)

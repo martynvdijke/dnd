@@ -7,6 +7,7 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"math"
+	"villum/ent/campaignlocationstate"
 	"villum/ent/characterlocation"
 	"villum/ent/location"
 	"villum/ent/predicate"
@@ -21,14 +22,15 @@ import (
 // LocationQuery is the builder for querying Location entities.
 type LocationQuery struct {
 	config
-	ctx                    *QueryContext
-	order                  []location.OrderOption
-	inters                 []Interceptor
-	predicates             []predicate.Location
-	withUser               *UserQuery
-	withParent             *LocationQuery
-	withChildren           *LocationQuery
-	withCharacterLocations *CharacterLocationQuery
+	ctx                        *QueryContext
+	order                      []location.OrderOption
+	inters                     []Interceptor
+	predicates                 []predicate.Location
+	withUser                   *UserQuery
+	withParent                 *LocationQuery
+	withChildren               *LocationQuery
+	withCharacterLocations     *CharacterLocationQuery
+	withCampaignLocationStates *CampaignLocationStateQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -146,6 +148,28 @@ func (_q *LocationQuery) QueryCharacterLocations() *CharacterLocationQuery {
 			sqlgraph.From(location.Table, location.FieldID, selector),
 			sqlgraph.To(characterlocation.Table, characterlocation.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, location.CharacterLocationsTable, location.CharacterLocationsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCampaignLocationStates chains the current query on the "campaign_location_states" edge.
+func (_q *LocationQuery) QueryCampaignLocationStates() *CampaignLocationStateQuery {
+	query := (&CampaignLocationStateClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(location.Table, location.FieldID, selector),
+			sqlgraph.To(campaignlocationstate.Table, campaignlocationstate.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, location.CampaignLocationStatesTable, location.CampaignLocationStatesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -340,15 +364,16 @@ func (_q *LocationQuery) Clone() *LocationQuery {
 		return nil
 	}
 	return &LocationQuery{
-		config:                 _q.config,
-		ctx:                    _q.ctx.Clone(),
-		order:                  append([]location.OrderOption{}, _q.order...),
-		inters:                 append([]Interceptor{}, _q.inters...),
-		predicates:             append([]predicate.Location{}, _q.predicates...),
-		withUser:               _q.withUser.Clone(),
-		withParent:             _q.withParent.Clone(),
-		withChildren:           _q.withChildren.Clone(),
-		withCharacterLocations: _q.withCharacterLocations.Clone(),
+		config:                     _q.config,
+		ctx:                        _q.ctx.Clone(),
+		order:                      append([]location.OrderOption{}, _q.order...),
+		inters:                     append([]Interceptor{}, _q.inters...),
+		predicates:                 append([]predicate.Location{}, _q.predicates...),
+		withUser:                   _q.withUser.Clone(),
+		withParent:                 _q.withParent.Clone(),
+		withChildren:               _q.withChildren.Clone(),
+		withCharacterLocations:     _q.withCharacterLocations.Clone(),
+		withCampaignLocationStates: _q.withCampaignLocationStates.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -396,6 +421,17 @@ func (_q *LocationQuery) WithCharacterLocations(opts ...func(*CharacterLocationQ
 		opt(query)
 	}
 	_q.withCharacterLocations = query
+	return _q
+}
+
+// WithCampaignLocationStates tells the query-builder to eager-load the nodes that are connected to
+// the "campaign_location_states" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *LocationQuery) WithCampaignLocationStates(opts ...func(*CampaignLocationStateQuery)) *LocationQuery {
+	query := (&CampaignLocationStateClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCampaignLocationStates = query
 	return _q
 }
 
@@ -477,11 +513,12 @@ func (_q *LocationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Loc
 	var (
 		nodes       = []*Location{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [5]bool{
 			_q.withUser != nil,
 			_q.withParent != nil,
 			_q.withChildren != nil,
 			_q.withCharacterLocations != nil,
+			_q.withCampaignLocationStates != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -526,6 +563,15 @@ func (_q *LocationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Loc
 			func(n *Location) { n.Edges.CharacterLocations = []*CharacterLocation{} },
 			func(n *Location, e *CharacterLocation) {
 				n.Edges.CharacterLocations = append(n.Edges.CharacterLocations, e)
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCampaignLocationStates; query != nil {
+		if err := _q.loadCampaignLocationStates(ctx, query, nodes,
+			func(n *Location) { n.Edges.CampaignLocationStates = []*CampaignLocationState{} },
+			func(n *Location, e *CampaignLocationState) {
+				n.Edges.CampaignLocationStates = append(n.Edges.CampaignLocationStates, e)
 			}); err != nil {
 			return nil, err
 		}
@@ -636,6 +682,36 @@ func (_q *LocationQuery) loadCharacterLocations(ctx context.Context, query *Char
 	}
 	query.Where(predicate.CharacterLocation(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(location.CharacterLocationsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.LocationID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "location_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *LocationQuery) loadCampaignLocationStates(ctx context.Context, query *CampaignLocationStateQuery, nodes []*Location, init func(*Location), assign func(*Location, *CampaignLocationState)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*Location)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(campaignlocationstate.FieldLocationID)
+	}
+	query.Where(predicate.CampaignLocationState(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(location.CampaignLocationStatesColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

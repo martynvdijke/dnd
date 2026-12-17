@@ -7,14 +7,20 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"time"
 	"villum/ent/aiendpoint"
 	"villum/ent/backupsetting"
 	"villum/ent/campaign"
 	"villum/ent/campaigncalendarevent"
 	"villum/ent/campaigncharacter"
+	"villum/ent/campaignknowledge"
+	"villum/ent/campaignknowledgeknownby"
+	"villum/ent/campaignlocationstate"
 	"villum/ent/campaignmap"
 	"villum/ent/campaignmappin"
 	"villum/ent/campaignmember"
+	"villum/ent/campaignnote"
+	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
 	"villum/ent/campaignwikipage"
@@ -93,9 +99,14 @@ const (
 	TypeCampaign                  = "Campaign"
 	TypeCampaignCalendarEvent     = "CampaignCalendarEvent"
 	TypeCampaignCharacter         = "CampaignCharacter"
+	TypeCampaignKnowledge         = "CampaignKnowledge"
+	TypeCampaignKnowledgeKnownBy  = "CampaignKnowledgeKnownBy"
+	TypeCampaignLocationState     = "CampaignLocationState"
 	TypeCampaignMap               = "CampaignMap"
 	TypeCampaignMapPin            = "CampaignMapPin"
 	TypeCampaignMember            = "CampaignMember"
+	TypeCampaignNote              = "CampaignNote"
+	TypeCampaignQuest             = "CampaignQuest"
 	TypeCampaignRecap             = "CampaignRecap"
 	TypeCampaignTimelineEvent     = "CampaignTimelineEvent"
 	TypeCampaignWikiPage          = "CampaignWikiPage"
@@ -1955,6 +1966,18 @@ type CampaignMutation struct {
 	session_plans              map[int64]struct{}
 	removedsession_plans       map[int64]struct{}
 	clearedsession_plans       bool
+	campaign_quests            map[int64]struct{}
+	removedcampaign_quests     map[int64]struct{}
+	clearedcampaign_quests     bool
+	location_states            map[int64]struct{}
+	removedlocation_states     map[int64]struct{}
+	clearedlocation_states     bool
+	notes                      map[int64]struct{}
+	removednotes               map[int64]struct{}
+	clearednotes               bool
+	knowledge_entries          map[int64]struct{}
+	removedknowledge_entries   map[int64]struct{}
+	clearedknowledge_entries   bool
 	done                       bool
 	oldValue                   func(context.Context) (*Campaign, error)
 	predicates                 []predicate.Campaign
@@ -3063,6 +3086,222 @@ func (m *CampaignMutation) ResetSessionPlans() {
 	m.removedsession_plans = nil
 }
 
+// AddCampaignQuestIDs adds the "campaign_quests" edge to the CampaignQuest entity by ids.
+func (m *CampaignMutation) AddCampaignQuestIDs(ids ...int64) {
+	if m.campaign_quests == nil {
+		m.campaign_quests = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.campaign_quests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCampaignQuests clears the "campaign_quests" edge to the CampaignQuest entity.
+func (m *CampaignMutation) ClearCampaignQuests() {
+	m.clearedcampaign_quests = true
+}
+
+// CampaignQuestsCleared reports if the "campaign_quests" edge to the CampaignQuest entity was cleared.
+func (m *CampaignMutation) CampaignQuestsCleared() bool {
+	return m.clearedcampaign_quests
+}
+
+// RemoveCampaignQuestIDs removes the "campaign_quests" edge to the CampaignQuest entity by IDs.
+func (m *CampaignMutation) RemoveCampaignQuestIDs(ids ...int64) {
+	if m.removedcampaign_quests == nil {
+		m.removedcampaign_quests = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.campaign_quests, ids[i])
+		m.removedcampaign_quests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCampaignQuests returns the removed IDs of the "campaign_quests" edge to the CampaignQuest entity.
+func (m *CampaignMutation) RemovedCampaignQuestsIDs() (ids []int64) {
+	for id := range m.removedcampaign_quests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CampaignQuestsIDs returns the "campaign_quests" edge IDs in the mutation.
+func (m *CampaignMutation) CampaignQuestsIDs() (ids []int64) {
+	for id := range m.campaign_quests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCampaignQuests resets all changes to the "campaign_quests" edge.
+func (m *CampaignMutation) ResetCampaignQuests() {
+	m.campaign_quests = nil
+	m.clearedcampaign_quests = false
+	m.removedcampaign_quests = nil
+}
+
+// AddLocationStateIDs adds the "location_states" edge to the CampaignLocationState entity by ids.
+func (m *CampaignMutation) AddLocationStateIDs(ids ...int64) {
+	if m.location_states == nil {
+		m.location_states = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.location_states[ids[i]] = struct{}{}
+	}
+}
+
+// ClearLocationStates clears the "location_states" edge to the CampaignLocationState entity.
+func (m *CampaignMutation) ClearLocationStates() {
+	m.clearedlocation_states = true
+}
+
+// LocationStatesCleared reports if the "location_states" edge to the CampaignLocationState entity was cleared.
+func (m *CampaignMutation) LocationStatesCleared() bool {
+	return m.clearedlocation_states
+}
+
+// RemoveLocationStateIDs removes the "location_states" edge to the CampaignLocationState entity by IDs.
+func (m *CampaignMutation) RemoveLocationStateIDs(ids ...int64) {
+	if m.removedlocation_states == nil {
+		m.removedlocation_states = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.location_states, ids[i])
+		m.removedlocation_states[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedLocationStates returns the removed IDs of the "location_states" edge to the CampaignLocationState entity.
+func (m *CampaignMutation) RemovedLocationStatesIDs() (ids []int64) {
+	for id := range m.removedlocation_states {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// LocationStatesIDs returns the "location_states" edge IDs in the mutation.
+func (m *CampaignMutation) LocationStatesIDs() (ids []int64) {
+	for id := range m.location_states {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetLocationStates resets all changes to the "location_states" edge.
+func (m *CampaignMutation) ResetLocationStates() {
+	m.location_states = nil
+	m.clearedlocation_states = false
+	m.removedlocation_states = nil
+}
+
+// AddNoteIDs adds the "notes" edge to the CampaignNote entity by ids.
+func (m *CampaignMutation) AddNoteIDs(ids ...int64) {
+	if m.notes == nil {
+		m.notes = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.notes[ids[i]] = struct{}{}
+	}
+}
+
+// ClearNotes clears the "notes" edge to the CampaignNote entity.
+func (m *CampaignMutation) ClearNotes() {
+	m.clearednotes = true
+}
+
+// NotesCleared reports if the "notes" edge to the CampaignNote entity was cleared.
+func (m *CampaignMutation) NotesCleared() bool {
+	return m.clearednotes
+}
+
+// RemoveNoteIDs removes the "notes" edge to the CampaignNote entity by IDs.
+func (m *CampaignMutation) RemoveNoteIDs(ids ...int64) {
+	if m.removednotes == nil {
+		m.removednotes = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.notes, ids[i])
+		m.removednotes[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedNotes returns the removed IDs of the "notes" edge to the CampaignNote entity.
+func (m *CampaignMutation) RemovedNotesIDs() (ids []int64) {
+	for id := range m.removednotes {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// NotesIDs returns the "notes" edge IDs in the mutation.
+func (m *CampaignMutation) NotesIDs() (ids []int64) {
+	for id := range m.notes {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetNotes resets all changes to the "notes" edge.
+func (m *CampaignMutation) ResetNotes() {
+	m.notes = nil
+	m.clearednotes = false
+	m.removednotes = nil
+}
+
+// AddKnowledgeEntryIDs adds the "knowledge_entries" edge to the CampaignKnowledge entity by ids.
+func (m *CampaignMutation) AddKnowledgeEntryIDs(ids ...int64) {
+	if m.knowledge_entries == nil {
+		m.knowledge_entries = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.knowledge_entries[ids[i]] = struct{}{}
+	}
+}
+
+// ClearKnowledgeEntries clears the "knowledge_entries" edge to the CampaignKnowledge entity.
+func (m *CampaignMutation) ClearKnowledgeEntries() {
+	m.clearedknowledge_entries = true
+}
+
+// KnowledgeEntriesCleared reports if the "knowledge_entries" edge to the CampaignKnowledge entity was cleared.
+func (m *CampaignMutation) KnowledgeEntriesCleared() bool {
+	return m.clearedknowledge_entries
+}
+
+// RemoveKnowledgeEntryIDs removes the "knowledge_entries" edge to the CampaignKnowledge entity by IDs.
+func (m *CampaignMutation) RemoveKnowledgeEntryIDs(ids ...int64) {
+	if m.removedknowledge_entries == nil {
+		m.removedknowledge_entries = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.knowledge_entries, ids[i])
+		m.removedknowledge_entries[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedKnowledgeEntries returns the removed IDs of the "knowledge_entries" edge to the CampaignKnowledge entity.
+func (m *CampaignMutation) RemovedKnowledgeEntriesIDs() (ids []int64) {
+	for id := range m.removedknowledge_entries {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// KnowledgeEntriesIDs returns the "knowledge_entries" edge IDs in the mutation.
+func (m *CampaignMutation) KnowledgeEntriesIDs() (ids []int64) {
+	for id := range m.knowledge_entries {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetKnowledgeEntries resets all changes to the "knowledge_entries" edge.
+func (m *CampaignMutation) ResetKnowledgeEntries() {
+	m.knowledge_entries = nil
+	m.clearedknowledge_entries = false
+	m.removedknowledge_entries = nil
+}
+
 // Where appends a list predicates to the CampaignMutation builder.
 func (m *CampaignMutation) Where(ps ...predicate.Campaign) {
 	m.predicates = append(m.predicates, ps...)
@@ -3284,7 +3523,7 @@ func (m *CampaignMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CampaignMutation) AddedEdges() []string {
-	edges := make([]string, 0, 15)
+	edges := make([]string, 0, 19)
 	if m.user != nil {
 		edges = append(edges, campaign.EdgeUser)
 	}
@@ -3329,6 +3568,18 @@ func (m *CampaignMutation) AddedEdges() []string {
 	}
 	if m.session_plans != nil {
 		edges = append(edges, campaign.EdgeSessionPlans)
+	}
+	if m.campaign_quests != nil {
+		edges = append(edges, campaign.EdgeCampaignQuests)
+	}
+	if m.location_states != nil {
+		edges = append(edges, campaign.EdgeLocationStates)
+	}
+	if m.notes != nil {
+		edges = append(edges, campaign.EdgeNotes)
+	}
+	if m.knowledge_entries != nil {
+		edges = append(edges, campaign.EdgeKnowledgeEntries)
 	}
 	return edges
 }
@@ -3425,13 +3676,37 @@ func (m *CampaignMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case campaign.EdgeCampaignQuests:
+		ids := make([]ent.Value, 0, len(m.campaign_quests))
+		for id := range m.campaign_quests {
+			ids = append(ids, id)
+		}
+		return ids
+	case campaign.EdgeLocationStates:
+		ids := make([]ent.Value, 0, len(m.location_states))
+		for id := range m.location_states {
+			ids = append(ids, id)
+		}
+		return ids
+	case campaign.EdgeNotes:
+		ids := make([]ent.Value, 0, len(m.notes))
+		for id := range m.notes {
+			ids = append(ids, id)
+		}
+		return ids
+	case campaign.EdgeKnowledgeEntries:
+		ids := make([]ent.Value, 0, len(m.knowledge_entries))
+		for id := range m.knowledge_entries {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CampaignMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 15)
+	edges := make([]string, 0, 19)
 	if m.removedmembers != nil {
 		edges = append(edges, campaign.EdgeMembers)
 	}
@@ -3473,6 +3748,18 @@ func (m *CampaignMutation) RemovedEdges() []string {
 	}
 	if m.removedsession_plans != nil {
 		edges = append(edges, campaign.EdgeSessionPlans)
+	}
+	if m.removedcampaign_quests != nil {
+		edges = append(edges, campaign.EdgeCampaignQuests)
+	}
+	if m.removedlocation_states != nil {
+		edges = append(edges, campaign.EdgeLocationStates)
+	}
+	if m.removednotes != nil {
+		edges = append(edges, campaign.EdgeNotes)
+	}
+	if m.removedknowledge_entries != nil {
+		edges = append(edges, campaign.EdgeKnowledgeEntries)
 	}
 	return edges
 }
@@ -3565,13 +3852,37 @@ func (m *CampaignMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case campaign.EdgeCampaignQuests:
+		ids := make([]ent.Value, 0, len(m.removedcampaign_quests))
+		for id := range m.removedcampaign_quests {
+			ids = append(ids, id)
+		}
+		return ids
+	case campaign.EdgeLocationStates:
+		ids := make([]ent.Value, 0, len(m.removedlocation_states))
+		for id := range m.removedlocation_states {
+			ids = append(ids, id)
+		}
+		return ids
+	case campaign.EdgeNotes:
+		ids := make([]ent.Value, 0, len(m.removednotes))
+		for id := range m.removednotes {
+			ids = append(ids, id)
+		}
+		return ids
+	case campaign.EdgeKnowledgeEntries:
+		ids := make([]ent.Value, 0, len(m.removedknowledge_entries))
+		for id := range m.removedknowledge_entries {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CampaignMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 15)
+	edges := make([]string, 0, 19)
 	if m.cleareduser {
 		edges = append(edges, campaign.EdgeUser)
 	}
@@ -3617,6 +3928,18 @@ func (m *CampaignMutation) ClearedEdges() []string {
 	if m.clearedsession_plans {
 		edges = append(edges, campaign.EdgeSessionPlans)
 	}
+	if m.clearedcampaign_quests {
+		edges = append(edges, campaign.EdgeCampaignQuests)
+	}
+	if m.clearedlocation_states {
+		edges = append(edges, campaign.EdgeLocationStates)
+	}
+	if m.clearednotes {
+		edges = append(edges, campaign.EdgeNotes)
+	}
+	if m.clearedknowledge_entries {
+		edges = append(edges, campaign.EdgeKnowledgeEntries)
+	}
 	return edges
 }
 
@@ -3654,6 +3977,14 @@ func (m *CampaignMutation) EdgeCleared(name string) bool {
 		return m.clearedparty_items
 	case campaign.EdgeSessionPlans:
 		return m.clearedsession_plans
+	case campaign.EdgeCampaignQuests:
+		return m.clearedcampaign_quests
+	case campaign.EdgeLocationStates:
+		return m.clearedlocation_states
+	case campaign.EdgeNotes:
+		return m.clearednotes
+	case campaign.EdgeKnowledgeEntries:
+		return m.clearedknowledge_entries
 	}
 	return false
 }
@@ -3717,6 +4048,18 @@ func (m *CampaignMutation) ResetEdge(name string) error {
 		return nil
 	case campaign.EdgeSessionPlans:
 		m.ResetSessionPlans()
+		return nil
+	case campaign.EdgeCampaignQuests:
+		m.ResetCampaignQuests()
+		return nil
+	case campaign.EdgeLocationStates:
+		m.ResetLocationStates()
+		return nil
+	case campaign.EdgeNotes:
+		m.ResetNotes()
+		return nil
+	case campaign.EdgeKnowledgeEntries:
+		m.ResetKnowledgeEntries()
 		return nil
 	}
 	return fmt.Errorf("unknown Campaign edge %s", name)
@@ -4922,6 +5265,2236 @@ func (m *CampaignCharacterMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown CampaignCharacter edge %s", name)
+}
+
+// CampaignKnowledgeMutation represents an operation that mutates the CampaignKnowledge nodes in the graph.
+type CampaignKnowledgeMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *int64
+	title           *string
+	content         *string
+	source          *string
+	status          *string
+	shared          *bool
+	status_history  *string
+	created_at      *string
+	updated_at      *string
+	clearedFields   map[string]struct{}
+	campaign        *int64
+	clearedcampaign bool
+	known_by        map[int64]struct{}
+	removedknown_by map[int64]struct{}
+	clearedknown_by bool
+	done            bool
+	oldValue        func(context.Context) (*CampaignKnowledge, error)
+	predicates      []predicate.CampaignKnowledge
+}
+
+var _ ent.Mutation = (*CampaignKnowledgeMutation)(nil)
+
+// campaignknowledgeOption allows management of the mutation configuration using functional options.
+type campaignknowledgeOption func(*CampaignKnowledgeMutation)
+
+// newCampaignKnowledgeMutation creates new mutation for the CampaignKnowledge entity.
+func newCampaignKnowledgeMutation(c config, op Op, opts ...campaignknowledgeOption) *CampaignKnowledgeMutation {
+	m := &CampaignKnowledgeMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCampaignKnowledge,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCampaignKnowledgeID sets the ID field of the mutation.
+func withCampaignKnowledgeID(id int64) campaignknowledgeOption {
+	return func(m *CampaignKnowledgeMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CampaignKnowledge
+		)
+		m.oldValue = func(ctx context.Context) (*CampaignKnowledge, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CampaignKnowledge.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCampaignKnowledge sets the old CampaignKnowledge of the mutation.
+func withCampaignKnowledge(node *CampaignKnowledge) campaignknowledgeOption {
+	return func(m *CampaignKnowledgeMutation) {
+		m.oldValue = func(context.Context) (*CampaignKnowledge, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CampaignKnowledgeMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CampaignKnowledgeMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CampaignKnowledge entities.
+func (m *CampaignKnowledgeMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CampaignKnowledgeMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CampaignKnowledgeMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CampaignKnowledge.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCampaignID sets the "campaign_id" field.
+func (m *CampaignKnowledgeMutation) SetCampaignID(i int64) {
+	m.campaign = &i
+}
+
+// CampaignID returns the value of the "campaign_id" field in the mutation.
+func (m *CampaignKnowledgeMutation) CampaignID() (r int64, exists bool) {
+	v := m.campaign
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCampaignID returns the old "campaign_id" field's value of the CampaignKnowledge entity.
+// If the CampaignKnowledge object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignKnowledgeMutation) OldCampaignID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCampaignID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCampaignID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCampaignID: %w", err)
+	}
+	return oldValue.CampaignID, nil
+}
+
+// ResetCampaignID resets all changes to the "campaign_id" field.
+func (m *CampaignKnowledgeMutation) ResetCampaignID() {
+	m.campaign = nil
+}
+
+// SetTitle sets the "title" field.
+func (m *CampaignKnowledgeMutation) SetTitle(s string) {
+	m.title = &s
+}
+
+// Title returns the value of the "title" field in the mutation.
+func (m *CampaignKnowledgeMutation) Title() (r string, exists bool) {
+	v := m.title
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTitle returns the old "title" field's value of the CampaignKnowledge entity.
+// If the CampaignKnowledge object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignKnowledgeMutation) OldTitle(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTitle is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTitle requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTitle: %w", err)
+	}
+	return oldValue.Title, nil
+}
+
+// ResetTitle resets all changes to the "title" field.
+func (m *CampaignKnowledgeMutation) ResetTitle() {
+	m.title = nil
+}
+
+// SetContent sets the "content" field.
+func (m *CampaignKnowledgeMutation) SetContent(s string) {
+	m.content = &s
+}
+
+// Content returns the value of the "content" field in the mutation.
+func (m *CampaignKnowledgeMutation) Content() (r string, exists bool) {
+	v := m.content
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContent returns the old "content" field's value of the CampaignKnowledge entity.
+// If the CampaignKnowledge object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignKnowledgeMutation) OldContent(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContent: %w", err)
+	}
+	return oldValue.Content, nil
+}
+
+// ResetContent resets all changes to the "content" field.
+func (m *CampaignKnowledgeMutation) ResetContent() {
+	m.content = nil
+}
+
+// SetSource sets the "source" field.
+func (m *CampaignKnowledgeMutation) SetSource(s string) {
+	m.source = &s
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *CampaignKnowledgeMutation) Source() (r string, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the CampaignKnowledge entity.
+// If the CampaignKnowledge object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignKnowledgeMutation) OldSource(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *CampaignKnowledgeMutation) ResetSource() {
+	m.source = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *CampaignKnowledgeMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *CampaignKnowledgeMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the CampaignKnowledge entity.
+// If the CampaignKnowledge object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignKnowledgeMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *CampaignKnowledgeMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetShared sets the "shared" field.
+func (m *CampaignKnowledgeMutation) SetShared(b bool) {
+	m.shared = &b
+}
+
+// Shared returns the value of the "shared" field in the mutation.
+func (m *CampaignKnowledgeMutation) Shared() (r bool, exists bool) {
+	v := m.shared
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShared returns the old "shared" field's value of the CampaignKnowledge entity.
+// If the CampaignKnowledge object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignKnowledgeMutation) OldShared(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShared is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShared requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShared: %w", err)
+	}
+	return oldValue.Shared, nil
+}
+
+// ResetShared resets all changes to the "shared" field.
+func (m *CampaignKnowledgeMutation) ResetShared() {
+	m.shared = nil
+}
+
+// SetStatusHistory sets the "status_history" field.
+func (m *CampaignKnowledgeMutation) SetStatusHistory(s string) {
+	m.status_history = &s
+}
+
+// StatusHistory returns the value of the "status_history" field in the mutation.
+func (m *CampaignKnowledgeMutation) StatusHistory() (r string, exists bool) {
+	v := m.status_history
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatusHistory returns the old "status_history" field's value of the CampaignKnowledge entity.
+// If the CampaignKnowledge object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignKnowledgeMutation) OldStatusHistory(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatusHistory is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatusHistory requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatusHistory: %w", err)
+	}
+	return oldValue.StatusHistory, nil
+}
+
+// ResetStatusHistory resets all changes to the "status_history" field.
+func (m *CampaignKnowledgeMutation) ResetStatusHistory() {
+	m.status_history = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CampaignKnowledgeMutation) SetCreatedAt(s string) {
+	m.created_at = &s
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CampaignKnowledgeMutation) CreatedAt() (r string, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CampaignKnowledge entity.
+// If the CampaignKnowledge object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignKnowledgeMutation) OldCreatedAt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CampaignKnowledgeMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CampaignKnowledgeMutation) SetUpdatedAt(s string) {
+	m.updated_at = &s
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CampaignKnowledgeMutation) UpdatedAt() (r string, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CampaignKnowledge entity.
+// If the CampaignKnowledge object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignKnowledgeMutation) OldUpdatedAt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CampaignKnowledgeMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// ClearCampaign clears the "campaign" edge to the Campaign entity.
+func (m *CampaignKnowledgeMutation) ClearCampaign() {
+	m.clearedcampaign = true
+	m.clearedFields[campaignknowledge.FieldCampaignID] = struct{}{}
+}
+
+// CampaignCleared reports if the "campaign" edge to the Campaign entity was cleared.
+func (m *CampaignKnowledgeMutation) CampaignCleared() bool {
+	return m.clearedcampaign
+}
+
+// CampaignIDs returns the "campaign" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CampaignID instead. It exists only for internal usage by the builders.
+func (m *CampaignKnowledgeMutation) CampaignIDs() (ids []int64) {
+	if id := m.campaign; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCampaign resets all changes to the "campaign" edge.
+func (m *CampaignKnowledgeMutation) ResetCampaign() {
+	m.campaign = nil
+	m.clearedcampaign = false
+}
+
+// AddKnownByIDs adds the "known_by" edge to the CampaignKnowledgeKnownBy entity by ids.
+func (m *CampaignKnowledgeMutation) AddKnownByIDs(ids ...int64) {
+	if m.known_by == nil {
+		m.known_by = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.known_by[ids[i]] = struct{}{}
+	}
+}
+
+// ClearKnownBy clears the "known_by" edge to the CampaignKnowledgeKnownBy entity.
+func (m *CampaignKnowledgeMutation) ClearKnownBy() {
+	m.clearedknown_by = true
+}
+
+// KnownByCleared reports if the "known_by" edge to the CampaignKnowledgeKnownBy entity was cleared.
+func (m *CampaignKnowledgeMutation) KnownByCleared() bool {
+	return m.clearedknown_by
+}
+
+// RemoveKnownByIDs removes the "known_by" edge to the CampaignKnowledgeKnownBy entity by IDs.
+func (m *CampaignKnowledgeMutation) RemoveKnownByIDs(ids ...int64) {
+	if m.removedknown_by == nil {
+		m.removedknown_by = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.known_by, ids[i])
+		m.removedknown_by[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedKnownBy returns the removed IDs of the "known_by" edge to the CampaignKnowledgeKnownBy entity.
+func (m *CampaignKnowledgeMutation) RemovedKnownByIDs() (ids []int64) {
+	for id := range m.removedknown_by {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// KnownByIDs returns the "known_by" edge IDs in the mutation.
+func (m *CampaignKnowledgeMutation) KnownByIDs() (ids []int64) {
+	for id := range m.known_by {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetKnownBy resets all changes to the "known_by" edge.
+func (m *CampaignKnowledgeMutation) ResetKnownBy() {
+	m.known_by = nil
+	m.clearedknown_by = false
+	m.removedknown_by = nil
+}
+
+// Where appends a list predicates to the CampaignKnowledgeMutation builder.
+func (m *CampaignKnowledgeMutation) Where(ps ...predicate.CampaignKnowledge) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CampaignKnowledgeMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CampaignKnowledgeMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CampaignKnowledge, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CampaignKnowledgeMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CampaignKnowledgeMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CampaignKnowledge).
+func (m *CampaignKnowledgeMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CampaignKnowledgeMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.campaign != nil {
+		fields = append(fields, campaignknowledge.FieldCampaignID)
+	}
+	if m.title != nil {
+		fields = append(fields, campaignknowledge.FieldTitle)
+	}
+	if m.content != nil {
+		fields = append(fields, campaignknowledge.FieldContent)
+	}
+	if m.source != nil {
+		fields = append(fields, campaignknowledge.FieldSource)
+	}
+	if m.status != nil {
+		fields = append(fields, campaignknowledge.FieldStatus)
+	}
+	if m.shared != nil {
+		fields = append(fields, campaignknowledge.FieldShared)
+	}
+	if m.status_history != nil {
+		fields = append(fields, campaignknowledge.FieldStatusHistory)
+	}
+	if m.created_at != nil {
+		fields = append(fields, campaignknowledge.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, campaignknowledge.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CampaignKnowledgeMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case campaignknowledge.FieldCampaignID:
+		return m.CampaignID()
+	case campaignknowledge.FieldTitle:
+		return m.Title()
+	case campaignknowledge.FieldContent:
+		return m.Content()
+	case campaignknowledge.FieldSource:
+		return m.Source()
+	case campaignknowledge.FieldStatus:
+		return m.Status()
+	case campaignknowledge.FieldShared:
+		return m.Shared()
+	case campaignknowledge.FieldStatusHistory:
+		return m.StatusHistory()
+	case campaignknowledge.FieldCreatedAt:
+		return m.CreatedAt()
+	case campaignknowledge.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CampaignKnowledgeMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case campaignknowledge.FieldCampaignID:
+		return m.OldCampaignID(ctx)
+	case campaignknowledge.FieldTitle:
+		return m.OldTitle(ctx)
+	case campaignknowledge.FieldContent:
+		return m.OldContent(ctx)
+	case campaignknowledge.FieldSource:
+		return m.OldSource(ctx)
+	case campaignknowledge.FieldStatus:
+		return m.OldStatus(ctx)
+	case campaignknowledge.FieldShared:
+		return m.OldShared(ctx)
+	case campaignknowledge.FieldStatusHistory:
+		return m.OldStatusHistory(ctx)
+	case campaignknowledge.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case campaignknowledge.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown CampaignKnowledge field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CampaignKnowledgeMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case campaignknowledge.FieldCampaignID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCampaignID(v)
+		return nil
+	case campaignknowledge.FieldTitle:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTitle(v)
+		return nil
+	case campaignknowledge.FieldContent:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContent(v)
+		return nil
+	case campaignknowledge.FieldSource:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case campaignknowledge.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case campaignknowledge.FieldShared:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShared(v)
+		return nil
+	case campaignknowledge.FieldStatusHistory:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatusHistory(v)
+		return nil
+	case campaignknowledge.FieldCreatedAt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case campaignknowledge.FieldUpdatedAt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignKnowledge field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CampaignKnowledgeMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CampaignKnowledgeMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CampaignKnowledgeMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CampaignKnowledge numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CampaignKnowledgeMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CampaignKnowledgeMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CampaignKnowledgeMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown CampaignKnowledge nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CampaignKnowledgeMutation) ResetField(name string) error {
+	switch name {
+	case campaignknowledge.FieldCampaignID:
+		m.ResetCampaignID()
+		return nil
+	case campaignknowledge.FieldTitle:
+		m.ResetTitle()
+		return nil
+	case campaignknowledge.FieldContent:
+		m.ResetContent()
+		return nil
+	case campaignknowledge.FieldSource:
+		m.ResetSource()
+		return nil
+	case campaignknowledge.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case campaignknowledge.FieldShared:
+		m.ResetShared()
+		return nil
+	case campaignknowledge.FieldStatusHistory:
+		m.ResetStatusHistory()
+		return nil
+	case campaignknowledge.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case campaignknowledge.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignKnowledge field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CampaignKnowledgeMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.campaign != nil {
+		edges = append(edges, campaignknowledge.EdgeCampaign)
+	}
+	if m.known_by != nil {
+		edges = append(edges, campaignknowledge.EdgeKnownBy)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CampaignKnowledgeMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case campaignknowledge.EdgeCampaign:
+		if id := m.campaign; id != nil {
+			return []ent.Value{*id}
+		}
+	case campaignknowledge.EdgeKnownBy:
+		ids := make([]ent.Value, 0, len(m.known_by))
+		for id := range m.known_by {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CampaignKnowledgeMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.removedknown_by != nil {
+		edges = append(edges, campaignknowledge.EdgeKnownBy)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CampaignKnowledgeMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case campaignknowledge.EdgeKnownBy:
+		ids := make([]ent.Value, 0, len(m.removedknown_by))
+		for id := range m.removedknown_by {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CampaignKnowledgeMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedcampaign {
+		edges = append(edges, campaignknowledge.EdgeCampaign)
+	}
+	if m.clearedknown_by {
+		edges = append(edges, campaignknowledge.EdgeKnownBy)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CampaignKnowledgeMutation) EdgeCleared(name string) bool {
+	switch name {
+	case campaignknowledge.EdgeCampaign:
+		return m.clearedcampaign
+	case campaignknowledge.EdgeKnownBy:
+		return m.clearedknown_by
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CampaignKnowledgeMutation) ClearEdge(name string) error {
+	switch name {
+	case campaignknowledge.EdgeCampaign:
+		m.ClearCampaign()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignKnowledge unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CampaignKnowledgeMutation) ResetEdge(name string) error {
+	switch name {
+	case campaignknowledge.EdgeCampaign:
+		m.ResetCampaign()
+		return nil
+	case campaignknowledge.EdgeKnownBy:
+		m.ResetKnownBy()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignKnowledge edge %s", name)
+}
+
+// CampaignKnowledgeKnownByMutation represents an operation that mutates the CampaignKnowledgeKnownBy nodes in the graph.
+type CampaignKnowledgeKnownByMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *int64
+	created_at       *string
+	clearedFields    map[string]struct{}
+	knowledge        *int64
+	clearedknowledge bool
+	character        *int64
+	clearedcharacter bool
+	done             bool
+	oldValue         func(context.Context) (*CampaignKnowledgeKnownBy, error)
+	predicates       []predicate.CampaignKnowledgeKnownBy
+}
+
+var _ ent.Mutation = (*CampaignKnowledgeKnownByMutation)(nil)
+
+// campaignknowledgeknownbyOption allows management of the mutation configuration using functional options.
+type campaignknowledgeknownbyOption func(*CampaignKnowledgeKnownByMutation)
+
+// newCampaignKnowledgeKnownByMutation creates new mutation for the CampaignKnowledgeKnownBy entity.
+func newCampaignKnowledgeKnownByMutation(c config, op Op, opts ...campaignknowledgeknownbyOption) *CampaignKnowledgeKnownByMutation {
+	m := &CampaignKnowledgeKnownByMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCampaignKnowledgeKnownBy,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCampaignKnowledgeKnownByID sets the ID field of the mutation.
+func withCampaignKnowledgeKnownByID(id int64) campaignknowledgeknownbyOption {
+	return func(m *CampaignKnowledgeKnownByMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CampaignKnowledgeKnownBy
+		)
+		m.oldValue = func(ctx context.Context) (*CampaignKnowledgeKnownBy, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CampaignKnowledgeKnownBy.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCampaignKnowledgeKnownBy sets the old CampaignKnowledgeKnownBy of the mutation.
+func withCampaignKnowledgeKnownBy(node *CampaignKnowledgeKnownBy) campaignknowledgeknownbyOption {
+	return func(m *CampaignKnowledgeKnownByMutation) {
+		m.oldValue = func(context.Context) (*CampaignKnowledgeKnownBy, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CampaignKnowledgeKnownByMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CampaignKnowledgeKnownByMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CampaignKnowledgeKnownBy entities.
+func (m *CampaignKnowledgeKnownByMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CampaignKnowledgeKnownByMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CampaignKnowledgeKnownByMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CampaignKnowledgeKnownBy.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetKnowledgeID sets the "knowledge_id" field.
+func (m *CampaignKnowledgeKnownByMutation) SetKnowledgeID(i int64) {
+	m.knowledge = &i
+}
+
+// KnowledgeID returns the value of the "knowledge_id" field in the mutation.
+func (m *CampaignKnowledgeKnownByMutation) KnowledgeID() (r int64, exists bool) {
+	v := m.knowledge
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKnowledgeID returns the old "knowledge_id" field's value of the CampaignKnowledgeKnownBy entity.
+// If the CampaignKnowledgeKnownBy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignKnowledgeKnownByMutation) OldKnowledgeID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKnowledgeID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKnowledgeID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKnowledgeID: %w", err)
+	}
+	return oldValue.KnowledgeID, nil
+}
+
+// ResetKnowledgeID resets all changes to the "knowledge_id" field.
+func (m *CampaignKnowledgeKnownByMutation) ResetKnowledgeID() {
+	m.knowledge = nil
+}
+
+// SetCharacterID sets the "character_id" field.
+func (m *CampaignKnowledgeKnownByMutation) SetCharacterID(i int64) {
+	m.character = &i
+}
+
+// CharacterID returns the value of the "character_id" field in the mutation.
+func (m *CampaignKnowledgeKnownByMutation) CharacterID() (r int64, exists bool) {
+	v := m.character
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCharacterID returns the old "character_id" field's value of the CampaignKnowledgeKnownBy entity.
+// If the CampaignKnowledgeKnownBy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignKnowledgeKnownByMutation) OldCharacterID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCharacterID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCharacterID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCharacterID: %w", err)
+	}
+	return oldValue.CharacterID, nil
+}
+
+// ResetCharacterID resets all changes to the "character_id" field.
+func (m *CampaignKnowledgeKnownByMutation) ResetCharacterID() {
+	m.character = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CampaignKnowledgeKnownByMutation) SetCreatedAt(s string) {
+	m.created_at = &s
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CampaignKnowledgeKnownByMutation) CreatedAt() (r string, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CampaignKnowledgeKnownBy entity.
+// If the CampaignKnowledgeKnownBy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignKnowledgeKnownByMutation) OldCreatedAt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CampaignKnowledgeKnownByMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearKnowledge clears the "knowledge" edge to the CampaignKnowledge entity.
+func (m *CampaignKnowledgeKnownByMutation) ClearKnowledge() {
+	m.clearedknowledge = true
+	m.clearedFields[campaignknowledgeknownby.FieldKnowledgeID] = struct{}{}
+}
+
+// KnowledgeCleared reports if the "knowledge" edge to the CampaignKnowledge entity was cleared.
+func (m *CampaignKnowledgeKnownByMutation) KnowledgeCleared() bool {
+	return m.clearedknowledge
+}
+
+// KnowledgeIDs returns the "knowledge" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// KnowledgeID instead. It exists only for internal usage by the builders.
+func (m *CampaignKnowledgeKnownByMutation) KnowledgeIDs() (ids []int64) {
+	if id := m.knowledge; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetKnowledge resets all changes to the "knowledge" edge.
+func (m *CampaignKnowledgeKnownByMutation) ResetKnowledge() {
+	m.knowledge = nil
+	m.clearedknowledge = false
+}
+
+// ClearCharacter clears the "character" edge to the Character entity.
+func (m *CampaignKnowledgeKnownByMutation) ClearCharacter() {
+	m.clearedcharacter = true
+	m.clearedFields[campaignknowledgeknownby.FieldCharacterID] = struct{}{}
+}
+
+// CharacterCleared reports if the "character" edge to the Character entity was cleared.
+func (m *CampaignKnowledgeKnownByMutation) CharacterCleared() bool {
+	return m.clearedcharacter
+}
+
+// CharacterIDs returns the "character" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CharacterID instead. It exists only for internal usage by the builders.
+func (m *CampaignKnowledgeKnownByMutation) CharacterIDs() (ids []int64) {
+	if id := m.character; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCharacter resets all changes to the "character" edge.
+func (m *CampaignKnowledgeKnownByMutation) ResetCharacter() {
+	m.character = nil
+	m.clearedcharacter = false
+}
+
+// Where appends a list predicates to the CampaignKnowledgeKnownByMutation builder.
+func (m *CampaignKnowledgeKnownByMutation) Where(ps ...predicate.CampaignKnowledgeKnownBy) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CampaignKnowledgeKnownByMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CampaignKnowledgeKnownByMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CampaignKnowledgeKnownBy, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CampaignKnowledgeKnownByMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CampaignKnowledgeKnownByMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CampaignKnowledgeKnownBy).
+func (m *CampaignKnowledgeKnownByMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CampaignKnowledgeKnownByMutation) Fields() []string {
+	fields := make([]string, 0, 3)
+	if m.knowledge != nil {
+		fields = append(fields, campaignknowledgeknownby.FieldKnowledgeID)
+	}
+	if m.character != nil {
+		fields = append(fields, campaignknowledgeknownby.FieldCharacterID)
+	}
+	if m.created_at != nil {
+		fields = append(fields, campaignknowledgeknownby.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CampaignKnowledgeKnownByMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case campaignknowledgeknownby.FieldKnowledgeID:
+		return m.KnowledgeID()
+	case campaignknowledgeknownby.FieldCharacterID:
+		return m.CharacterID()
+	case campaignknowledgeknownby.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CampaignKnowledgeKnownByMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case campaignknowledgeknownby.FieldKnowledgeID:
+		return m.OldKnowledgeID(ctx)
+	case campaignknowledgeknownby.FieldCharacterID:
+		return m.OldCharacterID(ctx)
+	case campaignknowledgeknownby.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown CampaignKnowledgeKnownBy field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CampaignKnowledgeKnownByMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case campaignknowledgeknownby.FieldKnowledgeID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKnowledgeID(v)
+		return nil
+	case campaignknowledgeknownby.FieldCharacterID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCharacterID(v)
+		return nil
+	case campaignknowledgeknownby.FieldCreatedAt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignKnowledgeKnownBy field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CampaignKnowledgeKnownByMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CampaignKnowledgeKnownByMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CampaignKnowledgeKnownByMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CampaignKnowledgeKnownBy numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CampaignKnowledgeKnownByMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CampaignKnowledgeKnownByMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CampaignKnowledgeKnownByMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown CampaignKnowledgeKnownBy nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CampaignKnowledgeKnownByMutation) ResetField(name string) error {
+	switch name {
+	case campaignknowledgeknownby.FieldKnowledgeID:
+		m.ResetKnowledgeID()
+		return nil
+	case campaignknowledgeknownby.FieldCharacterID:
+		m.ResetCharacterID()
+		return nil
+	case campaignknowledgeknownby.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignKnowledgeKnownBy field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CampaignKnowledgeKnownByMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.knowledge != nil {
+		edges = append(edges, campaignknowledgeknownby.EdgeKnowledge)
+	}
+	if m.character != nil {
+		edges = append(edges, campaignknowledgeknownby.EdgeCharacter)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CampaignKnowledgeKnownByMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case campaignknowledgeknownby.EdgeKnowledge:
+		if id := m.knowledge; id != nil {
+			return []ent.Value{*id}
+		}
+	case campaignknowledgeknownby.EdgeCharacter:
+		if id := m.character; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CampaignKnowledgeKnownByMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CampaignKnowledgeKnownByMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CampaignKnowledgeKnownByMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedknowledge {
+		edges = append(edges, campaignknowledgeknownby.EdgeKnowledge)
+	}
+	if m.clearedcharacter {
+		edges = append(edges, campaignknowledgeknownby.EdgeCharacter)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CampaignKnowledgeKnownByMutation) EdgeCleared(name string) bool {
+	switch name {
+	case campaignknowledgeknownby.EdgeKnowledge:
+		return m.clearedknowledge
+	case campaignknowledgeknownby.EdgeCharacter:
+		return m.clearedcharacter
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CampaignKnowledgeKnownByMutation) ClearEdge(name string) error {
+	switch name {
+	case campaignknowledgeknownby.EdgeKnowledge:
+		m.ClearKnowledge()
+		return nil
+	case campaignknowledgeknownby.EdgeCharacter:
+		m.ClearCharacter()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignKnowledgeKnownBy unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CampaignKnowledgeKnownByMutation) ResetEdge(name string) error {
+	switch name {
+	case campaignknowledgeknownby.EdgeKnowledge:
+		m.ResetKnowledge()
+		return nil
+	case campaignknowledgeknownby.EdgeCharacter:
+		m.ResetCharacter()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignKnowledgeKnownBy edge %s", name)
+}
+
+// CampaignLocationStateMutation represents an operation that mutates the CampaignLocationState nodes in the graph.
+type CampaignLocationStateMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *int64
+	relationship    *string
+	notes           *string
+	visited_at      *time.Time
+	created_at      *string
+	updated_at      *string
+	clearedFields   map[string]struct{}
+	campaign        *int64
+	clearedcampaign bool
+	location        *int64
+	clearedlocation bool
+	done            bool
+	oldValue        func(context.Context) (*CampaignLocationState, error)
+	predicates      []predicate.CampaignLocationState
+}
+
+var _ ent.Mutation = (*CampaignLocationStateMutation)(nil)
+
+// campaignlocationstateOption allows management of the mutation configuration using functional options.
+type campaignlocationstateOption func(*CampaignLocationStateMutation)
+
+// newCampaignLocationStateMutation creates new mutation for the CampaignLocationState entity.
+func newCampaignLocationStateMutation(c config, op Op, opts ...campaignlocationstateOption) *CampaignLocationStateMutation {
+	m := &CampaignLocationStateMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCampaignLocationState,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCampaignLocationStateID sets the ID field of the mutation.
+func withCampaignLocationStateID(id int64) campaignlocationstateOption {
+	return func(m *CampaignLocationStateMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CampaignLocationState
+		)
+		m.oldValue = func(ctx context.Context) (*CampaignLocationState, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CampaignLocationState.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCampaignLocationState sets the old CampaignLocationState of the mutation.
+func withCampaignLocationState(node *CampaignLocationState) campaignlocationstateOption {
+	return func(m *CampaignLocationStateMutation) {
+		m.oldValue = func(context.Context) (*CampaignLocationState, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CampaignLocationStateMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CampaignLocationStateMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CampaignLocationState entities.
+func (m *CampaignLocationStateMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CampaignLocationStateMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CampaignLocationStateMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CampaignLocationState.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCampaignID sets the "campaign_id" field.
+func (m *CampaignLocationStateMutation) SetCampaignID(i int64) {
+	m.campaign = &i
+}
+
+// CampaignID returns the value of the "campaign_id" field in the mutation.
+func (m *CampaignLocationStateMutation) CampaignID() (r int64, exists bool) {
+	v := m.campaign
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCampaignID returns the old "campaign_id" field's value of the CampaignLocationState entity.
+// If the CampaignLocationState object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignLocationStateMutation) OldCampaignID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCampaignID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCampaignID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCampaignID: %w", err)
+	}
+	return oldValue.CampaignID, nil
+}
+
+// ResetCampaignID resets all changes to the "campaign_id" field.
+func (m *CampaignLocationStateMutation) ResetCampaignID() {
+	m.campaign = nil
+}
+
+// SetLocationID sets the "location_id" field.
+func (m *CampaignLocationStateMutation) SetLocationID(i int64) {
+	m.location = &i
+}
+
+// LocationID returns the value of the "location_id" field in the mutation.
+func (m *CampaignLocationStateMutation) LocationID() (r int64, exists bool) {
+	v := m.location
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLocationID returns the old "location_id" field's value of the CampaignLocationState entity.
+// If the CampaignLocationState object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignLocationStateMutation) OldLocationID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLocationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLocationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLocationID: %w", err)
+	}
+	return oldValue.LocationID, nil
+}
+
+// ResetLocationID resets all changes to the "location_id" field.
+func (m *CampaignLocationStateMutation) ResetLocationID() {
+	m.location = nil
+}
+
+// SetRelationship sets the "relationship" field.
+func (m *CampaignLocationStateMutation) SetRelationship(s string) {
+	m.relationship = &s
+}
+
+// Relationship returns the value of the "relationship" field in the mutation.
+func (m *CampaignLocationStateMutation) Relationship() (r string, exists bool) {
+	v := m.relationship
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRelationship returns the old "relationship" field's value of the CampaignLocationState entity.
+// If the CampaignLocationState object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignLocationStateMutation) OldRelationship(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRelationship is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRelationship requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRelationship: %w", err)
+	}
+	return oldValue.Relationship, nil
+}
+
+// ResetRelationship resets all changes to the "relationship" field.
+func (m *CampaignLocationStateMutation) ResetRelationship() {
+	m.relationship = nil
+}
+
+// SetNotes sets the "notes" field.
+func (m *CampaignLocationStateMutation) SetNotes(s string) {
+	m.notes = &s
+}
+
+// Notes returns the value of the "notes" field in the mutation.
+func (m *CampaignLocationStateMutation) Notes() (r string, exists bool) {
+	v := m.notes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNotes returns the old "notes" field's value of the CampaignLocationState entity.
+// If the CampaignLocationState object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignLocationStateMutation) OldNotes(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNotes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNotes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNotes: %w", err)
+	}
+	return oldValue.Notes, nil
+}
+
+// ResetNotes resets all changes to the "notes" field.
+func (m *CampaignLocationStateMutation) ResetNotes() {
+	m.notes = nil
+}
+
+// SetVisitedAt sets the "visited_at" field.
+func (m *CampaignLocationStateMutation) SetVisitedAt(t time.Time) {
+	m.visited_at = &t
+}
+
+// VisitedAt returns the value of the "visited_at" field in the mutation.
+func (m *CampaignLocationStateMutation) VisitedAt() (r time.Time, exists bool) {
+	v := m.visited_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVisitedAt returns the old "visited_at" field's value of the CampaignLocationState entity.
+// If the CampaignLocationState object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignLocationStateMutation) OldVisitedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVisitedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVisitedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVisitedAt: %w", err)
+	}
+	return oldValue.VisitedAt, nil
+}
+
+// ClearVisitedAt clears the value of the "visited_at" field.
+func (m *CampaignLocationStateMutation) ClearVisitedAt() {
+	m.visited_at = nil
+	m.clearedFields[campaignlocationstate.FieldVisitedAt] = struct{}{}
+}
+
+// VisitedAtCleared returns if the "visited_at" field was cleared in this mutation.
+func (m *CampaignLocationStateMutation) VisitedAtCleared() bool {
+	_, ok := m.clearedFields[campaignlocationstate.FieldVisitedAt]
+	return ok
+}
+
+// ResetVisitedAt resets all changes to the "visited_at" field.
+func (m *CampaignLocationStateMutation) ResetVisitedAt() {
+	m.visited_at = nil
+	delete(m.clearedFields, campaignlocationstate.FieldVisitedAt)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CampaignLocationStateMutation) SetCreatedAt(s string) {
+	m.created_at = &s
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CampaignLocationStateMutation) CreatedAt() (r string, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CampaignLocationState entity.
+// If the CampaignLocationState object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignLocationStateMutation) OldCreatedAt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CampaignLocationStateMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CampaignLocationStateMutation) SetUpdatedAt(s string) {
+	m.updated_at = &s
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CampaignLocationStateMutation) UpdatedAt() (r string, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CampaignLocationState entity.
+// If the CampaignLocationState object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignLocationStateMutation) OldUpdatedAt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CampaignLocationStateMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// ClearCampaign clears the "campaign" edge to the Campaign entity.
+func (m *CampaignLocationStateMutation) ClearCampaign() {
+	m.clearedcampaign = true
+	m.clearedFields[campaignlocationstate.FieldCampaignID] = struct{}{}
+}
+
+// CampaignCleared reports if the "campaign" edge to the Campaign entity was cleared.
+func (m *CampaignLocationStateMutation) CampaignCleared() bool {
+	return m.clearedcampaign
+}
+
+// CampaignIDs returns the "campaign" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CampaignID instead. It exists only for internal usage by the builders.
+func (m *CampaignLocationStateMutation) CampaignIDs() (ids []int64) {
+	if id := m.campaign; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCampaign resets all changes to the "campaign" edge.
+func (m *CampaignLocationStateMutation) ResetCampaign() {
+	m.campaign = nil
+	m.clearedcampaign = false
+}
+
+// ClearLocation clears the "location" edge to the Location entity.
+func (m *CampaignLocationStateMutation) ClearLocation() {
+	m.clearedlocation = true
+	m.clearedFields[campaignlocationstate.FieldLocationID] = struct{}{}
+}
+
+// LocationCleared reports if the "location" edge to the Location entity was cleared.
+func (m *CampaignLocationStateMutation) LocationCleared() bool {
+	return m.clearedlocation
+}
+
+// LocationIDs returns the "location" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// LocationID instead. It exists only for internal usage by the builders.
+func (m *CampaignLocationStateMutation) LocationIDs() (ids []int64) {
+	if id := m.location; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetLocation resets all changes to the "location" edge.
+func (m *CampaignLocationStateMutation) ResetLocation() {
+	m.location = nil
+	m.clearedlocation = false
+}
+
+// Where appends a list predicates to the CampaignLocationStateMutation builder.
+func (m *CampaignLocationStateMutation) Where(ps ...predicate.CampaignLocationState) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CampaignLocationStateMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CampaignLocationStateMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CampaignLocationState, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CampaignLocationStateMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CampaignLocationStateMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CampaignLocationState).
+func (m *CampaignLocationStateMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CampaignLocationStateMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.campaign != nil {
+		fields = append(fields, campaignlocationstate.FieldCampaignID)
+	}
+	if m.location != nil {
+		fields = append(fields, campaignlocationstate.FieldLocationID)
+	}
+	if m.relationship != nil {
+		fields = append(fields, campaignlocationstate.FieldRelationship)
+	}
+	if m.notes != nil {
+		fields = append(fields, campaignlocationstate.FieldNotes)
+	}
+	if m.visited_at != nil {
+		fields = append(fields, campaignlocationstate.FieldVisitedAt)
+	}
+	if m.created_at != nil {
+		fields = append(fields, campaignlocationstate.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, campaignlocationstate.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CampaignLocationStateMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case campaignlocationstate.FieldCampaignID:
+		return m.CampaignID()
+	case campaignlocationstate.FieldLocationID:
+		return m.LocationID()
+	case campaignlocationstate.FieldRelationship:
+		return m.Relationship()
+	case campaignlocationstate.FieldNotes:
+		return m.Notes()
+	case campaignlocationstate.FieldVisitedAt:
+		return m.VisitedAt()
+	case campaignlocationstate.FieldCreatedAt:
+		return m.CreatedAt()
+	case campaignlocationstate.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CampaignLocationStateMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case campaignlocationstate.FieldCampaignID:
+		return m.OldCampaignID(ctx)
+	case campaignlocationstate.FieldLocationID:
+		return m.OldLocationID(ctx)
+	case campaignlocationstate.FieldRelationship:
+		return m.OldRelationship(ctx)
+	case campaignlocationstate.FieldNotes:
+		return m.OldNotes(ctx)
+	case campaignlocationstate.FieldVisitedAt:
+		return m.OldVisitedAt(ctx)
+	case campaignlocationstate.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case campaignlocationstate.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown CampaignLocationState field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CampaignLocationStateMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case campaignlocationstate.FieldCampaignID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCampaignID(v)
+		return nil
+	case campaignlocationstate.FieldLocationID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLocationID(v)
+		return nil
+	case campaignlocationstate.FieldRelationship:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRelationship(v)
+		return nil
+	case campaignlocationstate.FieldNotes:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNotes(v)
+		return nil
+	case campaignlocationstate.FieldVisitedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVisitedAt(v)
+		return nil
+	case campaignlocationstate.FieldCreatedAt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case campaignlocationstate.FieldUpdatedAt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignLocationState field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CampaignLocationStateMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CampaignLocationStateMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CampaignLocationStateMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CampaignLocationState numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CampaignLocationStateMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(campaignlocationstate.FieldVisitedAt) {
+		fields = append(fields, campaignlocationstate.FieldVisitedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CampaignLocationStateMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CampaignLocationStateMutation) ClearField(name string) error {
+	switch name {
+	case campaignlocationstate.FieldVisitedAt:
+		m.ClearVisitedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignLocationState nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CampaignLocationStateMutation) ResetField(name string) error {
+	switch name {
+	case campaignlocationstate.FieldCampaignID:
+		m.ResetCampaignID()
+		return nil
+	case campaignlocationstate.FieldLocationID:
+		m.ResetLocationID()
+		return nil
+	case campaignlocationstate.FieldRelationship:
+		m.ResetRelationship()
+		return nil
+	case campaignlocationstate.FieldNotes:
+		m.ResetNotes()
+		return nil
+	case campaignlocationstate.FieldVisitedAt:
+		m.ResetVisitedAt()
+		return nil
+	case campaignlocationstate.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case campaignlocationstate.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignLocationState field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CampaignLocationStateMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.campaign != nil {
+		edges = append(edges, campaignlocationstate.EdgeCampaign)
+	}
+	if m.location != nil {
+		edges = append(edges, campaignlocationstate.EdgeLocation)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CampaignLocationStateMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case campaignlocationstate.EdgeCampaign:
+		if id := m.campaign; id != nil {
+			return []ent.Value{*id}
+		}
+	case campaignlocationstate.EdgeLocation:
+		if id := m.location; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CampaignLocationStateMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CampaignLocationStateMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CampaignLocationStateMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedcampaign {
+		edges = append(edges, campaignlocationstate.EdgeCampaign)
+	}
+	if m.clearedlocation {
+		edges = append(edges, campaignlocationstate.EdgeLocation)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CampaignLocationStateMutation) EdgeCleared(name string) bool {
+	switch name {
+	case campaignlocationstate.EdgeCampaign:
+		return m.clearedcampaign
+	case campaignlocationstate.EdgeLocation:
+		return m.clearedlocation
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CampaignLocationStateMutation) ClearEdge(name string) error {
+	switch name {
+	case campaignlocationstate.EdgeCampaign:
+		m.ClearCampaign()
+		return nil
+	case campaignlocationstate.EdgeLocation:
+		m.ClearLocation()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignLocationState unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CampaignLocationStateMutation) ResetEdge(name string) error {
+	switch name {
+	case campaignlocationstate.EdgeCampaign:
+		m.ResetCampaign()
+		return nil
+	case campaignlocationstate.EdgeLocation:
+		m.ResetLocation()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignLocationState edge %s", name)
 }
 
 // CampaignMapMutation represents an operation that mutates the CampaignMap nodes in the graph.
@@ -7662,6 +10235,1683 @@ func (m *CampaignMemberMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown CampaignMember edge %s", name)
+}
+
+// CampaignNoteMutation represents an operation that mutates the CampaignNote nodes in the graph.
+type CampaignNoteMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *int64
+	title           *string
+	content         *string
+	visibility      *string
+	status          *string
+	linked_type     *string
+	linked_id       *int64
+	addlinked_id    *int64
+	created_by      *int64
+	addcreated_by   *int64
+	created_at      *string
+	updated_at      *string
+	clearedFields   map[string]struct{}
+	campaign        *int64
+	clearedcampaign bool
+	done            bool
+	oldValue        func(context.Context) (*CampaignNote, error)
+	predicates      []predicate.CampaignNote
+}
+
+var _ ent.Mutation = (*CampaignNoteMutation)(nil)
+
+// campaignnoteOption allows management of the mutation configuration using functional options.
+type campaignnoteOption func(*CampaignNoteMutation)
+
+// newCampaignNoteMutation creates new mutation for the CampaignNote entity.
+func newCampaignNoteMutation(c config, op Op, opts ...campaignnoteOption) *CampaignNoteMutation {
+	m := &CampaignNoteMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCampaignNote,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCampaignNoteID sets the ID field of the mutation.
+func withCampaignNoteID(id int64) campaignnoteOption {
+	return func(m *CampaignNoteMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CampaignNote
+		)
+		m.oldValue = func(ctx context.Context) (*CampaignNote, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CampaignNote.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCampaignNote sets the old CampaignNote of the mutation.
+func withCampaignNote(node *CampaignNote) campaignnoteOption {
+	return func(m *CampaignNoteMutation) {
+		m.oldValue = func(context.Context) (*CampaignNote, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CampaignNoteMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CampaignNoteMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CampaignNote entities.
+func (m *CampaignNoteMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CampaignNoteMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CampaignNoteMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CampaignNote.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCampaignID sets the "campaign_id" field.
+func (m *CampaignNoteMutation) SetCampaignID(i int64) {
+	m.campaign = &i
+}
+
+// CampaignID returns the value of the "campaign_id" field in the mutation.
+func (m *CampaignNoteMutation) CampaignID() (r int64, exists bool) {
+	v := m.campaign
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCampaignID returns the old "campaign_id" field's value of the CampaignNote entity.
+// If the CampaignNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNoteMutation) OldCampaignID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCampaignID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCampaignID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCampaignID: %w", err)
+	}
+	return oldValue.CampaignID, nil
+}
+
+// ResetCampaignID resets all changes to the "campaign_id" field.
+func (m *CampaignNoteMutation) ResetCampaignID() {
+	m.campaign = nil
+}
+
+// SetTitle sets the "title" field.
+func (m *CampaignNoteMutation) SetTitle(s string) {
+	m.title = &s
+}
+
+// Title returns the value of the "title" field in the mutation.
+func (m *CampaignNoteMutation) Title() (r string, exists bool) {
+	v := m.title
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTitle returns the old "title" field's value of the CampaignNote entity.
+// If the CampaignNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNoteMutation) OldTitle(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTitle is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTitle requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTitle: %w", err)
+	}
+	return oldValue.Title, nil
+}
+
+// ResetTitle resets all changes to the "title" field.
+func (m *CampaignNoteMutation) ResetTitle() {
+	m.title = nil
+}
+
+// SetContent sets the "content" field.
+func (m *CampaignNoteMutation) SetContent(s string) {
+	m.content = &s
+}
+
+// Content returns the value of the "content" field in the mutation.
+func (m *CampaignNoteMutation) Content() (r string, exists bool) {
+	v := m.content
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContent returns the old "content" field's value of the CampaignNote entity.
+// If the CampaignNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNoteMutation) OldContent(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContent: %w", err)
+	}
+	return oldValue.Content, nil
+}
+
+// ResetContent resets all changes to the "content" field.
+func (m *CampaignNoteMutation) ResetContent() {
+	m.content = nil
+}
+
+// SetVisibility sets the "visibility" field.
+func (m *CampaignNoteMutation) SetVisibility(s string) {
+	m.visibility = &s
+}
+
+// Visibility returns the value of the "visibility" field in the mutation.
+func (m *CampaignNoteMutation) Visibility() (r string, exists bool) {
+	v := m.visibility
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVisibility returns the old "visibility" field's value of the CampaignNote entity.
+// If the CampaignNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNoteMutation) OldVisibility(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVisibility is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVisibility requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVisibility: %w", err)
+	}
+	return oldValue.Visibility, nil
+}
+
+// ResetVisibility resets all changes to the "visibility" field.
+func (m *CampaignNoteMutation) ResetVisibility() {
+	m.visibility = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *CampaignNoteMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *CampaignNoteMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the CampaignNote entity.
+// If the CampaignNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNoteMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *CampaignNoteMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetLinkedType sets the "linked_type" field.
+func (m *CampaignNoteMutation) SetLinkedType(s string) {
+	m.linked_type = &s
+}
+
+// LinkedType returns the value of the "linked_type" field in the mutation.
+func (m *CampaignNoteMutation) LinkedType() (r string, exists bool) {
+	v := m.linked_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLinkedType returns the old "linked_type" field's value of the CampaignNote entity.
+// If the CampaignNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNoteMutation) OldLinkedType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLinkedType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLinkedType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLinkedType: %w", err)
+	}
+	return oldValue.LinkedType, nil
+}
+
+// ResetLinkedType resets all changes to the "linked_type" field.
+func (m *CampaignNoteMutation) ResetLinkedType() {
+	m.linked_type = nil
+}
+
+// SetLinkedID sets the "linked_id" field.
+func (m *CampaignNoteMutation) SetLinkedID(i int64) {
+	m.linked_id = &i
+	m.addlinked_id = nil
+}
+
+// LinkedID returns the value of the "linked_id" field in the mutation.
+func (m *CampaignNoteMutation) LinkedID() (r int64, exists bool) {
+	v := m.linked_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLinkedID returns the old "linked_id" field's value of the CampaignNote entity.
+// If the CampaignNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNoteMutation) OldLinkedID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLinkedID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLinkedID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLinkedID: %w", err)
+	}
+	return oldValue.LinkedID, nil
+}
+
+// AddLinkedID adds i to the "linked_id" field.
+func (m *CampaignNoteMutation) AddLinkedID(i int64) {
+	if m.addlinked_id != nil {
+		*m.addlinked_id += i
+	} else {
+		m.addlinked_id = &i
+	}
+}
+
+// AddedLinkedID returns the value that was added to the "linked_id" field in this mutation.
+func (m *CampaignNoteMutation) AddedLinkedID() (r int64, exists bool) {
+	v := m.addlinked_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLinkedID clears the value of the "linked_id" field.
+func (m *CampaignNoteMutation) ClearLinkedID() {
+	m.linked_id = nil
+	m.addlinked_id = nil
+	m.clearedFields[campaignnote.FieldLinkedID] = struct{}{}
+}
+
+// LinkedIDCleared returns if the "linked_id" field was cleared in this mutation.
+func (m *CampaignNoteMutation) LinkedIDCleared() bool {
+	_, ok := m.clearedFields[campaignnote.FieldLinkedID]
+	return ok
+}
+
+// ResetLinkedID resets all changes to the "linked_id" field.
+func (m *CampaignNoteMutation) ResetLinkedID() {
+	m.linked_id = nil
+	m.addlinked_id = nil
+	delete(m.clearedFields, campaignnote.FieldLinkedID)
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *CampaignNoteMutation) SetCreatedBy(i int64) {
+	m.created_by = &i
+	m.addcreated_by = nil
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *CampaignNoteMutation) CreatedBy() (r int64, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the CampaignNote entity.
+// If the CampaignNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNoteMutation) OldCreatedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// AddCreatedBy adds i to the "created_by" field.
+func (m *CampaignNoteMutation) AddCreatedBy(i int64) {
+	if m.addcreated_by != nil {
+		*m.addcreated_by += i
+	} else {
+		m.addcreated_by = &i
+	}
+}
+
+// AddedCreatedBy returns the value that was added to the "created_by" field in this mutation.
+func (m *CampaignNoteMutation) AddedCreatedBy() (r int64, exists bool) {
+	v := m.addcreated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *CampaignNoteMutation) ResetCreatedBy() {
+	m.created_by = nil
+	m.addcreated_by = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CampaignNoteMutation) SetCreatedAt(s string) {
+	m.created_at = &s
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CampaignNoteMutation) CreatedAt() (r string, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CampaignNote entity.
+// If the CampaignNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNoteMutation) OldCreatedAt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CampaignNoteMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CampaignNoteMutation) SetUpdatedAt(s string) {
+	m.updated_at = &s
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CampaignNoteMutation) UpdatedAt() (r string, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CampaignNote entity.
+// If the CampaignNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNoteMutation) OldUpdatedAt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CampaignNoteMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// ClearCampaign clears the "campaign" edge to the Campaign entity.
+func (m *CampaignNoteMutation) ClearCampaign() {
+	m.clearedcampaign = true
+	m.clearedFields[campaignnote.FieldCampaignID] = struct{}{}
+}
+
+// CampaignCleared reports if the "campaign" edge to the Campaign entity was cleared.
+func (m *CampaignNoteMutation) CampaignCleared() bool {
+	return m.clearedcampaign
+}
+
+// CampaignIDs returns the "campaign" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CampaignID instead. It exists only for internal usage by the builders.
+func (m *CampaignNoteMutation) CampaignIDs() (ids []int64) {
+	if id := m.campaign; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCampaign resets all changes to the "campaign" edge.
+func (m *CampaignNoteMutation) ResetCampaign() {
+	m.campaign = nil
+	m.clearedcampaign = false
+}
+
+// Where appends a list predicates to the CampaignNoteMutation builder.
+func (m *CampaignNoteMutation) Where(ps ...predicate.CampaignNote) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CampaignNoteMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CampaignNoteMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CampaignNote, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CampaignNoteMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CampaignNoteMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CampaignNote).
+func (m *CampaignNoteMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CampaignNoteMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.campaign != nil {
+		fields = append(fields, campaignnote.FieldCampaignID)
+	}
+	if m.title != nil {
+		fields = append(fields, campaignnote.FieldTitle)
+	}
+	if m.content != nil {
+		fields = append(fields, campaignnote.FieldContent)
+	}
+	if m.visibility != nil {
+		fields = append(fields, campaignnote.FieldVisibility)
+	}
+	if m.status != nil {
+		fields = append(fields, campaignnote.FieldStatus)
+	}
+	if m.linked_type != nil {
+		fields = append(fields, campaignnote.FieldLinkedType)
+	}
+	if m.linked_id != nil {
+		fields = append(fields, campaignnote.FieldLinkedID)
+	}
+	if m.created_by != nil {
+		fields = append(fields, campaignnote.FieldCreatedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, campaignnote.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, campaignnote.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CampaignNoteMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case campaignnote.FieldCampaignID:
+		return m.CampaignID()
+	case campaignnote.FieldTitle:
+		return m.Title()
+	case campaignnote.FieldContent:
+		return m.Content()
+	case campaignnote.FieldVisibility:
+		return m.Visibility()
+	case campaignnote.FieldStatus:
+		return m.Status()
+	case campaignnote.FieldLinkedType:
+		return m.LinkedType()
+	case campaignnote.FieldLinkedID:
+		return m.LinkedID()
+	case campaignnote.FieldCreatedBy:
+		return m.CreatedBy()
+	case campaignnote.FieldCreatedAt:
+		return m.CreatedAt()
+	case campaignnote.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CampaignNoteMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case campaignnote.FieldCampaignID:
+		return m.OldCampaignID(ctx)
+	case campaignnote.FieldTitle:
+		return m.OldTitle(ctx)
+	case campaignnote.FieldContent:
+		return m.OldContent(ctx)
+	case campaignnote.FieldVisibility:
+		return m.OldVisibility(ctx)
+	case campaignnote.FieldStatus:
+		return m.OldStatus(ctx)
+	case campaignnote.FieldLinkedType:
+		return m.OldLinkedType(ctx)
+	case campaignnote.FieldLinkedID:
+		return m.OldLinkedID(ctx)
+	case campaignnote.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case campaignnote.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case campaignnote.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown CampaignNote field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CampaignNoteMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case campaignnote.FieldCampaignID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCampaignID(v)
+		return nil
+	case campaignnote.FieldTitle:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTitle(v)
+		return nil
+	case campaignnote.FieldContent:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContent(v)
+		return nil
+	case campaignnote.FieldVisibility:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVisibility(v)
+		return nil
+	case campaignnote.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case campaignnote.FieldLinkedType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLinkedType(v)
+		return nil
+	case campaignnote.FieldLinkedID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLinkedID(v)
+		return nil
+	case campaignnote.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case campaignnote.FieldCreatedAt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case campaignnote.FieldUpdatedAt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignNote field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CampaignNoteMutation) AddedFields() []string {
+	var fields []string
+	if m.addlinked_id != nil {
+		fields = append(fields, campaignnote.FieldLinkedID)
+	}
+	if m.addcreated_by != nil {
+		fields = append(fields, campaignnote.FieldCreatedBy)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CampaignNoteMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case campaignnote.FieldLinkedID:
+		return m.AddedLinkedID()
+	case campaignnote.FieldCreatedBy:
+		return m.AddedCreatedBy()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CampaignNoteMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case campaignnote.FieldLinkedID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLinkedID(v)
+		return nil
+	case campaignnote.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCreatedBy(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignNote numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CampaignNoteMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(campaignnote.FieldLinkedID) {
+		fields = append(fields, campaignnote.FieldLinkedID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CampaignNoteMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CampaignNoteMutation) ClearField(name string) error {
+	switch name {
+	case campaignnote.FieldLinkedID:
+		m.ClearLinkedID()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignNote nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CampaignNoteMutation) ResetField(name string) error {
+	switch name {
+	case campaignnote.FieldCampaignID:
+		m.ResetCampaignID()
+		return nil
+	case campaignnote.FieldTitle:
+		m.ResetTitle()
+		return nil
+	case campaignnote.FieldContent:
+		m.ResetContent()
+		return nil
+	case campaignnote.FieldVisibility:
+		m.ResetVisibility()
+		return nil
+	case campaignnote.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case campaignnote.FieldLinkedType:
+		m.ResetLinkedType()
+		return nil
+	case campaignnote.FieldLinkedID:
+		m.ResetLinkedID()
+		return nil
+	case campaignnote.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case campaignnote.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case campaignnote.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignNote field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CampaignNoteMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.campaign != nil {
+		edges = append(edges, campaignnote.EdgeCampaign)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CampaignNoteMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case campaignnote.EdgeCampaign:
+		if id := m.campaign; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CampaignNoteMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CampaignNoteMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CampaignNoteMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedcampaign {
+		edges = append(edges, campaignnote.EdgeCampaign)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CampaignNoteMutation) EdgeCleared(name string) bool {
+	switch name {
+	case campaignnote.EdgeCampaign:
+		return m.clearedcampaign
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CampaignNoteMutation) ClearEdge(name string) error {
+	switch name {
+	case campaignnote.EdgeCampaign:
+		m.ClearCampaign()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignNote unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CampaignNoteMutation) ResetEdge(name string) error {
+	switch name {
+	case campaignnote.EdgeCampaign:
+		m.ResetCampaign()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignNote edge %s", name)
+}
+
+// CampaignQuestMutation represents an operation that mutates the CampaignQuest nodes in the graph.
+type CampaignQuestMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *int64
+	name            *string
+	description     *string
+	status          *string
+	notes           *string
+	created_at      *string
+	updated_at      *string
+	clearedFields   map[string]struct{}
+	campaign        *int64
+	clearedcampaign bool
+	done            bool
+	oldValue        func(context.Context) (*CampaignQuest, error)
+	predicates      []predicate.CampaignQuest
+}
+
+var _ ent.Mutation = (*CampaignQuestMutation)(nil)
+
+// campaignquestOption allows management of the mutation configuration using functional options.
+type campaignquestOption func(*CampaignQuestMutation)
+
+// newCampaignQuestMutation creates new mutation for the CampaignQuest entity.
+func newCampaignQuestMutation(c config, op Op, opts ...campaignquestOption) *CampaignQuestMutation {
+	m := &CampaignQuestMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCampaignQuest,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCampaignQuestID sets the ID field of the mutation.
+func withCampaignQuestID(id int64) campaignquestOption {
+	return func(m *CampaignQuestMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CampaignQuest
+		)
+		m.oldValue = func(ctx context.Context) (*CampaignQuest, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CampaignQuest.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCampaignQuest sets the old CampaignQuest of the mutation.
+func withCampaignQuest(node *CampaignQuest) campaignquestOption {
+	return func(m *CampaignQuestMutation) {
+		m.oldValue = func(context.Context) (*CampaignQuest, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CampaignQuestMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CampaignQuestMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CampaignQuest entities.
+func (m *CampaignQuestMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CampaignQuestMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CampaignQuestMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CampaignQuest.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCampaignID sets the "campaign_id" field.
+func (m *CampaignQuestMutation) SetCampaignID(i int64) {
+	m.campaign = &i
+}
+
+// CampaignID returns the value of the "campaign_id" field in the mutation.
+func (m *CampaignQuestMutation) CampaignID() (r int64, exists bool) {
+	v := m.campaign
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCampaignID returns the old "campaign_id" field's value of the CampaignQuest entity.
+// If the CampaignQuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignQuestMutation) OldCampaignID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCampaignID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCampaignID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCampaignID: %w", err)
+	}
+	return oldValue.CampaignID, nil
+}
+
+// ResetCampaignID resets all changes to the "campaign_id" field.
+func (m *CampaignQuestMutation) ResetCampaignID() {
+	m.campaign = nil
+}
+
+// SetName sets the "name" field.
+func (m *CampaignQuestMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *CampaignQuestMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the CampaignQuest entity.
+// If the CampaignQuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignQuestMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *CampaignQuestMutation) ResetName() {
+	m.name = nil
+}
+
+// SetDescription sets the "description" field.
+func (m *CampaignQuestMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *CampaignQuestMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the CampaignQuest entity.
+// If the CampaignQuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignQuestMutation) OldDescription(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *CampaignQuestMutation) ResetDescription() {
+	m.description = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *CampaignQuestMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *CampaignQuestMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the CampaignQuest entity.
+// If the CampaignQuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignQuestMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *CampaignQuestMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetNotes sets the "notes" field.
+func (m *CampaignQuestMutation) SetNotes(s string) {
+	m.notes = &s
+}
+
+// Notes returns the value of the "notes" field in the mutation.
+func (m *CampaignQuestMutation) Notes() (r string, exists bool) {
+	v := m.notes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNotes returns the old "notes" field's value of the CampaignQuest entity.
+// If the CampaignQuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignQuestMutation) OldNotes(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNotes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNotes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNotes: %w", err)
+	}
+	return oldValue.Notes, nil
+}
+
+// ResetNotes resets all changes to the "notes" field.
+func (m *CampaignQuestMutation) ResetNotes() {
+	m.notes = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CampaignQuestMutation) SetCreatedAt(s string) {
+	m.created_at = &s
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CampaignQuestMutation) CreatedAt() (r string, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CampaignQuest entity.
+// If the CampaignQuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignQuestMutation) OldCreatedAt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CampaignQuestMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CampaignQuestMutation) SetUpdatedAt(s string) {
+	m.updated_at = &s
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CampaignQuestMutation) UpdatedAt() (r string, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CampaignQuest entity.
+// If the CampaignQuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignQuestMutation) OldUpdatedAt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CampaignQuestMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// ClearCampaign clears the "campaign" edge to the Campaign entity.
+func (m *CampaignQuestMutation) ClearCampaign() {
+	m.clearedcampaign = true
+	m.clearedFields[campaignquest.FieldCampaignID] = struct{}{}
+}
+
+// CampaignCleared reports if the "campaign" edge to the Campaign entity was cleared.
+func (m *CampaignQuestMutation) CampaignCleared() bool {
+	return m.clearedcampaign
+}
+
+// CampaignIDs returns the "campaign" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CampaignID instead. It exists only for internal usage by the builders.
+func (m *CampaignQuestMutation) CampaignIDs() (ids []int64) {
+	if id := m.campaign; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCampaign resets all changes to the "campaign" edge.
+func (m *CampaignQuestMutation) ResetCampaign() {
+	m.campaign = nil
+	m.clearedcampaign = false
+}
+
+// Where appends a list predicates to the CampaignQuestMutation builder.
+func (m *CampaignQuestMutation) Where(ps ...predicate.CampaignQuest) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CampaignQuestMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CampaignQuestMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CampaignQuest, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CampaignQuestMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CampaignQuestMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CampaignQuest).
+func (m *CampaignQuestMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CampaignQuestMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.campaign != nil {
+		fields = append(fields, campaignquest.FieldCampaignID)
+	}
+	if m.name != nil {
+		fields = append(fields, campaignquest.FieldName)
+	}
+	if m.description != nil {
+		fields = append(fields, campaignquest.FieldDescription)
+	}
+	if m.status != nil {
+		fields = append(fields, campaignquest.FieldStatus)
+	}
+	if m.notes != nil {
+		fields = append(fields, campaignquest.FieldNotes)
+	}
+	if m.created_at != nil {
+		fields = append(fields, campaignquest.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, campaignquest.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CampaignQuestMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case campaignquest.FieldCampaignID:
+		return m.CampaignID()
+	case campaignquest.FieldName:
+		return m.Name()
+	case campaignquest.FieldDescription:
+		return m.Description()
+	case campaignquest.FieldStatus:
+		return m.Status()
+	case campaignquest.FieldNotes:
+		return m.Notes()
+	case campaignquest.FieldCreatedAt:
+		return m.CreatedAt()
+	case campaignquest.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CampaignQuestMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case campaignquest.FieldCampaignID:
+		return m.OldCampaignID(ctx)
+	case campaignquest.FieldName:
+		return m.OldName(ctx)
+	case campaignquest.FieldDescription:
+		return m.OldDescription(ctx)
+	case campaignquest.FieldStatus:
+		return m.OldStatus(ctx)
+	case campaignquest.FieldNotes:
+		return m.OldNotes(ctx)
+	case campaignquest.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case campaignquest.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown CampaignQuest field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CampaignQuestMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case campaignquest.FieldCampaignID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCampaignID(v)
+		return nil
+	case campaignquest.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case campaignquest.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	case campaignquest.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case campaignquest.FieldNotes:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNotes(v)
+		return nil
+	case campaignquest.FieldCreatedAt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case campaignquest.FieldUpdatedAt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignQuest field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CampaignQuestMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CampaignQuestMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CampaignQuestMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CampaignQuest numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CampaignQuestMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CampaignQuestMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CampaignQuestMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown CampaignQuest nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CampaignQuestMutation) ResetField(name string) error {
+	switch name {
+	case campaignquest.FieldCampaignID:
+		m.ResetCampaignID()
+		return nil
+	case campaignquest.FieldName:
+		m.ResetName()
+		return nil
+	case campaignquest.FieldDescription:
+		m.ResetDescription()
+		return nil
+	case campaignquest.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case campaignquest.FieldNotes:
+		m.ResetNotes()
+		return nil
+	case campaignquest.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case campaignquest.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignQuest field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CampaignQuestMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.campaign != nil {
+		edges = append(edges, campaignquest.EdgeCampaign)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CampaignQuestMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case campaignquest.EdgeCampaign:
+		if id := m.campaign; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CampaignQuestMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CampaignQuestMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CampaignQuestMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedcampaign {
+		edges = append(edges, campaignquest.EdgeCampaign)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CampaignQuestMutation) EdgeCleared(name string) bool {
+	switch name {
+	case campaignquest.EdgeCampaign:
+		return m.clearedcampaign
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CampaignQuestMutation) ClearEdge(name string) error {
+	switch name {
+	case campaignquest.EdgeCampaign:
+		m.ClearCampaign()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignQuest unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CampaignQuestMutation) ResetEdge(name string) error {
+	switch name {
+	case campaignquest.EdgeCampaign:
+		m.ResetCampaign()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignQuest edge %s", name)
 }
 
 // CampaignRecapMutation represents an operation that mutates the CampaignRecap nodes in the graph.
@@ -10780,6 +15030,9 @@ type CharacterMutation struct {
 	combat_entries              map[int64]struct{}
 	removedcombat_entries       map[int64]struct{}
 	clearedcombat_entries       bool
+	knowledge_known_by          map[int64]struct{}
+	removedknowledge_known_by   map[int64]struct{}
+	clearedknowledge_known_by   bool
 	done                        bool
 	oldValue                    func(context.Context) (*Character, error)
 	predicates                  []predicate.Character
@@ -14374,6 +18627,60 @@ func (m *CharacterMutation) ResetCombatEntries() {
 	m.removedcombat_entries = nil
 }
 
+// AddKnowledgeKnownByIDs adds the "knowledge_known_by" edge to the CampaignKnowledgeKnownBy entity by ids.
+func (m *CharacterMutation) AddKnowledgeKnownByIDs(ids ...int64) {
+	if m.knowledge_known_by == nil {
+		m.knowledge_known_by = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.knowledge_known_by[ids[i]] = struct{}{}
+	}
+}
+
+// ClearKnowledgeKnownBy clears the "knowledge_known_by" edge to the CampaignKnowledgeKnownBy entity.
+func (m *CharacterMutation) ClearKnowledgeKnownBy() {
+	m.clearedknowledge_known_by = true
+}
+
+// KnowledgeKnownByCleared reports if the "knowledge_known_by" edge to the CampaignKnowledgeKnownBy entity was cleared.
+func (m *CharacterMutation) KnowledgeKnownByCleared() bool {
+	return m.clearedknowledge_known_by
+}
+
+// RemoveKnowledgeKnownByIDs removes the "knowledge_known_by" edge to the CampaignKnowledgeKnownBy entity by IDs.
+func (m *CharacterMutation) RemoveKnowledgeKnownByIDs(ids ...int64) {
+	if m.removedknowledge_known_by == nil {
+		m.removedknowledge_known_by = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.knowledge_known_by, ids[i])
+		m.removedknowledge_known_by[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedKnowledgeKnownBy returns the removed IDs of the "knowledge_known_by" edge to the CampaignKnowledgeKnownBy entity.
+func (m *CharacterMutation) RemovedKnowledgeKnownByIDs() (ids []int64) {
+	for id := range m.removedknowledge_known_by {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// KnowledgeKnownByIDs returns the "knowledge_known_by" edge IDs in the mutation.
+func (m *CharacterMutation) KnowledgeKnownByIDs() (ids []int64) {
+	for id := range m.knowledge_known_by {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetKnowledgeKnownBy resets all changes to the "knowledge_known_by" edge.
+func (m *CharacterMutation) ResetKnowledgeKnownBy() {
+	m.knowledge_known_by = nil
+	m.clearedknowledge_known_by = false
+	m.removedknowledge_known_by = nil
+}
+
 // Where appends a list predicates to the CharacterMutation builder.
 func (m *CharacterMutation) Where(ps ...predicate.Character) {
 	m.predicates = append(m.predicates, ps...)
@@ -15579,7 +19886,7 @@ func (m *CharacterMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CharacterMutation) AddedEdges() []string {
-	edges := make([]string, 0, 25)
+	edges := make([]string, 0, 26)
 	if m.user != nil {
 		edges = append(edges, character.EdgeUser)
 	}
@@ -15654,6 +19961,9 @@ func (m *CharacterMutation) AddedEdges() []string {
 	}
 	if m.combat_entries != nil {
 		edges = append(edges, character.EdgeCombatEntries)
+	}
+	if m.knowledge_known_by != nil {
+		edges = append(edges, character.EdgeKnowledgeKnownBy)
 	}
 	return edges
 }
@@ -15810,13 +20120,19 @@ func (m *CharacterMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case character.EdgeKnowledgeKnownBy:
+		ids := make([]ent.Value, 0, len(m.knowledge_known_by))
+		for id := range m.knowledge_known_by {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CharacterMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 25)
+	edges := make([]string, 0, 26)
 	if m.removedcampaign_links != nil {
 		edges = append(edges, character.EdgeCampaignLinks)
 	}
@@ -15888,6 +20204,9 @@ func (m *CharacterMutation) RemovedEdges() []string {
 	}
 	if m.removedcombat_entries != nil {
 		edges = append(edges, character.EdgeCombatEntries)
+	}
+	if m.removedknowledge_known_by != nil {
+		edges = append(edges, character.EdgeKnowledgeKnownBy)
 	}
 	return edges
 }
@@ -16040,13 +20359,19 @@ func (m *CharacterMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case character.EdgeKnowledgeKnownBy:
+		ids := make([]ent.Value, 0, len(m.removedknowledge_known_by))
+		for id := range m.removedknowledge_known_by {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CharacterMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 25)
+	edges := make([]string, 0, 26)
 	if m.cleareduser {
 		edges = append(edges, character.EdgeUser)
 	}
@@ -16122,6 +20447,9 @@ func (m *CharacterMutation) ClearedEdges() []string {
 	if m.clearedcombat_entries {
 		edges = append(edges, character.EdgeCombatEntries)
 	}
+	if m.clearedknowledge_known_by {
+		edges = append(edges, character.EdgeKnowledgeKnownBy)
+	}
 	return edges
 }
 
@@ -16179,6 +20507,8 @@ func (m *CharacterMutation) EdgeCleared(name string) bool {
 		return m.clearedfaction_reputations
 	case character.EdgeCombatEntries:
 		return m.clearedcombat_entries
+	case character.EdgeKnowledgeKnownBy:
+		return m.clearedknowledge_known_by
 	}
 	return false
 }
@@ -16272,6 +20602,9 @@ func (m *CharacterMutation) ResetEdge(name string) error {
 		return nil
 	case character.EdgeCombatEntries:
 		m.ResetCombatEntries()
+		return nil
+	case character.EdgeKnowledgeKnownBy:
+		m.ResetKnowledgeKnownBy()
 		return nil
 	}
 	return fmt.Errorf("unknown Character edge %s", name)
@@ -46550,31 +50883,34 @@ func (m *LevelUpPlanMutation) ResetEdge(name string) error {
 // LocationMutation represents an operation that mutates the Location nodes in the graph.
 type LocationMutation struct {
 	config
-	op                         Op
-	typ                        string
-	id                         *int64
-	name                       *string
-	_type                      *string
-	description                *string
-	latitude                   *float64
-	addlatitude                *float64
-	longitude                  *float64
-	addlongitude               *float64
-	created_at                 *string
-	clearedFields              map[string]struct{}
-	user                       *int64
-	cleareduser                bool
-	parent                     *int64
-	clearedparent              bool
-	children                   map[int64]struct{}
-	removedchildren            map[int64]struct{}
-	clearedchildren            bool
-	character_locations        map[int64]struct{}
-	removedcharacter_locations map[int64]struct{}
-	clearedcharacter_locations bool
-	done                       bool
-	oldValue                   func(context.Context) (*Location, error)
-	predicates                 []predicate.Location
+	op                              Op
+	typ                             string
+	id                              *int64
+	name                            *string
+	_type                           *string
+	description                     *string
+	latitude                        *float64
+	addlatitude                     *float64
+	longitude                       *float64
+	addlongitude                    *float64
+	created_at                      *string
+	clearedFields                   map[string]struct{}
+	user                            *int64
+	cleareduser                     bool
+	parent                          *int64
+	clearedparent                   bool
+	children                        map[int64]struct{}
+	removedchildren                 map[int64]struct{}
+	clearedchildren                 bool
+	character_locations             map[int64]struct{}
+	removedcharacter_locations      map[int64]struct{}
+	clearedcharacter_locations      bool
+	campaign_location_states        map[int64]struct{}
+	removedcampaign_location_states map[int64]struct{}
+	clearedcampaign_location_states bool
+	done                            bool
+	oldValue                        func(context.Context) (*Location, error)
+	predicates                      []predicate.Location
 }
 
 var _ ent.Mutation = (*LocationMutation)(nil)
@@ -47212,6 +51548,60 @@ func (m *LocationMutation) ResetCharacterLocations() {
 	m.removedcharacter_locations = nil
 }
 
+// AddCampaignLocationStateIDs adds the "campaign_location_states" edge to the CampaignLocationState entity by ids.
+func (m *LocationMutation) AddCampaignLocationStateIDs(ids ...int64) {
+	if m.campaign_location_states == nil {
+		m.campaign_location_states = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.campaign_location_states[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCampaignLocationStates clears the "campaign_location_states" edge to the CampaignLocationState entity.
+func (m *LocationMutation) ClearCampaignLocationStates() {
+	m.clearedcampaign_location_states = true
+}
+
+// CampaignLocationStatesCleared reports if the "campaign_location_states" edge to the CampaignLocationState entity was cleared.
+func (m *LocationMutation) CampaignLocationStatesCleared() bool {
+	return m.clearedcampaign_location_states
+}
+
+// RemoveCampaignLocationStateIDs removes the "campaign_location_states" edge to the CampaignLocationState entity by IDs.
+func (m *LocationMutation) RemoveCampaignLocationStateIDs(ids ...int64) {
+	if m.removedcampaign_location_states == nil {
+		m.removedcampaign_location_states = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.campaign_location_states, ids[i])
+		m.removedcampaign_location_states[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCampaignLocationStates returns the removed IDs of the "campaign_location_states" edge to the CampaignLocationState entity.
+func (m *LocationMutation) RemovedCampaignLocationStatesIDs() (ids []int64) {
+	for id := range m.removedcampaign_location_states {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CampaignLocationStatesIDs returns the "campaign_location_states" edge IDs in the mutation.
+func (m *LocationMutation) CampaignLocationStatesIDs() (ids []int64) {
+	for id := range m.campaign_location_states {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCampaignLocationStates resets all changes to the "campaign_location_states" edge.
+func (m *LocationMutation) ResetCampaignLocationStates() {
+	m.campaign_location_states = nil
+	m.clearedcampaign_location_states = false
+	m.removedcampaign_location_states = nil
+}
+
 // Where appends a list predicates to the LocationMutation builder.
 func (m *LocationMutation) Where(ps ...predicate.Location) {
 	m.predicates = append(m.predicates, ps...)
@@ -47512,7 +51902,7 @@ func (m *LocationMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *LocationMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.user != nil {
 		edges = append(edges, location.EdgeUser)
 	}
@@ -47524,6 +51914,9 @@ func (m *LocationMutation) AddedEdges() []string {
 	}
 	if m.character_locations != nil {
 		edges = append(edges, location.EdgeCharacterLocations)
+	}
+	if m.campaign_location_states != nil {
+		edges = append(edges, location.EdgeCampaignLocationStates)
 	}
 	return edges
 }
@@ -47552,18 +51945,27 @@ func (m *LocationMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case location.EdgeCampaignLocationStates:
+		ids := make([]ent.Value, 0, len(m.campaign_location_states))
+		for id := range m.campaign_location_states {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *LocationMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.removedchildren != nil {
 		edges = append(edges, location.EdgeChildren)
 	}
 	if m.removedcharacter_locations != nil {
 		edges = append(edges, location.EdgeCharacterLocations)
+	}
+	if m.removedcampaign_location_states != nil {
+		edges = append(edges, location.EdgeCampaignLocationStates)
 	}
 	return edges
 }
@@ -47584,13 +51986,19 @@ func (m *LocationMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case location.EdgeCampaignLocationStates:
+		ids := make([]ent.Value, 0, len(m.removedcampaign_location_states))
+		for id := range m.removedcampaign_location_states {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *LocationMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.cleareduser {
 		edges = append(edges, location.EdgeUser)
 	}
@@ -47602,6 +52010,9 @@ func (m *LocationMutation) ClearedEdges() []string {
 	}
 	if m.clearedcharacter_locations {
 		edges = append(edges, location.EdgeCharacterLocations)
+	}
+	if m.clearedcampaign_location_states {
+		edges = append(edges, location.EdgeCampaignLocationStates)
 	}
 	return edges
 }
@@ -47618,6 +52029,8 @@ func (m *LocationMutation) EdgeCleared(name string) bool {
 		return m.clearedchildren
 	case location.EdgeCharacterLocations:
 		return m.clearedcharacter_locations
+	case location.EdgeCampaignLocationStates:
+		return m.clearedcampaign_location_states
 	}
 	return false
 }
@@ -47651,6 +52064,9 @@ func (m *LocationMutation) ResetEdge(name string) error {
 		return nil
 	case location.EdgeCharacterLocations:
 		m.ResetCharacterLocations()
+		return nil
+	case location.EdgeCampaignLocationStates:
+		m.ResetCampaignLocationStates()
 		return nil
 	}
 	return fmt.Errorf("unknown Location edge %s", name)

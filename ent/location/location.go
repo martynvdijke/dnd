@@ -36,6 +36,8 @@ const (
 	EdgeChildren = "children"
 	// EdgeCharacterLocations holds the string denoting the character_locations edge name in mutations.
 	EdgeCharacterLocations = "character_locations"
+	// EdgeCampaignLocationStates holds the string denoting the campaign_location_states edge name in mutations.
+	EdgeCampaignLocationStates = "campaign_location_states"
 	// Table holds the table name of the location in the database.
 	Table = "locations"
 	// UserTable is the table that holds the user relation/edge.
@@ -60,6 +62,13 @@ const (
 	CharacterLocationsInverseTable = "character_locations"
 	// CharacterLocationsColumn is the table column denoting the character_locations relation/edge.
 	CharacterLocationsColumn = "location_id"
+	// CampaignLocationStatesTable is the table that holds the campaign_location_states relation/edge.
+	CampaignLocationStatesTable = "campaign_locations"
+	// CampaignLocationStatesInverseTable is the table name for the CampaignLocationState entity.
+	// It exists in this package in order to avoid circular dependency with the "campaignlocationstate" package.
+	CampaignLocationStatesInverseTable = "campaign_locations"
+	// CampaignLocationStatesColumn is the table column denoting the campaign_location_states relation/edge.
+	CampaignLocationStatesColumn = "location_id"
 )
 
 // Columns holds all SQL columns for location fields.
@@ -183,6 +192,20 @@ func ByCharacterLocations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOptio
 		sqlgraph.OrderByNeighborTerms(s, newCharacterLocationsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByCampaignLocationStatesCount orders the results by campaign_location_states count.
+func ByCampaignLocationStatesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCampaignLocationStatesStep(), opts...)
+	}
+}
+
+// ByCampaignLocationStates orders the results by campaign_location_states terms.
+func ByCampaignLocationStates(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCampaignLocationStatesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newUserStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -209,5 +232,12 @@ func newCharacterLocationsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(CharacterLocationsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, CharacterLocationsTable, CharacterLocationsColumn),
+	)
+}
+func newCampaignLocationStatesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CampaignLocationStatesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CampaignLocationStatesTable, CampaignLocationStatesColumn),
 	)
 }

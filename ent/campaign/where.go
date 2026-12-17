@@ -774,6 +774,98 @@ func HasSessionPlansWith(preds ...predicate.SessionPlan) predicate.Campaign {
 	})
 }
 
+// HasCampaignQuests applies the HasEdge predicate on the "campaign_quests" edge.
+func HasCampaignQuests() predicate.Campaign {
+	return predicate.Campaign(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, CampaignQuestsTable, CampaignQuestsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCampaignQuestsWith applies the HasEdge predicate on the "campaign_quests" edge with a given conditions (other predicates).
+func HasCampaignQuestsWith(preds ...predicate.CampaignQuest) predicate.Campaign {
+	return predicate.Campaign(func(s *sql.Selector) {
+		step := newCampaignQuestsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasLocationStates applies the HasEdge predicate on the "location_states" edge.
+func HasLocationStates() predicate.Campaign {
+	return predicate.Campaign(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, LocationStatesTable, LocationStatesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasLocationStatesWith applies the HasEdge predicate on the "location_states" edge with a given conditions (other predicates).
+func HasLocationStatesWith(preds ...predicate.CampaignLocationState) predicate.Campaign {
+	return predicate.Campaign(func(s *sql.Selector) {
+		step := newLocationStatesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasNotes applies the HasEdge predicate on the "notes" edge.
+func HasNotes() predicate.Campaign {
+	return predicate.Campaign(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, NotesTable, NotesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasNotesWith applies the HasEdge predicate on the "notes" edge with a given conditions (other predicates).
+func HasNotesWith(preds ...predicate.CampaignNote) predicate.Campaign {
+	return predicate.Campaign(func(s *sql.Selector) {
+		step := newNotesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasKnowledgeEntries applies the HasEdge predicate on the "knowledge_entries" edge.
+func HasKnowledgeEntries() predicate.Campaign {
+	return predicate.Campaign(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, KnowledgeEntriesTable, KnowledgeEntriesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasKnowledgeEntriesWith applies the HasEdge predicate on the "knowledge_entries" edge with a given conditions (other predicates).
+func HasKnowledgeEntriesWith(preds ...predicate.CampaignKnowledge) predicate.Campaign {
+	return predicate.Campaign(func(s *sql.Selector) {
+		step := newKnowledgeEntriesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Campaign) predicate.Campaign {
 	return predicate.Campaign(sql.AndPredicates(predicates...))

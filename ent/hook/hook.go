@@ -68,6 +68,42 @@ func (f CampaignCharacterFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CampaignCharacterMutation", m)
 }
 
+// The CampaignKnowledgeFunc type is an adapter to allow the use of ordinary
+// function as CampaignKnowledge mutator.
+type CampaignKnowledgeFunc func(context.Context, *ent.CampaignKnowledgeMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CampaignKnowledgeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CampaignKnowledgeMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CampaignKnowledgeMutation", m)
+}
+
+// The CampaignKnowledgeKnownByFunc type is an adapter to allow the use of ordinary
+// function as CampaignKnowledgeKnownBy mutator.
+type CampaignKnowledgeKnownByFunc func(context.Context, *ent.CampaignKnowledgeKnownByMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CampaignKnowledgeKnownByFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CampaignKnowledgeKnownByMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CampaignKnowledgeKnownByMutation", m)
+}
+
+// The CampaignLocationStateFunc type is an adapter to allow the use of ordinary
+// function as CampaignLocationState mutator.
+type CampaignLocationStateFunc func(context.Context, *ent.CampaignLocationStateMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CampaignLocationStateFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CampaignLocationStateMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CampaignLocationStateMutation", m)
+}
+
 // The CampaignMapFunc type is an adapter to allow the use of ordinary
 // function as CampaignMap mutator.
 type CampaignMapFunc func(context.Context, *ent.CampaignMapMutation) (ent.Value, error)
@@ -102,6 +138,30 @@ func (f CampaignMemberFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CampaignMemberMutation", m)
+}
+
+// The CampaignNoteFunc type is an adapter to allow the use of ordinary
+// function as CampaignNote mutator.
+type CampaignNoteFunc func(context.Context, *ent.CampaignNoteMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CampaignNoteFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CampaignNoteMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CampaignNoteMutation", m)
+}
+
+// The CampaignQuestFunc type is an adapter to allow the use of ordinary
+// function as CampaignQuest mutator.
+type CampaignQuestFunc func(context.Context, *ent.CampaignQuestMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CampaignQuestFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CampaignQuestMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CampaignQuestMutation", m)
 }
 
 // The CampaignRecapFunc type is an adapter to allow the use of ordinary

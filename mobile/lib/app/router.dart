@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../core/auth_repository.dart';
 import '../core/providers.dart';
 import '../features/battlemap/battlemap_screen.dart';
+import '../features/campaigns/campaign_hub_screen.dart';
+import '../features/campaigns/campaigns_screen.dart';
 import '../features/character_sheet/character_sheet_screen.dart';
 import '../features/combat/combat_screen.dart';
 import '../features/compendium/compendium_screen.dart';
@@ -71,6 +73,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings', builder: (c, s) => const SettingsScreen()),
       GoRoute(path: '/rules', builder: (c, s) => const RulesScreen()),
       GoRoute(path: '/dice', builder: (c, s) => const DiceScreen()),
+      GoRoute(path: '/campaigns', builder: (c, s) => const CampaignsScreen()),
+      GoRoute(
+        path: '/campaigns/:id',
+        builder: (c, s) {
+          final id = int.tryParse(s.pathParameters['id'] ?? '') ?? 0;
+          return CampaignHubScreen(campaignId: id);
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => VillumShell(shell: shell),
         branches: [

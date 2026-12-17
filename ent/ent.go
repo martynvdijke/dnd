@@ -13,9 +13,14 @@ import (
 	"villum/ent/campaign"
 	"villum/ent/campaigncalendarevent"
 	"villum/ent/campaigncharacter"
+	"villum/ent/campaignknowledge"
+	"villum/ent/campaignknowledgeknownby"
+	"villum/ent/campaignlocationstate"
 	"villum/ent/campaignmap"
 	"villum/ent/campaignmappin"
 	"villum/ent/campaignmember"
+	"villum/ent/campaignnote"
+	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
 	"villum/ent/campaignwikipage"
@@ -143,9 +148,14 @@ func checkColumn(t, c string) error {
 			campaign.Table:                  campaign.ValidColumn,
 			campaigncalendarevent.Table:     campaigncalendarevent.ValidColumn,
 			campaigncharacter.Table:         campaigncharacter.ValidColumn,
+			campaignknowledge.Table:         campaignknowledge.ValidColumn,
+			campaignknowledgeknownby.Table:  campaignknowledgeknownby.ValidColumn,
+			campaignlocationstate.Table:     campaignlocationstate.ValidColumn,
 			campaignmap.Table:               campaignmap.ValidColumn,
 			campaignmappin.Table:            campaignmappin.ValidColumn,
 			campaignmember.Table:            campaignmember.ValidColumn,
+			campaignnote.Table:              campaignnote.ValidColumn,
+			campaignquest.Table:             campaignquest.ValidColumn,
 			campaignrecap.Table:             campaignrecap.ValidColumn,
 			campaigntimelineevent.Table:     campaigntimelineevent.ValidColumn,
 			campaignwikipage.Table:          campaignwikipage.ValidColumn,

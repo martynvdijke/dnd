@@ -49,9 +49,11 @@ type LocationEdges struct {
 	Children []*Location `json:"children,omitempty"`
 	// CharacterLocations holds the value of the character_locations edge.
 	CharacterLocations []*CharacterLocation `json:"character_locations,omitempty"`
+	// CampaignLocationStates holds the value of the campaign_location_states edge.
+	CampaignLocationStates []*CampaignLocationState `json:"campaign_location_states,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -92,6 +94,15 @@ func (e LocationEdges) CharacterLocationsOrErr() ([]*CharacterLocation, error) {
 		return e.CharacterLocations, nil
 	}
 	return nil, &NotLoadedError{edge: "character_locations"}
+}
+
+// CampaignLocationStatesOrErr returns the CampaignLocationStates value or an error if the edge
+// was not loaded in eager-loading.
+func (e LocationEdges) CampaignLocationStatesOrErr() ([]*CampaignLocationState, error) {
+	if e.loadedTypes[4] {
+		return e.CampaignLocationStates, nil
+	}
+	return nil, &NotLoadedError{edge: "campaign_location_states"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -205,6 +216,11 @@ func (_m *Location) QueryChildren() *LocationQuery {
 // QueryCharacterLocations queries the "character_locations" edge of the Location entity.
 func (_m *Location) QueryCharacterLocations() *CharacterLocationQuery {
 	return NewLocationClient(_m.config).QueryCharacterLocations(_m)
+}
+
+// QueryCampaignLocationStates queries the "campaign_location_states" edge of the Location entity.
+func (_m *Location) QueryCampaignLocationStates() *CampaignLocationStateQuery {
+	return NewLocationClient(_m.config).QueryCampaignLocationStates(_m)
 }
 
 // Update returns a builder for updating this Location.

@@ -21,6 +21,15 @@ type CampaignCalendarEvent func(*sql.Selector)
 // CampaignCharacter is the predicate function for campaigncharacter builders.
 type CampaignCharacter func(*sql.Selector)
 
+// CampaignKnowledge is the predicate function for campaignknowledge builders.
+type CampaignKnowledge func(*sql.Selector)
+
+// CampaignKnowledgeKnownBy is the predicate function for campaignknowledgeknownby builders.
+type CampaignKnowledgeKnownBy func(*sql.Selector)
+
+// CampaignLocationState is the predicate function for campaignlocationstate builders.
+type CampaignLocationState func(*sql.Selector)
+
 // CampaignMap is the predicate function for campaignmap builders.
 type CampaignMap func(*sql.Selector)
 
@@ -29,6 +38,12 @@ type CampaignMapPin func(*sql.Selector)
 
 // CampaignMember is the predicate function for campaignmember builders.
 type CampaignMember func(*sql.Selector)
+
+// CampaignNote is the predicate function for campaignnote builders.
+type CampaignNote func(*sql.Selector)
+
+// CampaignQuest is the predicate function for campaignquest builders.
+type CampaignQuest func(*sql.Selector)
 
 // CampaignRecap is the predicate function for campaignrecap builders.
 type CampaignRecap func(*sql.Selector)

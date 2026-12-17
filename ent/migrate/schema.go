@@ -13,7 +13,7 @@ var (
 	AiEndpointsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "name", Type: field.TypeString, Unique: true},
-		{Name: "type", Type: field.TypeEnum, Enums: []string{"text", "image"}},
+		{Name: "type", Type: field.TypeEnum, Enums: []string{"text", "image", "vision"}},
 		{Name: "base_url", Type: field.TypeString},
 		{Name: "encrypted_api_key", Type: field.TypeString},
 		{Name: "model", Type: field.TypeString},
@@ -140,6 +140,127 @@ var (
 			},
 		},
 	}
+	// CampaignKnowledgesColumns holds the columns for the "campaign_knowledges" table.
+	CampaignKnowledgesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "title", Type: field.TypeString},
+		{Name: "content", Type: field.TypeString, Default: ""},
+		{Name: "source", Type: field.TypeString, Default: ""},
+		{Name: "status", Type: field.TypeString, Default: "rumor"},
+		{Name: "shared", Type: field.TypeBool, Default: false},
+		{Name: "status_history", Type: field.TypeString, Default: "[]"},
+		{Name: "created_at", Type: field.TypeString, Default: ""},
+		{Name: "updated_at", Type: field.TypeString, Default: ""},
+		{Name: "campaign_id", Type: field.TypeInt64},
+	}
+	// CampaignKnowledgesTable holds the schema information for the "campaign_knowledges" table.
+	CampaignKnowledgesTable = &schema.Table{
+		Name:       "campaign_knowledges",
+		Columns:    CampaignKnowledgesColumns,
+		PrimaryKey: []*schema.Column{CampaignKnowledgesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "campaign_knowledges_campaigns_knowledge_entries",
+				Columns:    []*schema.Column{CampaignKnowledgesColumns[9]},
+				RefColumns: []*schema.Column{CampaignsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "campaignknowledge_campaign_id",
+				Unique:  false,
+				Columns: []*schema.Column{CampaignKnowledgesColumns[9]},
+			},
+			{
+				Name:    "campaignknowledge_status",
+				Unique:  false,
+				Columns: []*schema.Column{CampaignKnowledgesColumns[4]},
+			},
+		},
+	}
+	// CampaignKnowledgeKnownBysColumns holds the columns for the "campaign_knowledge_known_bys" table.
+	CampaignKnowledgeKnownBysColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "created_at", Type: field.TypeString, Default: ""},
+		{Name: "knowledge_id", Type: field.TypeInt64},
+		{Name: "character_id", Type: field.TypeInt64},
+	}
+	// CampaignKnowledgeKnownBysTable holds the schema information for the "campaign_knowledge_known_bys" table.
+	CampaignKnowledgeKnownBysTable = &schema.Table{
+		Name:       "campaign_knowledge_known_bys",
+		Columns:    CampaignKnowledgeKnownBysColumns,
+		PrimaryKey: []*schema.Column{CampaignKnowledgeKnownBysColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "campaign_knowledge_known_bys_campaign_knowledges_known_by",
+				Columns:    []*schema.Column{CampaignKnowledgeKnownBysColumns[2]},
+				RefColumns: []*schema.Column{CampaignKnowledgesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "campaign_knowledge_known_bys_characters_knowledge_known_by",
+				Columns:    []*schema.Column{CampaignKnowledgeKnownBysColumns[3]},
+				RefColumns: []*schema.Column{CharactersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "campaignknowledgeknownby_knowledge_id_character_id",
+				Unique:  true,
+				Columns: []*schema.Column{CampaignKnowledgeKnownBysColumns[2], CampaignKnowledgeKnownBysColumns[3]},
+			},
+			{
+				Name:    "campaignknowledgeknownby_character_id",
+				Unique:  false,
+				Columns: []*schema.Column{CampaignKnowledgeKnownBysColumns[3]},
+			},
+		},
+	}
+	// CampaignLocationsColumns holds the columns for the "campaign_locations" table.
+	CampaignLocationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "relationship", Type: field.TypeString, Default: "visited"},
+		{Name: "notes", Type: field.TypeString, Default: ""},
+		{Name: "visited_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeString, Default: ""},
+		{Name: "updated_at", Type: field.TypeString, Default: ""},
+		{Name: "campaign_id", Type: field.TypeInt64},
+		{Name: "location_id", Type: field.TypeInt64},
+	}
+	// CampaignLocationsTable holds the schema information for the "campaign_locations" table.
+	CampaignLocationsTable = &schema.Table{
+		Name:       "campaign_locations",
+		Columns:    CampaignLocationsColumns,
+		PrimaryKey: []*schema.Column{CampaignLocationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "campaign_locations_campaigns_location_states",
+				Columns:    []*schema.Column{CampaignLocationsColumns[6]},
+				RefColumns: []*schema.Column{CampaignsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "campaign_locations_locations_campaign_location_states",
+				Columns:    []*schema.Column{CampaignLocationsColumns[7]},
+				RefColumns: []*schema.Column{LocationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "campaignlocationstate_campaign_id",
+				Unique:  false,
+				Columns: []*schema.Column{CampaignLocationsColumns[6]},
+			},
+			{
+				Name:    "campaignlocationstate_location_id",
+				Unique:  false,
+				Columns: []*schema.Column{CampaignLocationsColumns[7]},
+			},
+		},
+	}
 	// CampaignMapsColumns holds the columns for the "campaign_maps" table.
 	CampaignMapsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -236,6 +357,88 @@ var (
 				Columns:    []*schema.Column{CampaignMembersColumns[3]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
+			},
+		},
+	}
+	// CampaignNotesColumns holds the columns for the "campaign_notes" table.
+	CampaignNotesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "title", Type: field.TypeString},
+		{Name: "content", Type: field.TypeString, Default: ""},
+		{Name: "visibility", Type: field.TypeString, Default: "party"},
+		{Name: "status", Type: field.TypeString, Default: "open"},
+		{Name: "linked_type", Type: field.TypeString, Default: ""},
+		{Name: "linked_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "created_by", Type: field.TypeInt64, Default: 0},
+		{Name: "created_at", Type: field.TypeString, Default: ""},
+		{Name: "updated_at", Type: field.TypeString, Default: ""},
+		{Name: "campaign_id", Type: field.TypeInt64},
+	}
+	// CampaignNotesTable holds the schema information for the "campaign_notes" table.
+	CampaignNotesTable = &schema.Table{
+		Name:       "campaign_notes",
+		Columns:    CampaignNotesColumns,
+		PrimaryKey: []*schema.Column{CampaignNotesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "campaign_notes_campaigns_notes",
+				Columns:    []*schema.Column{CampaignNotesColumns[10]},
+				RefColumns: []*schema.Column{CampaignsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "campaignnote_campaign_id",
+				Unique:  false,
+				Columns: []*schema.Column{CampaignNotesColumns[10]},
+			},
+			{
+				Name:    "campaignnote_visibility",
+				Unique:  false,
+				Columns: []*schema.Column{CampaignNotesColumns[3]},
+			},
+			{
+				Name:    "campaignnote_status",
+				Unique:  false,
+				Columns: []*schema.Column{CampaignNotesColumns[4]},
+			},
+		},
+	}
+	// CampaignQuestsColumns holds the columns for the "campaign_quests" table.
+	CampaignQuestsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "name", Type: field.TypeString},
+		{Name: "description", Type: field.TypeString, Default: ""},
+		{Name: "status", Type: field.TypeString, Default: "open"},
+		{Name: "notes", Type: field.TypeString, Default: ""},
+		{Name: "created_at", Type: field.TypeString, Default: ""},
+		{Name: "updated_at", Type: field.TypeString, Default: ""},
+		{Name: "campaign_id", Type: field.TypeInt64},
+	}
+	// CampaignQuestsTable holds the schema information for the "campaign_quests" table.
+	CampaignQuestsTable = &schema.Table{
+		Name:       "campaign_quests",
+		Columns:    CampaignQuestsColumns,
+		PrimaryKey: []*schema.Column{CampaignQuestsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "campaign_quests_campaigns_campaign_quests",
+				Columns:    []*schema.Column{CampaignQuestsColumns[7]},
+				RefColumns: []*schema.Column{CampaignsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "campaignquest_campaign_id",
+				Unique:  false,
+				Columns: []*schema.Column{CampaignQuestsColumns[7]},
+			},
+			{
+				Name:    "campaignquest_status",
+				Unique:  false,
+				Columns: []*schema.Column{CampaignQuestsColumns[3]},
 			},
 		},
 	}
@@ -2222,9 +2425,14 @@ var (
 		CampaignsTable,
 		CampaignCalendarEventsTable,
 		CampaignCharactersTable,
+		CampaignKnowledgesTable,
+		CampaignKnowledgeKnownBysTable,
+		CampaignLocationsTable,
 		CampaignMapsTable,
 		CampaignMapPinsTable,
 		CampaignMembersTable,
+		CampaignNotesTable,
+		CampaignQuestsTable,
 		CampaignRecapsTable,
 		CampaignTimelineEventsTable,
 		CampaignWikiPagesTable,
@@ -2291,10 +2499,20 @@ func init() {
 	CampaignCalendarEventsTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignCharactersTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignCharactersTable.ForeignKeys[1].RefTable = CharactersTable
+	CampaignKnowledgesTable.ForeignKeys[0].RefTable = CampaignsTable
+	CampaignKnowledgeKnownBysTable.ForeignKeys[0].RefTable = CampaignKnowledgesTable
+	CampaignKnowledgeKnownBysTable.ForeignKeys[1].RefTable = CharactersTable
+	CampaignLocationsTable.ForeignKeys[0].RefTable = CampaignsTable
+	CampaignLocationsTable.ForeignKeys[1].RefTable = LocationsTable
+	CampaignLocationsTable.Annotation = &entsql.Annotation{
+		Table: "campaign_locations",
+	}
 	CampaignMapsTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignMapPinsTable.ForeignKeys[0].RefTable = CampaignMapsTable
 	CampaignMembersTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignMembersTable.ForeignKeys[1].RefTable = UsersTable
+	CampaignNotesTable.ForeignKeys[0].RefTable = CampaignsTable
+	CampaignQuestsTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignRecapsTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignTimelineEventsTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignWikiPagesTable.ForeignKeys[0].RefTable = CampaignsTable

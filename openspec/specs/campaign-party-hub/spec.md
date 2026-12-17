@@ -7,12 +7,12 @@ Expanded party view with campaign-level locations, NPCs, quests, sessions, graph
 
 ### Requirement: Party view with campaign sub-tabs
 
-The party view (`#partyView`) SHALL include a sub-tab bar with the following tabs: Overview, Locations, NPCs, Sessions, Quests, Graph, Analytics. Each sub-tab SHALL render its content into `#partyContent` when selected. The Overview tab SHALL be the default and show the existing party/campaign management UI (character cards, party inventory, etc.).
+The party view (`#partyView`) SHALL include a sub-tab bar with the following tabs: Overview, Hub, Locations, NPCs, Sessions, Quests, Graph, Analytics. Each sub-tab SHALL render its content into `#partyContent` when selected. The Overview tab SHALL be the default and show the existing party/campaign management UI (character cards, party inventory, etc.).
 
 #### Scenario: Party view shows sub-tab bar
 
 - **WHEN** the party view is opened
-- **THEN** the view SHALL display a sub-tab bar with: Overview, Locations, NPCs, Sessions, Quests, Graph, Analytics
+- **THEN** the view SHALL display a sub-tab bar with: Overview, Hub, Locations, NPCs, Sessions, Quests, Graph, Analytics
 
 #### Scenario: Overview tab shows campaign management
 
@@ -87,3 +87,39 @@ The Analytics sub-tab in the party view SHALL display campaign-wide statistics a
 
 - **WHEN** the user selects the Analytics sub-tab
 - **THEN** it SHALL display campaign-wide stats (total sessions, quests completed, etc.) aggregated from all campaign member characters
+
+### Requirement: Campaign hub at-a-glance view
+
+The Hub sub-tab SHALL fetch `GET /api/campaigns/:id/hub` for the active campaign and display current location, campaign counts, open shared quests, accessible shared notes, and recent campaign history without requiring navigation into individual character sheets. Non-DM users SHALL NOT receive DM-only notes from the endpoint.
+
+#### Scenario: Hub renders campaign state
+
+- **WHEN** the user selects the Hub sub-tab for a campaign
+- **THEN** the UI SHALL render the current party location, member/character/open-quest/visited-location/open-note stats, shared quests, accessible notes, and recent history from the hub response
+
+### Requirement: Campaign shared quest board
+
+The Quests sub-tab SHALL include a campaign-scoped shared quest board backed by `GET/POST /api/campaigns/:id/quests` and `PUT/DELETE /api/campaign-quests/:id`. Members SHALL be able to create, edit, change status (`open`, `in_progress`, `done`, `failed`), and delete shared quests. Existing per-character quests SHALL remain visible below the shared board.
+
+#### Scenario: Member adds a shared campaign quest
+
+- **WHEN** a campaign member creates a shared quest from the Quests tab
+- **THEN** the quest SHALL be persisted for the campaign and displayed on the shared board for all members
+
+### Requirement: Campaign travel locations
+
+The Locations sub-tab SHALL include a campaign travel board backed by `GET/POST /api/campaigns/:id/locations` and `PUT/DELETE /api/campaign-locations/:id`. Members SHALL be able to link existing locations with relationship (`current`, `visited`, `plan`, `quest`, `other`) and notes. Setting one location as current SHALL demote any previous current location to visited. Per-character linked locations SHALL remain available as supporting detail.
+
+#### Scenario: Party sets a current location
+
+- **WHEN** a member marks a campaign location as `current`
+- **THEN** that location SHALL be shown as current for the campaign and any previous current location SHALL become visited
+
+### Requirement: Campaign shared notes with visibility
+
+The Hub SHALL support campaign notes backed by `GET/POST /api/campaigns/:id/notes` and `PUT/DELETE /api/campaign-notes/:id` with `party`/`dm` visibility and `open`/`resolved` status. Non-DM campaign members SHALL only receive party-visible notes; DM-only notes SHALL be visible only to the campaign DM/owner or admin.
+
+#### Scenario: DM-only note is hidden from players
+
+- **WHEN** a non-DM campaign member requests campaign notes
+- **THEN** notes whose visibility is `dm` SHALL be omitted from the response and UI
