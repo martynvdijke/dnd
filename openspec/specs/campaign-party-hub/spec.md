@@ -28,6 +28,8 @@ The party view (`#partyView`) SHALL include a sub-tab bar with the following tab
 
 The Locations sub-tab in the party view SHALL display all locations linked to campaign member characters. Locations SHALL be grouped by campaign and displayed with their linked character names. The view SHALL include a map (Leaflet) if any location has coordinates, or a list view otherwise.
 
+The Locations sub-tab SHALL also render a Campaign Map panel backed by the existing campaign maps storage (`GET /api/campaigns/:id/maps`, `PUT /api/maps/:id`, `POST /api/campaigns/:id/maps`, reusing the `World Map` entry). The panel SHALL show whether a map is uploaded, preview the uploaded image when present, and offer an upload/change action when a campaign is active. Uploading SHALL use the shared image picker and persist the selected image as the campaign's `World Map`, then refresh the Locations view.
+
 #### Scenario: Locations rendered from campaign members
 
 - **WHEN** the user selects the Locations sub-tab
@@ -37,6 +39,16 @@ The Locations sub-tab in the party view SHALL display all locations linked to ca
 
 - **WHEN** any campaign location has latitude/longitude coordinates
 - **THEN** the Locations tab SHALL render a Leaflet map with pins for those locations
+
+#### Scenario: Campaign map upload and preview
+
+- **WHEN** a campaign is active and the user uploads an image from the Campaign Map panel
+- **THEN** the image SHALL be stored as the campaign's `World Map` via the campaign maps API and SHALL be previewed in the panel
+
+#### Scenario: Campaign map without a selected campaign
+
+- **WHEN** no campaign is active
+- **THEN** the Campaign Map panel SHALL NOT offer a clickable upload action
 
 ### Requirement: Campaign NPCs view
 
