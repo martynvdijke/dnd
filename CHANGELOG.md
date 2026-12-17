@@ -1,3 +1,5 @@
+## [3.13.3](https://github.com/martynvdijke/dnd/compare/v3.13.2...v3.13.3) (2026-12-17)
+
 ## [3.13.2](https://github.com/martynvdijke/dnd/compare/v3.13.1...v3.13.2) (2026-12-17)
 
 
