@@ -39,13 +39,30 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
   @override
   Widget build(BuildContext context) {
     final p = VillumPalette.of(context);
+    final campaigns = ref.watch(campaignsListProvider).value;
+    final persistedCampaignId = ref.watch(selectionProvider).campaignId;
+    final activeCampaignId = resolveCampaignId(
+      chosen: _campaignId,
+      campaigns: campaigns,
+      persisted: persistedCampaignId,
+      fallbackToFirst: false,
+    );
+    // Persisted selection seeds the picker once; _campaignId stays the explicit
+    // pick (route query or the user's choice in the dropdown).
+    if (_campaignId == null && activeCampaignId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _campaignId == null) {
+          setState(() => _campaignId = activeCampaignId);
+        }
+      });
+    }
     // Listen for battlemap_update WS
     ref.listen(wsEventsProvider, (prev, next) {
       next.whenData((ev) {
-        if (ev.type == 'battlemap_update' && _campaignId != null) {
+        if (ev.type == 'battlemap_update' && activeCampaignId != null) {
           final cid = ev.payload['campaign_id'];
-          if (cid == _campaignId) {
-            ref.invalidate(battlemapProvider(_campaignId!));
+          if (cid == activeCampaignId) {
+            ref.invalidate(battlemapProvider(activeCampaignId));
           }
         }
       });
@@ -61,13 +78,13 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
           style: GoogleFonts.cinzel(fontWeight: FontWeight.w700),
         ),
         actions: [
-          if (_campaignId != null)
+          if (activeCampaignId != null)
             IconButton(
               icon: const Icon(Icons.my_location),
               tooltip: 'Reset view',
               onPressed: () => _transform.value = Matrix4.identity(),
             ),
-          if (_campaignId != null && isDm)
+          if (activeCampaignId != null && isDm)
             IconButton(
               icon: const Icon(Icons.sync),
               tooltip: 'Sync map',
@@ -77,20 +94,20 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
       ),
       body: Column(
         children: [
-          _campaignPicker(isDm, context),
+          _campaignPicker(isDm, context, activeCampaignId),
           Expanded(
-            child: _campaignId == null
+            child: activeCampaignId == null
                 ? _emptyCampaign()
-                : _mapBody(isDm, context),
+                : _mapBody(activeCampaignId, isDm, context),
           ),
         ],
       ),
-      floatingActionButton: _campaignId == null || !isDm
+      floatingActionButton: activeCampaignId == null || !isDm
           ? null
           : FloatingActionButton.extended(
               backgroundColor: p.gold,
               foregroundColor: p.onGold,
-              onPressed: () => _addTokenDialog(),
+              onPressed: () => _addTokenDialog(activeCampaignId),
               icon: const Icon(Icons.add_location_alt),
               label: const Text('Add token'),
             ),
@@ -100,7 +117,11 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
   bool _isDm(AuthState authState) =>
       authState is AuthAuthenticated && authState.user.isDm;
 
-  Widget _campaignPicker(bool isDm, BuildContext context) {
+  Widget _campaignPicker(
+    bool isDm,
+    BuildContext context,
+    int? activeCampaignId,
+  ) {
     final p = VillumPalette.of(context);
     final async = ref.watch(campaignsListProvider);
     return async.when(
@@ -138,11 +159,11 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<int>(
-                  key: ValueKey(_campaignId),
+                  key: ValueKey(activeCampaignId),
                   initialValue:
-                      _campaignId != null &&
-                          list.any((e) => e.id == _campaignId)
-                      ? _campaignId
+                      activeCampaignId != null &&
+                          list.any((e) => e.id == activeCampaignId)
+                      ? activeCampaignId
                       : null,
                   hint: const Text('Select campaign'),
                   decoration: const InputDecoration(
@@ -157,7 +178,11 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
                         ),
                       )
                       .toList(),
-                  onChanged: (v) => setState(() => _campaignId = v),
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() => _campaignId = v);
+                    ref.read(selectionProvider.notifier).selectCampaign(v);
+                  },
                 ),
               ),
               if (!isDm) ...[
@@ -201,14 +226,14 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
     subtitle: 'Pick a campaign to load its battlemap. Tokens are shared live with the table.',
   );
 
-  Widget _mapBody(bool isDm, BuildContext context) {
+  Widget _mapBody(int campaignId, bool isDm, BuildContext context) {
     final p = VillumPalette.of(context);
-    final async = ref.watch(battlemapProvider(_campaignId!));
+    final async = ref.watch(battlemapProvider(campaignId));
     return async.when(
       loading: () => const LoadingState(message: 'Loading battlemap…'),
       error: (e, _) => ErrorState(
         message: e.toString(),
-        onRetry: () => ref.invalidate(battlemapProvider(_campaignId!)),
+        onRetry: () => ref.invalidate(battlemapProvider(campaignId)),
       ),
       data: (state) {
         final tokens = state.tokens;
@@ -225,7 +250,7 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
                 : 'No battlemap for this campaign yet.',
             action: isDm
                 ? FilledButton.icon(
-                    onPressed: _addTokenDialog,
+                    onPressed: () => _addTokenDialog(campaignId),
                     icon: const Icon(Icons.add),
                     label: const Text('Add first token'),
                   )
@@ -590,7 +615,9 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
     }
   }
 
-  void _addTokenDialog() {
+  void _addTokenDialog([int? campaignId]) {
+    final cid = campaignId ?? _campaignId;
+    if (cid == null) return;
     final nameCtrl = TextEditingController();
     showDialog(
       context: context,
@@ -615,7 +642,7 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
               try {
                 final api = ref.read(apiClientProvider);
                 await api.post(
-                  '/api/campaigns/$_campaignId/battlemap/tokens',
+                  '/api/campaigns/$cid/battlemap/tokens',
                   data: {
                     'name': name,
                     'x': 0.5,
@@ -625,9 +652,7 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
                   },
                 );
                 if (dCtx.mounted) Navigator.pop(dCtx);
-                if (_campaignId != null) {
-                  ref.invalidate(battlemapProvider(_campaignId!));
-                }
+                ref.invalidate(battlemapProvider(cid));
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Token "$name" added')),

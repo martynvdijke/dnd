@@ -74,6 +74,15 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
       );
     }
 
+    final campaigns = ref.watch(campaignsListProvider).value;
+    final persistedCampaignId = ref.watch(selectionProvider).campaignId;
+    final activeCampaignId = resolveCampaignId(
+      chosen: _campaignId,
+      campaigns: campaigns,
+      persisted: persistedCampaignId,
+      fallbackToFirst: false,
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -100,16 +109,16 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
           IconButton(
             icon: const Icon(Icons.flag_outlined),
             tooltip: 'Campaigns',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CampaignsScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const CampaignsScreen())),
           ),
           IconButton(
             icon: const Icon(Icons.gesture),
             tooltip: 'Ink notes',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => InkScreen(initialCampaignId: widget.campaignId),
+                builder: (_) => InkScreen(initialCampaignId: activeCampaignId),
               ),
             ),
           ),
@@ -117,14 +126,14 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
       ),
       body: Column(
         children: [
-          _campaignPicker(context),
+          _campaignPicker(context, activeCampaignId),
           Expanded(
             child: TabBarView(
               controller: _tab,
               children: [
-                _DmScreenTab(campaignId: _campaignId),
-                _GeneratorsTab(campaignId: _campaignId),
-                _AiDraftTab(campaignId: _campaignId),
+                _DmScreenTab(campaignId: activeCampaignId),
+                _GeneratorsTab(campaignId: activeCampaignId),
+                _AiDraftTab(campaignId: activeCampaignId),
               ],
             ),
           ),
@@ -133,7 +142,7 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
     );
   }
 
-  Widget _campaignPicker(BuildContext context) {
+  Widget _campaignPicker(BuildContext context, int? activeCampaignId) {
     final p = VillumPalette.of(context);
     final async = ref.watch(campaignsListProvider);
     return async.when(
@@ -168,10 +177,11 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
           color: p.surface,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: DropdownButtonFormField<int>(
-            key: ValueKey(_campaignId),
+            key: ValueKey(activeCampaignId),
             initialValue:
-                _campaignId != null && list.any((c) => c.id == _campaignId)
-                ? _campaignId
+                activeCampaignId != null &&
+                    list.any((c) => c.id == activeCampaignId)
+                ? activeCampaignId
                 : null,
             hint: const Text('Select campaign'),
             decoration: const InputDecoration(
@@ -184,7 +194,11 @@ class _DmToolsScreenState extends ConsumerState<DmToolsScreen>
                       DropdownMenuItem<int>(value: c.id, child: Text(c.name)),
                 )
                 .toList(),
-            onChanged: (v) => setState(() => _campaignId = v),
+            onChanged: (v) {
+              if (v == null) return;
+              setState(() => _campaignId = v);
+              ref.read(selectionProvider.notifier).selectCampaign(v);
+            },
           ),
         );
       },

@@ -7,6 +7,8 @@ import '../../core/api_client.dart';
 import '../../core/providers.dart';
 import '../../data/api/campaign_api.dart';
 import '../../data/models/campaign_hub.dart';
+import '../shared/badge.dart';
+import '../shared/metric_tile.dart';
 import '../shared/section_header.dart';
 import '../shared/states.dart';
 
@@ -19,9 +21,8 @@ String _errorMessage(Object e) {
 }
 
 void _snackError(BuildContext context, Object e) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(_errorMessage(e))),
-  );
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(_errorMessage(e))));
 }
 
 String _roleLabel(String role) {
@@ -161,10 +162,8 @@ class _CampaignHubScreenState extends ConsumerState<CampaignHubScreen>
       ),
       body: async.when(
         loading: () => const LoadingState(message: 'Loading campaign hub…'),
-        error: (e, _) => ErrorState(
-          message: _errorMessage(e),
-          onRetry: _refresh,
-        ),
+        error: (e, _) =>
+            ErrorState(message: _errorMessage(e), onRetry: _refresh),
         data: (hub) => TabBarView(
           controller: _tab,
           children: [
@@ -274,27 +273,27 @@ class _OverviewTab extends StatelessWidget {
               spacing: 10,
               runSpacing: 10,
               children: [
-                _StatTile(
+                MetricTile(
                   label: 'Members',
                   value: '${hub.stats.members}',
                   icon: Icons.groups_outlined,
                 ),
-                _StatTile(
+                MetricTile(
                   label: 'Characters',
                   value: '${hub.stats.characters}',
                   icon: Icons.person_outline,
                 ),
-                _StatTile(
+                MetricTile(
                   label: 'Open quests',
                   value: '${hub.stats.openQuests}',
                   icon: Icons.auto_stories_outlined,
                 ),
-                _StatTile(
+                MetricTile(
                   label: 'Visited locations',
                   value: '${hub.stats.visitedLocations}',
                   icon: Icons.place_outlined,
                 ),
-                _StatTile(
+                MetricTile(
                   label: 'Open notes',
                   value: '${hub.stats.openNotes}',
                   icon: Icons.sticky_note_2_outlined,
@@ -311,10 +310,7 @@ class _OverviewTab extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
                 'No current location tracked.',
-                style: GoogleFonts.lora(
-                  fontSize: 13,
-                  color: p.textSecondary,
-                ),
+                style: GoogleFonts.lora(fontSize: 13, color: p.textSecondary),
               ),
             )
           else
@@ -341,7 +337,7 @@ class _OverviewTab extends StatelessWidget {
                             ),
                           ),
                         ),
-                        _Badge(
+                        StatusBadge(
                           label: _relationshipLabel(current.relationship),
                           color: p.gold,
                         ),
@@ -388,10 +384,7 @@ class _OverviewTab extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
                 'No recent history yet.',
-                style: GoogleFonts.lora(
-                  fontSize: 13,
-                  color: p.textSecondary,
-                ),
+                style: GoogleFonts.lora(fontSize: 13, color: p.textSecondary),
               ),
             )
           else
@@ -405,7 +398,7 @@ class _OverviewTab extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          _Badge(
+                          StatusBadge(
                             label: item.type.toUpperCase(),
                             color: p.textSecondary,
                           ),
@@ -450,85 +443,6 @@ class _OverviewTab extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  const _StatTile({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final p = VillumPalette.of(context);
-    return Container(
-      constraints: const BoxConstraints(minWidth: 96),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: p.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: p.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 15, color: p.gold),
-              const SizedBox(width: 6),
-              Text(
-                value,
-                style: GoogleFonts.cinzel(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: p.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: GoogleFonts.lora(
-              fontSize: 11,
-              color: p.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  final String label;
-  final Color color;
-  const _Badge({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.lora(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
       ),
     );
   }
@@ -605,10 +519,7 @@ class _QuestsTabState extends ConsumerState<_QuestsTab> {
     final hub = widget.hub;
     final role = hub.campaign.myRole.trim().toLowerCase();
     final canManage =
-        role == 'dm' ||
-        role == 'player' ||
-        role == 'member' ||
-        role == 'co-dm';
+        role == 'dm' || role == 'player' || role == 'member' || role == 'co-dm';
 
     final quests = _filter == null
         ? hub.sharedQuests
@@ -769,7 +680,7 @@ class _QuestCard extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: _Badge(
+                  child: StatusBadge(
                     label: _questStatusLabel(quest.status),
                     color: _questStatusColor(p, quest.status),
                   ),
@@ -796,10 +707,7 @@ class _QuestCard extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 8),
                 child: Text(
                   quest.notes,
-                  style: GoogleFonts.lora(
-                    fontSize: 13,
-                    color: p.textPrimary,
-                  ),
+                  style: GoogleFonts.lora(fontSize: 13, color: p.textPrimary),
                 ),
               ),
             ],
@@ -816,7 +724,11 @@ class _QuestCard extends StatelessWidget {
                   IconButton(
                     key: Key('quest-delete-${quest.id}'),
                     tooltip: 'Delete quest',
-                    icon: Icon(Icons.delete_outline, size: 20, color: p.hpDying),
+                    icon: Icon(
+                      Icons.delete_outline,
+                      size: 20,
+                      color: p.hpDying,
+                    ),
                     onPressed: onDelete,
                   ),
                 ],
@@ -912,10 +824,7 @@ class _QuestDialogState extends State<_QuestDialog> {
             const SizedBox(height: 12),
             Text(
               'Status',
-              style: GoogleFonts.lora(
-                fontSize: 12,
-                color: p.textSecondary,
-              ),
+              style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
             ),
             const SizedBox(height: 6),
             Wrap(
@@ -1034,10 +943,7 @@ class _LocationsTabState extends ConsumerState<_LocationsTab> {
     final hub = widget.hub;
     final role = hub.campaign.myRole.trim().toLowerCase();
     final canManage =
-        role == 'dm' ||
-        role == 'player' ||
-        role == 'member' ||
-        role == 'co-dm';
+        role == 'dm' || role == 'player' || role == 'member' || role == 'co-dm';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1152,7 +1058,7 @@ class _LocationCard extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: _Badge(
+                  child: StatusBadge(
                     label: _relationshipLabel(l.relationship),
                     color: isCurrent ? p.gold : p.textSecondary,
                   ),
@@ -1165,10 +1071,7 @@ class _LocationCard extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 26),
                 child: Text(
                   l.locationType,
-                  style: GoogleFonts.lora(
-                    fontSize: 12,
-                    color: p.textSecondary,
-                  ),
+                  style: GoogleFonts.lora(fontSize: 12, color: p.textSecondary),
                 ),
               ),
             ],
@@ -1192,10 +1095,7 @@ class _LocationCard extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 26, right: 8),
                 child: Text(
                   l.notes,
-                  style: GoogleFonts.lora(
-                    fontSize: 13,
-                    color: p.textPrimary,
-                  ),
+                  style: GoogleFonts.lora(fontSize: 13, color: p.textPrimary),
                 ),
               ),
             ],
@@ -1374,8 +1274,7 @@ class _NotesTab extends ConsumerStatefulWidget {
 class _NotesTabState extends ConsumerState<_NotesTab> {
   CampaignApi get _api => CampaignApi(ref.read(apiClientProvider));
 
-  bool get _isDm =>
-      widget.hub.campaign.myRole.trim().toLowerCase() == 'dm';
+  bool get _isDm => widget.hub.campaign.myRole.trim().toLowerCase() == 'dm';
 
   Future<void> _mutate(Future<void> Function() action) async {
     try {
@@ -1436,9 +1335,7 @@ class _NotesTabState extends ConsumerState<_NotesTab> {
     final isDm = _isDm;
     // Defense in depth: never render a DM-only note to a player even if a
     // misbehaving server includes it.
-    final notes = hub.notes
-        .where((n) => isDm || n.visibility != 'dm')
-        .toList();
+    final notes = hub.notes.where((n) => isDm || n.visibility != 'dm').toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1478,7 +1375,8 @@ class _NotesTabState extends ConsumerState<_NotesTab> {
               ? const EmptyState(
                   icon: Icons.sticky_note_2_outlined,
                   title: 'No shared notes',
-                  subtitle: 'Keep the table on the same page with shared notes.',
+                  subtitle:
+                      'Keep the table on the same page with shared notes.',
                 )
               : ListView.builder(
                   padding: const EdgeInsets.only(top: 4, bottom: 28),
@@ -1538,14 +1436,14 @@ class _NoteCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                _Badge(
+                StatusBadge(
                   label: isDm ? 'DM only' : 'Party',
                   color: isDm ? p.hpBloodied : p.goldLight,
                 ),
                 const SizedBox(width: 4),
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: _Badge(
+                  child: StatusBadge(
                     label: _noteStatusLabel(note.status),
                     color: resolved ? p.hpHealthy : p.textSecondary,
                   ),
@@ -1573,10 +1471,7 @@ class _NoteCard extends StatelessWidget {
                 child: Text(
                   'Linked ${note.linkedType}'
                   '${note.linkedId != null ? ' #${note.linkedId}' : ''}',
-                  style: GoogleFonts.lora(
-                    fontSize: 11,
-                    color: p.textSecondary,
-                  ),
+                  style: GoogleFonts.lora(fontSize: 11, color: p.textSecondary),
                 ),
               ),
             ],
@@ -1636,8 +1531,7 @@ class _NoteDialogState extends State<_NoteDialog> {
     final i = widget.initial;
     _title = TextEditingController(text: i?.title ?? '');
     _content = TextEditingController(text: i?.content ?? '');
-    _visibility =
-        i?.visibility == 'dm' && widget.isDm ? 'dm' : 'party';
+    _visibility = i?.visibility == 'dm' && widget.isDm ? 'dm' : 'party';
     _status = i?.status == 'resolved' ? 'resolved' : 'open';
   }
 

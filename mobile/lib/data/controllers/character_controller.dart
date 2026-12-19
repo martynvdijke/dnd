@@ -71,4 +71,5 @@ class CharacterController extends AsyncNotifier<Character> {
 final characterProvider =
     AsyncNotifierProvider.family<CharacterController, Character, int>(
       (arg) => CharacterController(arg),
+      retry: (_, _) => null,
     );

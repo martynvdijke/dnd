@@ -7,11 +7,15 @@ Rich campaign dashboard showing timeline, encounters, factions, shops, combat tr
 
 ### Requirement: Campaign overview is a primary view
 
-The campaign overview SHALL be a full-page view (not a modal) accessible from the Party View and sidebar nav. It SHALL display: campaign info, linked one-shots, timeline events, encounters, factions, shops, combat tracker status, and party members.
+The campaign overview SHALL be a full-page view (not a modal) reachable from the Party View campaign card via an explicit Overview action and from the sidebar nav. It SHALL display: campaign info, linked one-shots, timeline events, encounters, factions, shops, combat tracker status, and party members. Character rows in the overview SHALL open the character sheet.
 
-#### Scenario: Open campaign overview
-- **WHEN** user clicks "Campaign Overview" for a campaign
-- **THEN** the full-page campaign overview view SHALL open showing all sections
+#### Scenario: Open campaign overview from the party view
+- **WHEN** a user activates the Overview action on a campaign card in the Party View
+- **THEN** the full-page campaign overview view SHALL open for that campaign showing all sections
+
+#### Scenario: Open a character from the campaign overview
+- **WHEN** a user activates a character row in the campaign overview
+- **THEN** that character's sheet SHALL open
 
 #### Scenario: Campaign overview has lazy-loaded sections
 - **WHEN** the campaign overview loads

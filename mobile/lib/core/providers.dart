@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'auth_store.dart';
 import 'api_client.dart';
 import 'auth_repository.dart';
+import 'selection_store.dart';
 import 'ws_client.dart';
 import '../data/models/character_summary.dart';
 import '../data/models/campaign.dart';
@@ -22,6 +23,7 @@ export '../data/models/battlemap.dart'
 export '../data/models/compendium.dart' show CompendiumSearchResult;
 export '../data/models/dm_screen.dart' show DmScreen;
 export '../data/models/draft.dart' show DraftSession;
+export 'selection_store.dart';
 
 final authStoreProvider = Provider<AuthStore>((ref) => SecureAuthStore());
 
@@ -203,6 +205,8 @@ class AuthController extends Notifier<AuthState> {
       // A missing token or an offline server must not block sign-out.
     }
     await ref.read(authRepositoryProvider).logout();
+    // The next account starts without the previous user's campaign/character.
+    await ref.read(selectionProvider.notifier).clear();
     if (!ref.mounted) return;
     state = const AuthUnauthenticated();
   }
@@ -245,6 +249,7 @@ class CharactersListController extends AsyncNotifier<List<CharacterSummary>> {
 final charactersListProvider =
     AsyncNotifierProvider<CharactersListController, List<CharacterSummary>>(
       CharactersListController.new,
+      retry: (_, _) => null,
     );
 
 class CampaignsListController extends AsyncNotifier<List<Campaign>> {
@@ -303,3 +308,154 @@ final campaignHubProvider =
       (arg) => CampaignHubController(arg),
       retry: (_, _) => null,
     );
+
+// ---------------------------------------------------------------------------
+// Persisted campaign / character selection
+// ---------------------------------------------------------------------------
+
+/// Reads and writes the user's selected campaign and character ids.
+///
+/// Starts synchronously empty and publishes the persisted value once storage
+/// resolves, so the first frame never waits on storage. User picks win over a
+/// slow load; [clear] bumps a generation so an in-flight load cannot restore
+/// a signed-out selection.
+class SelectionController extends Notifier<PersistedSelection> {
+  Future<void> _writes = Future<void>.value();
+  int _generation = 0;
+  bool _userChanged = false;
+
+  @override
+  PersistedSelection build() {
+    _loadPersisted();
+    return const PersistedSelection();
+  }
+
+  Future<void> _loadPersisted() async {
+    final generation = _generation;
+    try {
+      final stored = await ref.read(selectionStoreProvider).load();
+      if (!ref.mounted || _userChanged || generation != _generation) return;
+      state = stored;
+    } catch (_) {
+      // A broken store must not break start; stay on the empty selection.
+    }
+  }
+
+  Future<void> selectCampaign(int campaignId) {
+    return _apply(state.copyWith(campaignId: campaignId));
+  }
+
+  Future<void> selectCharacter(int characterId) {
+    return _apply(state.copyWith(characterId: characterId));
+  }
+
+  Future<void> _apply(PersistedSelection next) {
+    _userChanged = true;
+    _generation++;
+    state = next;
+    return _enqueue((store) => store.save(next));
+  }
+
+  /// Forgets the persisted selection. Called on sign-out.
+  Future<void> clear() {
+    _userChanged = true;
+    _generation++;
+    state = const PersistedSelection();
+    return _enqueue((store) => store.clear());
+  }
+
+  Future<void> _enqueue(Future<void> Function(SelectionStore) op) {
+    final store = ref.read(selectionStoreProvider);
+    _writes = _writes.then((_) async {
+      try {
+        await op(store);
+      } catch (_) {
+        // Persistence is best effort; the in-memory selection already changed.
+      }
+    });
+    return _writes;
+  }
+}
+
+final selectionProvider =
+    NotifierProvider<SelectionController, PersistedSelection>(
+      SelectionController.new,
+    );
+
+/// Picks the stored id when it is still in [items], otherwise falls back.
+///
+/// [chosen] wins when valid (an explicit route query or a picker choice),
+/// then [persisted] when it exists in the list, then the first item when
+/// [fallbackToFirst] is true (Overview, Combat) or null (Map, DM tools keep
+/// their "choose a campaign" start). A loaded list that is empty yields
+/// [chosen] so a valid explicit route id still resolves.
+int? resolveSelectionId({
+  required int? chosen,
+  required List<int>? availableIds,
+  required int? persisted,
+  required bool fallbackToFirst,
+}) {
+  if (availableIds == null) return chosen;
+  if (availableIds.isEmpty) return chosen;
+  if (chosen != null && availableIds.contains(chosen)) return chosen;
+  if (persisted != null && availableIds.contains(persisted)) return persisted;
+  return fallbackToFirst ? availableIds.first : null;
+}
+
+/// Resolves the campaign id the Overview and campaign pickers should show.
+int? resolveCampaignId({
+  required int? chosen,
+  required List<Campaign>? campaigns,
+  required int? persisted,
+  required bool fallbackToFirst,
+}) {
+  return resolveSelectionId(
+    chosen: chosen,
+    availableIds: campaigns?.map((c) => c.id).toList(growable: false),
+    persisted: persisted,
+    fallbackToFirst: fallbackToFirst,
+  );
+}
+
+/// Resolves the character id the Overview and sheet should show.
+int? resolveCharacterId({
+  required int? chosen,
+  required List<CharacterSummary>? characters,
+  required int? persisted,
+  required bool fallbackToFirst,
+}) {
+  return resolveSelectionId(
+    chosen: chosen,
+    availableIds: characters?.map((c) => c.id).toList(growable: false),
+    persisted: persisted,
+    fallbackToFirst: fallbackToFirst,
+  );
+}
+
+/// The persisted campaign resolved against the loaded campaign list, falling
+/// back to the first available campaign when the stored id is stale or unset.
+final selectedCampaignIdProvider = Provider<AsyncValue<int?>>((ref) {
+  final persisted = ref.watch(selectionProvider).campaignId;
+  return ref.watch(campaignsListProvider).whenData((campaigns) {
+    return resolveCampaignId(
+      chosen: null,
+      campaigns: campaigns,
+      persisted: persisted,
+      fallbackToFirst: true,
+    );
+  });
+});
+
+/// The persisted character resolved against the loaded character list, falling
+/// back to the first available character when the stored id is stale or unset.
+final selectedCharacterIdProvider = Provider<AsyncValue<int?>>((ref) {
+  final persisted = ref.watch(selectionProvider).characterId;
+  return ref.watch(charactersListProvider).whenData((characters) {
+    return resolveCharacterId(
+      chosen: null,
+      characters: characters,
+      persisted: persisted,
+      fallbackToFirst: true,
+    );
+  });
+});

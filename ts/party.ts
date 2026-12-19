@@ -144,6 +144,7 @@ expose('showParty', async function () {
           </div>
           <div class="d-flex align-items-center gap-2">
             <span class="badge badge-gold">${g.members.length} members</span>
+            ${g.id ? `<button class="btn btn-outline-info btn-sm js-campaign-overview" data-id="${g.id}" data-testid="campaign-overview-open-${g.id}" title="Campaign Overview" aria-label="Campaign Overview: ${attrEscape(g.name || g.party_name || 'campaign')}"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></button>` : ''}
             ${g.id && (own || dm) ? `
               <button class="btn btn-outline-gold btn-sm js-campaign-dashboard" data-id="${g.id}" data-name="${attrEscape(g.name)}" title="Dashboard"><i class="fa-solid fa-chart-simple"></i></button>
               <button class="btn btn-outline-primary btn-sm js-manage-campaign" data-id="${g.id}" data-name="${attrEscape(g.name)}" data-party="${attrEscape(g.party_name || '')}" title="Manage"><i class="fa-solid fa-users-gear"></i></button>
@@ -216,6 +217,12 @@ expose('showParty', async function () {
     });
     el.querySelectorAll<HTMLButtonElement>('.js-campaign-dashboard').forEach(btn => {
       btn.addEventListener('click', () => (window as any).showCampaignDashboard(Number(btn.dataset.id), btn.dataset.name || ''));
+    });
+    el.querySelectorAll<HTMLButtonElement>('.js-campaign-overview').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.dataset.id);
+        if (id) (window as any).showCampaignOverview(id);
+      });
     });
     el.querySelectorAll<HTMLButtonElement>('.js-manage-campaign').forEach(btn => {
       btn.addEventListener('click', () => (window as any).showManageCampaign(Number(btn.dataset.id), btn.dataset.name || '', btn.dataset.party || ''));

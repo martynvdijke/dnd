@@ -40,6 +40,14 @@ class _CharacterSheetScreenState extends ConsumerState<CharacterSheetScreen>
   }
 
   @override
+  void didUpdateWidget(covariant CharacterSheetScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialCharacterId != oldWidget.initialCharacterId) {
+      _selectedId = widget.initialCharacterId;
+    }
+  }
+
+  @override
   void dispose() {
     _tab.dispose();
     super.dispose();
@@ -48,6 +56,24 @@ class _CharacterSheetScreenState extends ConsumerState<CharacterSheetScreen>
   @override
   Widget build(BuildContext context) {
     final charsAsync = ref.watch(charactersListProvider);
+    final persistedId = ref.watch(selectionProvider).characterId;
+    ref.listen<PersistedSelection>(selectionProvider, (prev, next) {
+      if (next.characterId == null ||
+          next.characterId == prev?.characterId ||
+          widget.initialCharacterId != null) {
+        return;
+      }
+      if (mounted) setState(() => _selectedId = next.characterId);
+    });
+    final known = charsAsync.value;
+    final selectedId = known != null && known.isNotEmpty
+        ? resolveCharacterId(
+            chosen: _selectedId,
+            characters: known,
+            persisted: persistedId,
+            fallbackToFirst: true,
+          )
+        : _selectedId;
     final p = VillumPalette.of(context);
     return Scaffold(
       appBar: AppBar(
@@ -91,10 +117,17 @@ class _CharacterSheetScreenState extends ConsumerState<CharacterSheetScreen>
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh',
             onPressed: () {
-              ref.invalidate(charactersListProvider);
-              if (_selectedId != null) {
-                ref.invalidate(characterProvider(_selectedId!));
+              final list = ref.read(charactersListProvider).value;
+              if (list != null && list.isNotEmpty) {
+                final id = resolveCharacterId(
+                  chosen: _selectedId,
+                  characters: list,
+                  persisted: ref.read(selectionProvider).characterId,
+                  fallbackToFirst: true,
+                );
+                if (id != null) ref.invalidate(characterProvider(id));
               }
+              ref.invalidate(charactersListProvider);
             },
           ),
           IconButton(
@@ -123,14 +156,7 @@ class _CharacterSheetScreenState extends ConsumerState<CharacterSheetScreen>
                   ),
                 );
               }
-              if (_selectedId == null) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted && _selectedId == null) {
-                    setState(() => _selectedId = list.first.id);
-                  }
-                });
-              }
-              final selected = _selectedId;
+              final selected = selectedId ?? list.first.id;
               return Container(
                 color: p.surface,
                 padding: const EdgeInsets.symmetric(
@@ -139,9 +165,7 @@ class _CharacterSheetScreenState extends ConsumerState<CharacterSheetScreen>
                 ),
                 child: DropdownButtonFormField<int>(
                   key: ValueKey(selected),
-                  initialValue: list.any((c) => c.id == selected)
-                      ? selected
-                      : list.first.id,
+                  initialValue: selected,
                   decoration: const InputDecoration(
                     labelText: 'Character',
                     prefixIcon: Icon(Icons.person),
@@ -164,15 +188,19 @@ class _CharacterSheetScreenState extends ConsumerState<CharacterSheetScreen>
                         ),
                       )
                       .toList(),
-                  onChanged: (v) => setState(() => _selectedId = v),
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() => _selectedId = v);
+                    ref.read(selectionProvider.notifier).selectCharacter(v);
+                  },
                 ),
               );
             },
           ),
           Expanded(
-            child: _selectedId == null
+            child: selectedId == null
                 ? const LoadingState(message: 'Select a character')
-                : _CharacterTabs(characterId: _selectedId!, tab: _tab),
+                : _CharacterTabs(characterId: selectedId, tab: _tab),
           ),
           const Padding(
             padding: EdgeInsets.fromLTRB(12, 0, 12, 8),

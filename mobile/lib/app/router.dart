@@ -14,6 +14,7 @@ import '../features/dice/dice_screen.dart';
 import '../features/dm_tools/dm_tools_screen.dart';
 import '../features/ink/ink_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
+import '../features/overview/overview_screen.dart';
 import '../features/rules/rules_screen.dart';
 import '../features/settings/settings_screen.dart';
 
@@ -31,7 +32,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
   final refresh = AuthRefresh(ref);
 
   return GoRouter(
-    initialLocation: '/sheet',
+    initialLocation: '/overview',
     refreshListenable: refresh,
     redirect: (context, state) {
       final auth = ref.read(authControllerProvider);
@@ -48,7 +49,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         return isAuthRoute ? null : '/onboarding?setup=1';
       }
       if (auth is AuthAuthenticated) {
-        if (isAuthRoute) return '/sheet';
+        if (isAuthRoute) return '/overview';
         return null;
       }
       return null;
@@ -81,9 +82,26 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           return CampaignHubScreen(campaignId: id);
         },
       ),
+      // DM tools stay reachable from the Overview header (and as a route)
+      // without a sixth bottom-navigation destination.
+      GoRoute(
+        path: '/dm',
+        builder: (c, s) {
+          final cid = int.tryParse(s.uri.queryParameters['campaign'] ?? '');
+          return DmToolsScreen(campaignId: cid);
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => VillumShell(shell: shell),
         branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/overview',
+                builder: (c, s) => const OverviewScreen(),
+              ),
+            ],
+          ),
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -130,19 +148,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/dm',
-                builder: (c, s) {
-                  final cid = int.tryParse(
-                    s.uri.queryParameters['campaign'] ?? '',
-                  );
-                  return DmToolsScreen(campaignId: cid);
-                },
-              ),
-            ],
-          ),
         ],
       ),
     ],
@@ -164,6 +169,11 @@ class VillumShell extends StatelessWidget {
         onDestinationSelected: shell.goBranch,
         destinations: const [
           NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Overview',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: 'Sheet',
@@ -182,11 +192,6 @@ class VillumShell extends StatelessWidget {
             icon: Icon(Icons.menu_book_outlined),
             selectedIcon: Icon(Icons.menu_book),
             label: 'Compendium',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.shield_outlined),
-            selectedIcon: Icon(Icons.shield),
-            label: 'DM',
           ),
         ],
       ),
