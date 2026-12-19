@@ -61,6 +61,14 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final campaigns = ref.watch(campaignsListProvider).value;
+    final persistedCampaignId = ref.watch(selectionProvider).campaignId;
+    final activeCampaignId = resolveCampaignId(
+      chosen: _campaignId,
+      campaigns: campaigns,
+      persisted: persistedCampaignId,
+      fallbackToFirst: true,
+    );
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -76,9 +84,9 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh initiative',
-            onPressed: _campaignId == null
+            onPressed: activeCampaignId == null
                 ? null
-                : () => ref.invalidate(combatProvider(_campaignId!)),
+                : () => ref.invalidate(combatProvider(activeCampaignId)),
           ),
         ],
       ),
@@ -87,25 +95,25 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _campaignPicker(context),
+            _campaignPicker(context, activeCampaignId),
             const SectionHeader(
               title: 'Attack Roller',
               icon: Icons.sports_kabaddi,
             ),
-            _rollerCard(context),
+            _rollerCard(context, activeCampaignId),
             if (_lastResult != null) _resultCard(_lastResult!, context),
             const SectionHeader(
               title: 'Initiative Tracker',
               icon: Icons.format_list_numbered,
             ),
-            _initiativeSection(context),
+            _initiativeSection(context, activeCampaignId),
           ],
         ),
       ),
     );
   }
 
-  Widget _campaignPicker(BuildContext context) {
+  Widget _campaignPicker(BuildContext context, int? activeCampaignId) {
     final p = VillumPalette.of(context);
     final async = ref.watch(campaignsListProvider);
     return async.when(
@@ -136,24 +144,15 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
             ),
           );
         }
-        int? selected = _campaignId;
-        if (selected == null && list.isNotEmpty) selected = list.first.id;
-        // auto-set first campaign if none chosen
-        if (_campaignId == null && list.isNotEmpty) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && _campaignId == null) {
-              setState(() => _campaignId = list.first.id);
-            }
-          });
-        }
+        final selected = list.any((e) => e.id == activeCampaignId)
+            ? activeCampaignId
+            : list.first.id;
         return Container(
           color: p.surface,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: DropdownButtonFormField<int>(
             key: ValueKey(selected),
-            initialValue: list.any((e) => e.id == selected)
-                ? selected
-                : list.first.id,
+            initialValue: selected,
             decoration: const InputDecoration(
               labelText: 'Campaign',
               prefixIcon: Icon(Icons.flag_outlined),
@@ -164,20 +163,23 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                       DropdownMenuItem<int>(value: e.id, child: Text(e.name)),
                 )
                 .toList(),
-            onChanged: (v) => setState(() => _campaignId = v),
+            onChanged: (v) {
+              if (v == null) return;
+              setState(() => _campaignId = v);
+              ref.read(selectionProvider.notifier).selectCampaign(v);
+            },
           ),
         );
       },
     );
   }
 
-  Widget _rollerCard(BuildContext context) {
+  Widget _rollerCard(BuildContext context, int? campaignId) {
     final p = VillumPalette.of(context);
     final charsAsync = ref.watch(charactersListProvider);
-    final entries = _campaignId == null
+    final entries = campaignId == null
         ? const <CombatEntry>[]
-        : ref.watch(combatProvider(_campaignId!)).value ??
-              const <CombatEntry>[];
+        : ref.watch(combatProvider(campaignId)).value ?? const <CombatEntry>[];
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12),
       child: Padding(
@@ -310,7 +312,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                       child: FilledButton.icon(
                         onPressed: (_rolling || target == null)
                             ? null
-                            : () => _roll(attacker, target),
+                            : () => _roll(attacker, target, campaignId),
                         icon: _rolling
                             ? SizedBox(
                                 width: 16,
@@ -398,7 +400,11 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
     return targets.first;
   }
 
-  Future<void> _roll(int attackerId, _AttackTarget target) async {
+  Future<void> _roll(
+    int attackerId,
+    _AttackTarget target,
+    int? campaignId,
+  ) async {
     setState(() => _rolling = true);
     try {
       final api = ref.read(apiClientProvider);
@@ -412,7 +418,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
         targetId: target.id,
         advantage: adv,
         apply: _apply,
-        campaignId: _campaignId,
+        campaignId: campaignId,
       );
       // Only the server's answer is ever shown; a failed call surfaces an error
       // instead of inventing a roll.
@@ -440,7 +446,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
           content: Text('Attack failed: $message'),
           action: SnackBarAction(
             label: 'Retry',
-            onPressed: () => _roll(attackerId, target),
+            onPressed: () => _roll(attackerId, target, campaignId),
           ),
         ),
       );
@@ -535,9 +541,9 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
     );
   }
 
-  Widget _initiativeSection(BuildContext context) {
+  Widget _initiativeSection(BuildContext context, int? campaignId) {
     final p = VillumPalette.of(context);
-    if (_campaignId == null) {
+    if (campaignId == null) {
       return const Padding(
         padding: EdgeInsets.symmetric(horizontal: 12),
         child: EmptyState(
@@ -547,7 +553,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
         ),
       );
     }
-    final async = ref.watch(combatProvider(_campaignId!));
+    final async = ref.watch(combatProvider(campaignId));
     return async.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(24),
@@ -557,7 +563,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: ErrorState(
           message: e.toString(),
-          onRetry: () => ref.invalidate(combatProvider(_campaignId!)),
+          onRetry: () => ref.invalidate(combatProvider(campaignId)),
         ),
       ),
       data: (entries) {

@@ -171,4 +171,35 @@ test.describe('Campaign hub frontend', () => {
     expect(worldMap, 'campaign map row was not persisted').toBeTruthy();
     expect(worldMap.image_url).toBeTruthy();
   });
+
+  // Dynamic campaign overview testid pattern: data-testid="campaign-overview-open-${g.id}"
+  test('party campaign card opens the campaign overview and a character row opens its sheet', async ({ page }) => {
+    const seed = await page.evaluate(async () => {
+      const suffix = Date.now();
+      const camp = await (window as any).api('POST', '/api/campaigns', {
+        name: `Overview-${suffix}`, party_name: 'Overview Party', description: '',
+      });
+      const char = await (window as any).api('POST', '/api/characters', {
+        name: `Overview-Hero-${suffix}`, race: 'Human', class: 'Fighter', campaign_ids: [camp.id],
+        level: 1, hp_max: 12, hp_current: 12, ac: 15,
+      });
+      return { camp, char };
+    });
+
+    await page.evaluate(() => (window as any).showParty());
+    const overviewBtn = page.getByTestId(`campaign-overview-open-${seed.camp.id}`);
+    await expect(overviewBtn).toBeVisible({ timeout: NAV_TIMEOUT });
+    await expect(overviewBtn).toHaveAttribute('title', 'Campaign Overview');
+    await overviewBtn.click();
+
+    await expect(page.locator('#campaignOverviewView')).toBeVisible({ timeout: NAV_TIMEOUT });
+    const overview = page.locator('#campaignOverviewSection');
+    await expect(overview).toContainText(seed.camp.name, { timeout: NAV_TIMEOUT });
+    const row = overview.getByTestId('campaign-overview-character').filter({ hasText: seed.char.name });
+    await expect(row).toBeVisible({ timeout: NAV_TIMEOUT });
+    await row.click();
+
+    await expect(page.locator('#sheetView')).toBeVisible({ timeout: NAV_TIMEOUT });
+    await expect(page.locator('#sheetName')).toContainText(seed.char.name, { timeout: NAV_TIMEOUT });
+  });
 });

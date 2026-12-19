@@ -27,7 +27,7 @@
         <div class="card-body p-2">
           <div class="list-group list-group-flush">
             {{range .Characters}}
-             <div class="list-group-item px-2 py-1 d-flex justify-content-between align-items-center">
+             <button type="button" class="list-group-item list-group-item-action px-2 py-1 d-flex justify-content-between align-items-center text-start w-100" data-testid="campaign-overview-character" title="Open character sheet" onclick="openChar({{.ID}})">
               <span>
                 <strong>{{.Name}}</strong>
                 {{if .RaceColor}}<span class="badge ms-1" style="background:{{.RaceColor}};color:#fff">{{.Race}}</span>{{else}}<span class="text-muted small ms-1">{{.Race}}</span>{{end}}
@@ -36,7 +36,7 @@
               <span class="small">
                 <span class="badge bg-danger me-1">HP {{.HPCurrent}}/{{.HPMax}}</span>
               </span>
-            </div>
+            </button>
             {{else}}
             <div class="list-group-item px-2 py-1 text-muted small">No characters yet</div>
             {{end}}

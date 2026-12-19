@@ -63,6 +63,7 @@ List<Override> baseOverrides({
   StreamController<WsEvent>? wsController,
   String serverUrl = 'http://localhost:6270',
   AuthState? authState,
+  SelectionStore? selectionStore,
 }) {
   final dio = fake.buildDio(baseUrl: serverUrl);
   final apiClient = ApiClient(baseUrl: serverUrl, store: store, dio: dio);
@@ -70,6 +71,11 @@ List<Override> baseOverrides({
     authStoreProvider.overrideWithValue(store),
     serverUrlProvider.overrideWithValue(serverUrl),
     apiClientProvider.overrideWithValue(apiClient),
+    // Hermetic default: never touch the secure-storage platform channel in a
+    // widget test unless the test asks to inspect the store.
+    selectionStoreProvider.overrideWithValue(
+      selectionStore ?? InMemorySelectionStore(),
+    ),
     authRepositoryProvider.overrideWithValue(
       AuthRepository(
         store: store,
@@ -120,6 +126,7 @@ Future<void> pumpScreen(
   required InMemoryAuthStore store,
   StreamController<WsEvent>? wsController,
   AuthState? authState,
+  SelectionStore? selectionStore,
   List<Override> extraOverrides = const [],
 }) async {
   disableGoogleFonts();
@@ -128,6 +135,7 @@ Future<void> pumpScreen(
     store: store,
     wsController: wsController,
     authState: authState,
+    selectionStore: selectionStore,
   )..addAll(extraOverrides);
   await tester.pumpWidget(
     ProviderScope(
@@ -144,6 +152,7 @@ Future<void> pumpVillumApp(
   required InMemoryAuthStore store,
   StreamController<WsEvent>? wsController,
   AuthState? authState,
+  SelectionStore? selectionStore,
   List<Override> extraOverrides = const [],
 }) async {
   disableGoogleFonts();
@@ -155,6 +164,7 @@ Future<void> pumpVillumApp(
     store: store,
     wsController: wsController,
     authState: authState,
+    selectionStore: selectionStore,
     extraOverrides: extraOverrides,
   );
 }
