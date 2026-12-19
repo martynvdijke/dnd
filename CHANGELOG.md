@@ -1,3 +1,10 @@
+# [3.14.0](https://github.com/martynvdijke/dnd/compare/v3.13.6...v3.14.0) (2026-12-19)
+
+
+### Features
+
+* **app:** add overview home with persisted selection and web overview entry ([#299](https://github.com/martynvdijke/dnd/issues/299)) ([fdfbf78](https://github.com/martynvdijke/dnd/commit/fdfbf784c788c10008ea9483427e0de1d18b36ad))
+
 ## [3.13.6](https://github.com/martynvdijke/dnd/compare/v3.13.5...v3.13.6) (2026-12-19)
 
 
