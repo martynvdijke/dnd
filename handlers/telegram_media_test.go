@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -182,7 +183,7 @@ func TestTelegramMediaDM(t *testing.T) {
 	testutil.NewDB(t)
 	defer testutil.CloseDB(t)
 	testutil.SeedUser(t, 1, "admin", "admin")
-	if _, err := db.DB.Exec("INSERT INTO telegram_identities(user_id, telegram_user_id, telegram_chat_id) VALUES(1,777,777)"); err != nil {
+	if _, err := db.DB.Exec("INSERT INTO telegram_identities(user_id, telegram_user_id, telegram_chat_id) VALUES(1,777,888)"); err != nil {
 		t.Fatalf("seed id: %v", err)
 	}
 	dir := t.TempDir()
@@ -191,8 +192,8 @@ func TestTelegramMediaDM(t *testing.T) {
 	seedUpload(t, 200, "image", ".jpg", "c.jpg", []byte("imgdata3"))
 	setupMediaLoader(t)
 	telegram.SendMediaImpl = func(chatID int64, kind, filename, caption string, data []byte) (int64, error) {
-		if chatID != 777 {
-			t.Fatalf("expected dm chat 777, got %d", chatID)
+		if chatID != 888 {
+			t.Fatalf("expected dm chat 888, got %d", chatID)
 		}
 		return 999, nil
 	}
@@ -210,6 +211,57 @@ func TestTelegramMediaDM(t *testing.T) {
 	results, _ := resp["results"].([]any)
 	if results[0].(map[string]any)["status"] != "sent" {
 		t.Fatalf("expected sent dm")
+	}
+}
+
+func TestTelegramMediaDMRequiresChatID(t *testing.T) {
+	testutil.NewDB(t)
+	defer testutil.CloseDB(t)
+	testutil.SeedUser(t, 1, "admin", "admin")
+	if _, err := db.DB.Exec("INSERT INTO telegram_identities(user_id, telegram_user_id, telegram_chat_id) VALUES(1,777,NULL)"); err != nil {
+		t.Fatalf("seed id: %v", err)
+	}
+	dir := t.TempDir()
+	SetMediaPath(dir)
+	defer SetMediaPath("/app/media")
+	seedUpload(t, 201, "image", ".jpg", "nullchat.jpg", []byte("imgdata-null"))
+	setupMediaLoader(t)
+	called := false
+	telegram.SendMediaImpl = func(chatID int64, kind, filename, caption string, data []byte) (int64, error) {
+		called = true
+		return 1, nil
+	}
+	t.Cleanup(func() { telegram.SendMediaImpl = nil })
+	r := testutil.NewRouter(func(auth *gin.RouterGroup) {
+		auth.POST("/telegram/media", PostTelegramMedia)
+	})
+	send := func() *httptest.ResponseRecorder {
+		w := testutil.PostJSON(t, r, "/api/telegram/media", map[string]any{
+			"upload_ids": []int64{201},
+			"target":     map[string]any{"kind": "dm"},
+		})
+		testutil.AssertStatus(t, w, 400)
+		return w
+	}
+
+	w := send()
+	var resp map[string]any
+	testutil.ParseJSON(t, w, &resp)
+	if resp["error"] != "no chat bound" {
+		t.Fatalf("expected no chat bound error, got %v", resp)
+	}
+
+	if _, err := db.DB.Exec("UPDATE telegram_identities SET telegram_chat_id=0 WHERE user_id=1"); err != nil {
+		t.Fatalf("zero chat: %v", err)
+	}
+	w = send()
+	resp = nil
+	testutil.ParseJSON(t, w, &resp)
+	if resp["error"] != "no chat bound" {
+		t.Fatalf("expected no chat bound error for zero chat, got %v", resp)
+	}
+	if called {
+		t.Fatalf("media send must not run without a valid chat id")
 	}
 }
 

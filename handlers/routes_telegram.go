@@ -287,8 +287,8 @@ func SaveTelegramSettings(c *gin.Context) {
 func TestTelegram(c *gin.Context) {
 	uid, _ := c.Get("user_id")
 	userID := uid.(int64)
-	tgChatID, _, _, ok := telegram.GetIdentityByUserID(userID)
-	if !ok || tgChatID == 0 {
+	tgChatID, ok := telegram.GetIdentityChatByUserID(userID)
+	if !ok {
 		c.JSON(http.StatusOK, gin.H{"sent": false, "error": "not linked"})
 		return
 	}

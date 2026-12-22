@@ -24,6 +24,7 @@ import (
 func setupTelegramDB(t *testing.T) {
 	t.Helper()
 	testutil.NewDB(t)
+	commandLimiter.reset()
 	// ensure env cleanup
 	t.Cleanup(func() {
 		ResetBotUsernameCache()

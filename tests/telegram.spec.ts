@@ -574,6 +574,10 @@ test.describe('Telegram', () => {
     expect(menu).toContain('help');
     expect(menu).toContain('characters');
     expect(menu).toContain('create');
+    expect(menu).toContain('save');
+    for (const cmd of ['npcs', 'location', 'map', 'quest']) {
+      expect(menu).toContain(cmd);
+    }
 
     // Link a fresh Telegram user through a real generated code.
     const codeResp = await apiWithToken(page, 'POST', '/api/telegram/link-code');

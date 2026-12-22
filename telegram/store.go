@@ -2,7 +2,9 @@ package telegram
 
 import (
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
+
 	"villum/db"
 )
 
@@ -62,6 +64,21 @@ func GetIdentityByUserID(userID int64) (int64, string, int, bool) {
 	}
 	return tgID, username, dm, true
 }
+
+// GetIdentityChatByUserID returns the bound Telegram chat id for a Villum
+// user. Missing, null or zero chat ids are rejected so outbound DMs never fall
+// back to the user id.
+func GetIdentityChatByUserID(userID int64) (int64, bool) {
+	var chatID sql.NullInt64
+	if err := db.DB.QueryRow("SELECT telegram_chat_id FROM telegram_identities WHERE user_id=?", userID).Scan(&chatID); err != nil {
+		return 0, false
+	}
+	if !chatID.Valid || chatID.Int64 == 0 {
+		return 0, false
+	}
+	return chatID.Int64, true
+}
+
 func SetDMEnabled(userID int64, enabled bool) error {
 	v := 0
 	if enabled {

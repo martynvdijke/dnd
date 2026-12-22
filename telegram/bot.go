@@ -301,6 +301,10 @@ func HandleUpdate(ctx context.Context, upd *tgmodels.Update) {
 	if !ok {
 		return
 	}
+	if !commandThrottleExempt(name) && !allowCommand(c.tgUserID) {
+		c.reply(commandRateMessage)
+		return
+	}
 	// Inbound pending-save picker
 	if name == "save" {
 		c.name = name
