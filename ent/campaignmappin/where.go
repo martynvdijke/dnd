@@ -109,6 +109,11 @@ func IsHidden(v bool) predicate.CampaignMapPin {
 	return predicate.CampaignMapPin(sql.FieldEQ(FieldIsHidden, v))
 }
 
+// SnapToGrid applies equality check predicate on the "snap_to_grid" field. It's identical to SnapToGridEQ.
+func SnapToGrid(v bool) predicate.CampaignMapPin {
+	return predicate.CampaignMapPin(sql.FieldEQ(FieldSnapToGrid, v))
+}
+
 // SortOrder applies equality check predicate on the "sort_order" field. It's identical to SortOrderEQ.
 func SortOrder(v int) predicate.CampaignMapPin {
 	return predicate.CampaignMapPin(sql.FieldEQ(FieldSortOrder, v))
@@ -667,6 +672,16 @@ func IsHiddenEQ(v bool) predicate.CampaignMapPin {
 // IsHiddenNEQ applies the NEQ predicate on the "is_hidden" field.
 func IsHiddenNEQ(v bool) predicate.CampaignMapPin {
 	return predicate.CampaignMapPin(sql.FieldNEQ(FieldIsHidden, v))
+}
+
+// SnapToGridEQ applies the EQ predicate on the "snap_to_grid" field.
+func SnapToGridEQ(v bool) predicate.CampaignMapPin {
+	return predicate.CampaignMapPin(sql.FieldEQ(FieldSnapToGrid, v))
+}
+
+// SnapToGridNEQ applies the NEQ predicate on the "snap_to_grid" field.
+func SnapToGridNEQ(v bool) predicate.CampaignMapPin {
+	return predicate.CampaignMapPin(sql.FieldNEQ(FieldSnapToGrid, v))
 }
 
 // SortOrderEQ applies the EQ predicate on the "sort_order" field.

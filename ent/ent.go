@@ -20,6 +20,7 @@ import (
 	"villum/ent/campaignmappin"
 	"villum/ent/campaignmember"
 	"villum/ent/campaignnote"
+	"villum/ent/campaignnpc"
 	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
@@ -154,6 +155,7 @@ func checkColumn(t, c string) error {
 			campaignmap.Table:               campaignmap.ValidColumn,
 			campaignmappin.Table:            campaignmappin.ValidColumn,
 			campaignmember.Table:            campaignmember.ValidColumn,
+			campaignnpc.Table:               campaignnpc.ValidColumn,
 			campaignnote.Table:              campaignnote.ValidColumn,
 			campaignquest.Table:             campaignquest.ValidColumn,
 			campaignrecap.Table:             campaignrecap.ValidColumn,

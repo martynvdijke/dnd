@@ -7,6 +7,7 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"math"
+	"villum/ent/campaignnpc"
 	"villum/ent/characternpc"
 	"villum/ent/npc"
 	"villum/ent/predicate"
@@ -27,6 +28,7 @@ type NPCQuery struct {
 	predicates        []predicate.NPC
 	withUser          *UserQuery
 	withCharacterNpcs *CharacterNPCQuery
+	withCampaignNpcs  *CampaignNPCQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -100,6 +102,28 @@ func (_q *NPCQuery) QueryCharacterNpcs() *CharacterNPCQuery {
 			sqlgraph.From(npc.Table, npc.FieldID, selector),
 			sqlgraph.To(characternpc.Table, characternpc.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, npc.CharacterNpcsTable, npc.CharacterNpcsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCampaignNpcs chains the current query on the "campaign_npcs" edge.
+func (_q *NPCQuery) QueryCampaignNpcs() *CampaignNPCQuery {
+	query := (&CampaignNPCClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(npc.Table, npc.FieldID, selector),
+			sqlgraph.To(campaignnpc.Table, campaignnpc.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, npc.CampaignNpcsTable, npc.CampaignNpcsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -301,6 +325,7 @@ func (_q *NPCQuery) Clone() *NPCQuery {
 		predicates:        append([]predicate.NPC{}, _q.predicates...),
 		withUser:          _q.withUser.Clone(),
 		withCharacterNpcs: _q.withCharacterNpcs.Clone(),
+		withCampaignNpcs:  _q.withCampaignNpcs.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -326,6 +351,17 @@ func (_q *NPCQuery) WithCharacterNpcs(opts ...func(*CharacterNPCQuery)) *NPCQuer
 		opt(query)
 	}
 	_q.withCharacterNpcs = query
+	return _q
+}
+
+// WithCampaignNpcs tells the query-builder to eager-load the nodes that are connected to
+// the "campaign_npcs" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *NPCQuery) WithCampaignNpcs(opts ...func(*CampaignNPCQuery)) *NPCQuery {
+	query := (&CampaignNPCClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCampaignNpcs = query
 	return _q
 }
 
@@ -407,9 +443,10 @@ func (_q *NPCQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*NPC, err
 	var (
 		nodes       = []*NPC{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
 			_q.withUser != nil,
 			_q.withCharacterNpcs != nil,
+			_q.withCampaignNpcs != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -440,6 +477,13 @@ func (_q *NPCQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*NPC, err
 		if err := _q.loadCharacterNpcs(ctx, query, nodes,
 			func(n *NPC) { n.Edges.CharacterNpcs = []*CharacterNPC{} },
 			func(n *NPC, e *CharacterNPC) { n.Edges.CharacterNpcs = append(n.Edges.CharacterNpcs, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCampaignNpcs; query != nil {
+		if err := _q.loadCampaignNpcs(ctx, query, nodes,
+			func(n *NPC) { n.Edges.CampaignNpcs = []*CampaignNPC{} },
+			func(n *NPC, e *CampaignNPC) { n.Edges.CampaignNpcs = append(n.Edges.CampaignNpcs, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -490,6 +534,36 @@ func (_q *NPCQuery) loadCharacterNpcs(ctx context.Context, query *CharacterNPCQu
 	}
 	query.Where(predicate.CharacterNPC(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(npc.CharacterNpcsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.NpcID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "npc_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *NPCQuery) loadCampaignNpcs(ctx context.Context, query *CampaignNPCQuery, nodes []*NPC, init func(*NPC), assign func(*NPC, *CampaignNPC)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*NPC)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(campaignnpc.FieldNpcID)
+	}
+	query.Where(predicate.CampaignNPC(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(npc.CampaignNpcsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

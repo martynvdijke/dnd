@@ -62,6 +62,8 @@ const (
 	EdgeNotes = "notes"
 	// EdgeKnowledgeEntries holds the string denoting the knowledge_entries edge name in mutations.
 	EdgeKnowledgeEntries = "knowledge_entries"
+	// EdgeCampaignNpcs holds the string denoting the campaign_npcs edge name in mutations.
+	EdgeCampaignNpcs = "campaign_npcs"
 	// Table holds the table name of the campaign in the database.
 	Table = "campaigns"
 	// UserTable is the table that holds the user relation/edge.
@@ -197,6 +199,13 @@ const (
 	KnowledgeEntriesInverseTable = "campaign_knowledges"
 	// KnowledgeEntriesColumn is the table column denoting the knowledge_entries relation/edge.
 	KnowledgeEntriesColumn = "campaign_id"
+	// CampaignNpcsTable is the table that holds the campaign_npcs relation/edge.
+	CampaignNpcsTable = "campaign_npcs"
+	// CampaignNpcsInverseTable is the table name for the CampaignNPC entity.
+	// It exists in this package in order to avoid circular dependency with the "campaignnpc" package.
+	CampaignNpcsInverseTable = "campaign_npcs"
+	// CampaignNpcsColumn is the table column denoting the campaign_npcs relation/edge.
+	CampaignNpcsColumn = "campaign_id"
 )
 
 // Columns holds all SQL columns for campaign fields.
@@ -527,6 +536,20 @@ func ByKnowledgeEntries(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption 
 		sqlgraph.OrderByNeighborTerms(s, newKnowledgeEntriesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByCampaignNpcsCount orders the results by campaign_npcs count.
+func ByCampaignNpcsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCampaignNpcsStep(), opts...)
+	}
+}
+
+// ByCampaignNpcs orders the results by campaign_npcs terms.
+func ByCampaignNpcs(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCampaignNpcsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newUserStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -658,5 +681,12 @@ func newKnowledgeEntriesStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(KnowledgeEntriesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, KnowledgeEntriesTable, KnowledgeEntriesColumn),
+	)
+}
+func newCampaignNpcsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CampaignNpcsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CampaignNpcsTable, CampaignNpcsColumn),
 	)
 }

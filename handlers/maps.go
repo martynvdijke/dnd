@@ -8,7 +8,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"villum/db"
-	"villum/middleware"
+	"villum/ent"
+	"villum/ent/campaignmap"
+	"villum/ent/campaignmappin"
 )
 
 type CampaignMap struct {
@@ -41,25 +43,96 @@ type MapPin struct {
 	SnapToGrid       bool    `json:"snap_to_grid"`
 }
 
+func campaignMapResponse(m *ent.CampaignMap) CampaignMap {
+	return CampaignMap{
+		ID: m.ID, CampaignID: m.CampaignID, Name: m.Name, ImageURL: m.ImageURL,
+		Width: m.Width, Height: m.Height, GridSize: m.GridSize, GridUnits: m.GridUnits,
+		IsActive: m.IsActive, FogOfWar: m.FogOfWar,
+	}
+}
+
+func mapPinResponse(p *ent.CampaignMapPin) MapPin {
+	out := MapPin{
+		ID: p.ID, MapID: p.MapID, Name: p.Name, Type: p.Type, X: p.X, Y: p.Y,
+		Icon: p.Icon, Color: p.Color, Description: p.Description,
+		LinkedEntityType: p.LinkedEntityType,
+		IsHidden:         p.IsHidden, SortOrder: p.SortOrder, SnapToGrid: p.SnapToGrid,
+	}
+	if p.LinkedEntityID != 0 {
+		v := p.LinkedEntityID
+		out.LinkedEntityID = &v
+	}
+	return out
+}
+
+// resolveCampaignMap fetches a map by id, writing 404 when missing.
+func resolveCampaignMap(c *gin.Context, mapID int64) (*ent.CampaignMap, bool) {
+	m, err := db.Client.CampaignMap.Get(c.Request.Context(), mapID)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			WriteNotFound(c, "map not found")
+			return nil, false
+		}
+		WriteError(c, http.StatusInternalServerError, err)
+		return nil, false
+	}
+	return m, true
+}
+
+func resolveMapPin(c *gin.Context, pinID int64) (*ent.CampaignMapPin, bool) {
+	p, err := db.Client.CampaignMapPin.Get(c.Request.Context(), pinID)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			WriteNotFound(c, "pin not found")
+			return nil, false
+		}
+		WriteError(c, http.StatusInternalServerError, err)
+		return nil, false
+	}
+	return p, true
+}
+
 func ListCampaignMaps(c *gin.Context) {
-	campaignID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	rows, err := db.DB.Query("SELECT id,campaign_id,name,image_url,width,height,grid_size,COALESCE(grid_units,'ft'),is_active,fog_of_war FROM campaign_maps WHERE campaign_id=? ORDER BY name", campaignID)
+	campaignID, ok := ParseCampaignID(c)
+	if !ok {
+		WriteError(c, http.StatusBadRequest, strErr("invalid campaign id"))
+		return
+	}
+	if !ensureCampaignExists(c, campaignID) {
+		return
+	}
+	if !isCampaignMember(c, campaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
+	rows, err := db.Client.CampaignMap.Query().
+		Where(campaignmap.CampaignID(campaignID)).
+		Order(campaignmap.ByName()).
+		All(c.Request.Context())
 	if err != nil {
 		InternalError(c, err)
 		return
 	}
-	defer rows.Close()
-	var out = make([]CampaignMap, 0)
-	for rows.Next() {
-		var m CampaignMap
-		rows.Scan(&m.ID, &m.CampaignID, &m.Name, &m.ImageURL, &m.Width, &m.Height, &m.GridSize, &m.GridUnits, &m.IsActive, &m.FogOfWar)
-		out = append(out, m)
+	out := make([]CampaignMap, 0, len(rows))
+	for _, m := range rows {
+		out = append(out, campaignMapResponse(m))
 	}
 	c.JSON(http.StatusOK, out)
 }
 
 func CreateCampaignMap(c *gin.Context) {
-	campaignID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
+	campaignID, ok := ParseCampaignID(c)
+	if !ok {
+		WriteError(c, http.StatusBadRequest, strErr("invalid campaign id"))
+		return
+	}
+	if !ensureCampaignExists(c, campaignID) {
+		return
+	}
+	if !isCampaignDM(c, campaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
 	var m CampaignMap
 	if err := c.ShouldBindJSON(&m); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -68,48 +141,154 @@ func CreateCampaignMap(c *gin.Context) {
 	if m.GridUnits == "" {
 		m.GridUnits = "ft"
 	}
-	result, err := db.DB.Exec("INSERT INTO campaign_maps(campaign_id,name,image_url,width,height,grid_size,grid_units,fog_of_war) VALUES(?,?,?,?,?,?,?,'[]')",
-		campaignID, m.Name, m.ImageURL, m.Width, m.Height, m.GridSize, m.GridUnits)
+	created, err := db.Client.CampaignMap.Create().
+		SetCampaignID(campaignID).
+		SetName(m.Name).
+		SetImageURL(m.ImageURL).
+		SetWidth(m.Width).
+		SetHeight(m.Height).
+		SetGridSize(m.GridSize).
+		SetGridUnits(m.GridUnits).
+		SetFogOfWar("[]").
+		Save(c.Request.Context())
 	if err != nil {
 		InternalError(c, err)
 		return
 	}
-	id, _ := result.LastInsertId()
-	c.JSON(http.StatusCreated, gin.H{"id": id})
+	c.JSON(http.StatusCreated, gin.H{"id": created.ID})
 }
 
 func UpdateCampaignMap(c *gin.Context) {
 	id, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	var m CampaignMap
-	if err := c.ShouldBindJSON(&m); err != nil {
+	m, ok := resolveCampaignMap(c, id)
+	if !ok {
+		return
+	}
+	if !isCampaignDM(c, m.CampaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
+	var req CampaignMap
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if m.GridUnits == "" {
-		m.GridUnits = "ft"
+	if req.GridUnits == "" {
+		req.GridUnits = "ft"
 	}
-	db.DB.Exec("UPDATE campaign_maps SET name=?,image_url=?,width=?,height=?,grid_size=?,grid_units=?,is_active=?,fog_of_war=? WHERE id=?",
-		m.Name, m.ImageURL, m.Width, m.Height, m.GridSize, m.GridUnits, m.IsActive, m.FogOfWar, id)
+	if _, err := db.Client.CampaignMap.UpdateOneID(id).
+		SetName(req.Name).
+		SetImageURL(req.ImageURL).
+		SetWidth(req.Width).
+		SetHeight(req.Height).
+		SetGridSize(req.GridSize).
+		SetGridUnits(req.GridUnits).
+		SetIsActive(req.IsActive).
+		SetFogOfWar(req.FogOfWar).
+		Save(c.Request.Context()); err != nil {
+		InternalError(c, err)
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
 func DeleteCampaignMap(c *gin.Context) {
 	id, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	db.DB.Exec("DELETE FROM campaign_map_pins WHERE map_id=?", id)
-	db.DB.Exec("DELETE FROM campaign_maps WHERE id=?", id)
+	m, ok := resolveCampaignMap(c, id)
+	if !ok {
+		return
+	}
+	if !isCampaignDM(c, m.CampaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
+	ctx := c.Request.Context()
+	tx, err := db.Client.Tx(ctx)
+	if err != nil {
+		InternalError(c, err)
+		return
+	}
+	if _, err := tx.CampaignMapPin.Delete().
+		Where(campaignmappin.MapID(id)).
+		Exec(ctx); err != nil {
+		_ = tx.Rollback()
+		InternalError(c, err)
+		return
+	}
+	if err := tx.CampaignMap.DeleteOneID(id).Exec(ctx); err != nil {
+		_ = tx.Rollback()
+		InternalError(c, err)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		InternalError(c, err)
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
 func SetActiveCampaignMap(c *gin.Context) {
-	campaignID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	mapID, _ := strconv.ParseInt(c.Param("mapId"), 10, 64)
-	db.DB.Exec("UPDATE campaign_maps SET is_active=0 WHERE campaign_id=?", campaignID)
-	db.DB.Exec("UPDATE campaign_maps SET is_active=1 WHERE id=?", mapID)
+	campaignID, ok := ParseCampaignID(c)
+	if !ok {
+		WriteError(c, http.StatusBadRequest, strErr("invalid campaign id"))
+		return
+	}
+	if !ensureCampaignExists(c, campaignID) {
+		return
+	}
+	if !isCampaignDM(c, campaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
+	mapID, err := strconv.ParseInt(c.Param("mapId"), 10, 64)
+	if err != nil || mapID == 0 {
+		WriteNotFound(c, "map not found")
+		return
+	}
+	m, ok := resolveCampaignMap(c, mapID)
+	if !ok {
+		return
+	}
+	if m.CampaignID != campaignID {
+		WriteNotFound(c, "map not found")
+		return
+	}
+	ctx := c.Request.Context()
+	tx, err := db.Client.Tx(ctx)
+	if err != nil {
+		InternalError(c, err)
+		return
+	}
+	if _, err := tx.CampaignMap.Update().
+		Where(campaignmap.CampaignID(campaignID)).
+		SetIsActive(false).
+		Save(ctx); err != nil {
+		_ = tx.Rollback()
+		InternalError(c, err)
+		return
+	}
+	if _, err := tx.CampaignMap.UpdateOneID(mapID).SetIsActive(true).Save(ctx); err != nil {
+		_ = tx.Rollback()
+		InternalError(c, err)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		InternalError(c, err)
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
 func UpdateFogOfWar(c *gin.Context) {
 	mapID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
+	m, ok := resolveCampaignMap(c, mapID)
+	if !ok {
+		return
+	}
+	if !isCampaignDM(c, m.CampaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
 	var req struct {
 		FogOfWar string `json:"fog_of_war"`
 	}
@@ -117,35 +296,29 @@ func UpdateFogOfWar(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	db.DB.Exec("UPDATE campaign_maps SET fog_of_war=? WHERE id=?", req.FogOfWar, mapID)
-	c.JSON(http.StatusOK, gin.H{"ok": true})
-}
-
-// mapCampaignID resolves a map id to its campaign, for membership checks.
-func mapCampaignID(mapID int64) (int64, bool) {
-	var campaignID int64
-	if err := db.DB.QueryRow("SELECT campaign_id FROM campaign_maps WHERE id=?", mapID).Scan(&campaignID); err != nil {
-		return 0, false
+	if err := db.Client.CampaignMap.UpdateOneID(mapID).
+		SetFogOfWar(req.FogOfWar).
+		Exec(c.Request.Context()); err != nil {
+		InternalError(c, err)
+		return
 	}
-	return campaignID, true
+	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
 // GetMapWalls returns the line-of-sight wall segments for a map.
 func GetMapWalls(c *gin.Context) {
 	mapID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	campaignID, ok := mapCampaignID(mapID)
+	m, ok := resolveCampaignMap(c, mapID)
 	if !ok {
-		WriteNotFound(c, "map not found")
 		return
 	}
-	if !isCampaignMember(c, campaignID) {
+	if !isCampaignMember(c, m.CampaignID) {
 		WriteError(c, http.StatusForbidden, errAccessDenied)
 		return
 	}
-	var walls string
-	if err := db.DB.QueryRow("SELECT COALESCE(walls,'[]') FROM campaign_maps WHERE id=?", mapID).Scan(&walls); err != nil {
-		WriteNotFound(c, "map not found")
-		return
+	walls := m.Walls
+	if walls == "" {
+		walls = "[]"
 	}
 	c.JSON(http.StatusOK, gin.H{"walls": json.RawMessage(walls)})
 }
@@ -153,12 +326,11 @@ func GetMapWalls(c *gin.Context) {
 // UpdateMapWalls replaces the wall segments for a map (DM only).
 func UpdateMapWalls(c *gin.Context) {
 	mapID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	campaignID, ok := mapCampaignID(mapID)
+	m, ok := resolveCampaignMap(c, mapID)
 	if !ok {
-		WriteNotFound(c, "map not found")
 		return
 	}
-	if !isCampaignDM(c, campaignID) {
+	if !isCampaignDM(c, m.CampaignID) {
 		WriteError(c, http.StatusForbidden, errAccessDenied)
 		return
 	}
@@ -179,7 +351,9 @@ func UpdateMapWalls(c *gin.Context) {
 		WriteError(c, http.StatusBadRequest, strErr("walls must be an array of segments"))
 		return
 	}
-	if _, err := db.DB.Exec("UPDATE campaign_maps SET walls=? WHERE id=?", string(req.Walls), mapID); err != nil {
+	if err := db.Client.CampaignMap.UpdateOneID(mapID).
+		SetWalls(string(req.Walls)).
+		Exec(c.Request.Context()); err != nil {
 		WriteError(c, http.StatusInternalServerError, strErr("could not save walls"))
 		return
 	}
@@ -188,92 +362,195 @@ func UpdateMapWalls(c *gin.Context) {
 
 func ListMapPins(c *gin.Context) {
 	mapID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	rows, err := db.DB.Query("SELECT id,map_id,name,type,x,y,icon,color,description,linked_entity_type,linked_entity_id,is_hidden,sort_order,COALESCE(snap_to_grid,0) FROM campaign_map_pins WHERE map_id=? ORDER BY sort_order,name", mapID)
+	m, ok := resolveCampaignMap(c, mapID)
+	if !ok {
+		return
+	}
+	if !isCampaignMember(c, m.CampaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
+	rows, err := db.Client.CampaignMapPin.Query().
+		Where(campaignmappin.MapID(mapID)).
+		Order(campaignmappin.BySortOrder(), campaignmappin.ByName()).
+		All(c.Request.Context())
 	if err != nil {
 		InternalError(c, err)
 		return
 	}
-	defer rows.Close()
-	var out = make([]MapPin, 0)
-	for rows.Next() {
-		var p MapPin
-		rows.Scan(&p.ID, &p.MapID, &p.Name, &p.Type, &p.X, &p.Y, &p.Icon, &p.Color, &p.Description, &p.LinkedEntityType, &p.LinkedEntityID, &p.IsHidden, &p.SortOrder, &p.SnapToGrid)
-		out = append(out, p)
+	out := make([]MapPin, 0, len(rows))
+	for _, p := range rows {
+		out = append(out, mapPinResponse(p))
 	}
 	c.JSON(http.StatusOK, out)
 }
 
 func CreateMapPin(c *gin.Context) {
 	mapID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
+	m, ok := resolveCampaignMap(c, mapID)
+	if !ok {
+		return
+	}
+	if !isCampaignDM(c, m.CampaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
 	var p MapPin
 	if err := c.ShouldBindJSON(&p); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	result, err := db.DB.Exec("INSERT INTO campaign_map_pins(map_id,name,type,x,y,icon,color,description,linked_entity_type,linked_entity_id,is_hidden,sort_order,snap_to_grid) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-		mapID, p.Name, p.Type, p.X, p.Y, p.Icon, p.Color, p.Description, p.LinkedEntityType, p.LinkedEntityID, p.IsHidden, p.SortOrder, p.SnapToGrid)
+	create := db.Client.CampaignMapPin.Create().
+		SetMapID(mapID).
+		SetName(p.Name).
+		SetType(p.Type).
+		SetX(p.X).
+		SetY(p.Y).
+		SetIcon(p.Icon).
+		SetColor(p.Color).
+		SetDescription(p.Description).
+		SetLinkedEntityType(p.LinkedEntityType).
+		SetIsHidden(p.IsHidden).
+		SetSortOrder(p.SortOrder).
+		SetSnapToGrid(p.SnapToGrid)
+	if p.LinkedEntityID != nil {
+		create.SetLinkedEntityID(*p.LinkedEntityID)
+	}
+	created, err := create.Save(c.Request.Context())
 	if err != nil {
 		InternalError(c, err)
 		return
 	}
-	id, _ := result.LastInsertId()
-	c.JSON(http.StatusCreated, gin.H{"id": id})
+	c.JSON(http.StatusCreated, gin.H{"id": created.ID})
 }
 
 func UpdateMapPin(c *gin.Context) {
 	id, _ := strconv.ParseInt(c.Param("id"), 10, 64)
+	pin, ok := resolveMapPin(c, id)
+	if !ok {
+		return
+	}
+	m, ok := resolveCampaignMap(c, pin.MapID)
+	if !ok {
+		return
+	}
+	if !isCampaignDM(c, m.CampaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
 	var p MapPin
 	if err := c.ShouldBindJSON(&p); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	db.DB.Exec("UPDATE campaign_map_pins SET name=?,type=?,x=?,y=?,icon=?,color=?,description=?,linked_entity_type=?,linked_entity_id=?,is_hidden=?,sort_order=?,snap_to_grid=? WHERE id=?",
-		p.Name, p.Type, p.X, p.Y, p.Icon, p.Color, p.Description, p.LinkedEntityType, p.LinkedEntityID, p.IsHidden, p.SortOrder, p.SnapToGrid, id)
+	upd := db.Client.CampaignMapPin.UpdateOneID(id).
+		SetName(p.Name).
+		SetType(p.Type).
+		SetX(p.X).
+		SetY(p.Y).
+		SetIcon(p.Icon).
+		SetColor(p.Color).
+		SetDescription(p.Description).
+		SetLinkedEntityType(p.LinkedEntityType).
+		SetIsHidden(p.IsHidden).
+		SetSortOrder(p.SortOrder).
+		SetSnapToGrid(p.SnapToGrid)
+	if p.LinkedEntityID != nil {
+		upd.SetLinkedEntityID(*p.LinkedEntityID)
+	} else {
+		upd.ClearLinkedEntityID()
+	}
+	if err := upd.Exec(c.Request.Context()); err != nil {
+		InternalError(c, err)
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
 func DeleteMapPin(c *gin.Context) {
 	id, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	db.DB.Exec("DELETE FROM campaign_map_pins WHERE id=?", id)
+	pin, ok := resolveMapPin(c, id)
+	if !ok {
+		return
+	}
+	m, ok := resolveCampaignMap(c, pin.MapID)
+	if !ok {
+		return
+	}
+	if !isCampaignDM(c, m.CampaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
+	if err := db.Client.CampaignMapPin.DeleteOneID(id).Exec(c.Request.Context()); err != nil {
+		InternalError(c, err)
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
 func GetActiveCampaignMap(c *gin.Context) {
-	campaignID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	var m CampaignMap
-	err := db.DB.QueryRow("SELECT id,campaign_id,name,image_url,width,height,grid_size,COALESCE(grid_units,'ft'),is_active,fog_of_war FROM campaign_maps WHERE campaign_id=? AND is_active=1", campaignID).Scan(&m.ID, &m.CampaignID, &m.Name, &m.ImageURL, &m.Width, &m.Height, &m.GridSize, &m.GridUnits, &m.IsActive, &m.FogOfWar)
+	campaignID, ok := ParseCampaignID(c)
+	if !ok {
+		WriteError(c, http.StatusBadRequest, strErr("invalid campaign id"))
+		return
+	}
+	if !ensureCampaignExists(c, campaignID) {
+		return
+	}
+	if !isCampaignMember(c, campaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
+	ctx := c.Request.Context()
+	rows, err := db.Client.CampaignMap.Query().
+		Where(campaignmap.CampaignID(campaignID), campaignmap.IsActive(true)).
+		Limit(1).
+		All(ctx)
 	if err != nil {
-		// No active map, return first one
-		err2 := db.DB.QueryRow("SELECT id,campaign_id,name,image_url,width,height,grid_size,COALESCE(grid_units,'ft'),is_active,fog_of_war FROM campaign_maps WHERE campaign_id=? ORDER BY id LIMIT 1", campaignID).Scan(&m.ID, &m.CampaignID, &m.Name, &m.ImageURL, &m.Width, &m.Height, &m.GridSize, &m.GridUnits, &m.IsActive, &m.FogOfWar)
-		if err2 != nil {
-			c.JSON(http.StatusOK, gin.H{})
+		InternalError(c, err)
+		return
+	}
+	var active *ent.CampaignMap
+	if len(rows) > 0 {
+		active = rows[0]
+	} else {
+		// No active map, return first one.
+		rows, err = db.Client.CampaignMap.Query().
+			Where(campaignmap.CampaignID(campaignID)).
+			Order(ent.Asc(campaignmap.FieldID)).
+			Limit(1).
+			All(ctx)
+		if err != nil {
+			InternalError(c, err)
 			return
 		}
+		if len(rows) > 0 {
+			active = rows[0]
+		}
+	}
+	if active == nil {
+		c.JSON(http.StatusOK, gin.H{})
+		return
 	}
 
 	var fog [][]any
-	json.Unmarshal([]byte(m.FogOfWar), &fog)
+	json.Unmarshal([]byte(active.FogOfWar), &fog)
 
-	pinRows, err := db.DB.Query("SELECT id,map_id,name,type,x,y,icon,color,description,linked_entity_type,linked_entity_id,is_hidden,sort_order,COALESCE(snap_to_grid,0) FROM campaign_map_pins WHERE map_id=? AND is_hidden=0 ORDER BY sort_order,name", m.ID)
+	pinRows, err := db.Client.CampaignMapPin.Query().
+		Where(campaignmappin.MapID(active.ID), campaignmappin.IsHidden(false)).
+		Order(campaignmappin.BySortOrder(), campaignmappin.ByName()).
+		All(ctx)
 	var pins []MapPin
 	if err != nil {
-		middleware.LogWarn("maps", "query failed", "error", err)
-	} else {
-		func() {
-			defer pinRows.Close()
-			for pinRows.Next() {
-				var p MapPin
-				pinRows.Scan(&p.ID, &p.MapID, &p.Name, &p.Type, &p.X, &p.Y, &p.Icon, &p.Color, &p.Description, &p.LinkedEntityType, &p.LinkedEntityID, &p.IsHidden, &p.SortOrder, &p.SnapToGrid)
-				pins = append(pins, p)
-			}
-			if err := pinRows.Err(); err != nil {
-				middleware.LogWarn("maps", "rows iteration failed", "error", err)
-			}
-		}()
+		WriteError(c, http.StatusInternalServerError, err)
+		return
+	}
+	for _, p := range pinRows {
+		pins = append(pins, mapPinResponse(p))
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"map":  m,
+		"map":  campaignMapResponse(active),
 		"fog":  fog,
 		"pins": pins,
 	})

@@ -34,6 +34,8 @@ const (
 	FieldLinkedEntityID = "linked_entity_id"
 	// FieldIsHidden holds the string denoting the is_hidden field in the database.
 	FieldIsHidden = "is_hidden"
+	// FieldSnapToGrid holds the string denoting the snap_to_grid field in the database.
+	FieldSnapToGrid = "snap_to_grid"
 	// FieldSortOrder holds the string denoting the sort_order field in the database.
 	FieldSortOrder = "sort_order"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -65,6 +67,7 @@ var Columns = []string{
 	FieldLinkedEntityType,
 	FieldLinkedEntityID,
 	FieldIsHidden,
+	FieldSnapToGrid,
 	FieldSortOrder,
 	FieldCreatedAt,
 }
@@ -96,6 +99,8 @@ var (
 	DefaultLinkedEntityType string
 	// DefaultIsHidden holds the default value on creation for the "is_hidden" field.
 	DefaultIsHidden bool
+	// DefaultSnapToGrid holds the default value on creation for the "snap_to_grid" field.
+	DefaultSnapToGrid bool
 	// DefaultSortOrder holds the default value on creation for the "sort_order" field.
 	DefaultSortOrder int
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
@@ -163,6 +168,11 @@ func ByLinkedEntityID(opts ...sql.OrderTermOption) OrderOption {
 // ByIsHidden orders the results by the is_hidden field.
 func ByIsHidden(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldIsHidden, opts...).ToFunc()
+}
+
+// BySnapToGrid orders the results by the snap_to_grid field.
+func BySnapToGrid(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSnapToGrid, opts...).ToFunc()
 }
 
 // BySortOrder orders the results by the sort_order field.

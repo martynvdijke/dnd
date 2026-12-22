@@ -25,6 +25,7 @@ func (CampaignMapPin) Fields() []ent.Field {
 		field.String("linked_entity_type").Default(""),
 		field.Int64("linked_entity_id").Optional(),
 		field.Bool("is_hidden").Default(false),
+		field.Bool("snap_to_grid").Default(false),
 		field.Int("sort_order").Default(0),
 		field.String("created_at").Default(""),
 	}

@@ -23,6 +23,7 @@ import (
 	"villum/ent/campaignmappin"
 	"villum/ent/campaignmember"
 	"villum/ent/campaignnote"
+	"villum/ent/campaignnpc"
 	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
@@ -116,6 +117,8 @@ type Client struct {
 	CampaignMapPin *CampaignMapPinClient
 	// CampaignMember is the client for interacting with the CampaignMember builders.
 	CampaignMember *CampaignMemberClient
+	// CampaignNPC is the client for interacting with the CampaignNPC builders.
+	CampaignNPC *CampaignNPCClient
 	// CampaignNote is the client for interacting with the CampaignNote builders.
 	CampaignNote *CampaignNoteClient
 	// CampaignQuest is the client for interacting with the CampaignQuest builders.
@@ -258,6 +261,7 @@ func (c *Client) init() {
 	c.CampaignMap = NewCampaignMapClient(c.config)
 	c.CampaignMapPin = NewCampaignMapPinClient(c.config)
 	c.CampaignMember = NewCampaignMemberClient(c.config)
+	c.CampaignNPC = NewCampaignNPCClient(c.config)
 	c.CampaignNote = NewCampaignNoteClient(c.config)
 	c.CampaignQuest = NewCampaignQuestClient(c.config)
 	c.CampaignRecap = NewCampaignRecapClient(c.config)
@@ -421,6 +425,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		CampaignMap:               NewCampaignMapClient(cfg),
 		CampaignMapPin:            NewCampaignMapPinClient(cfg),
 		CampaignMember:            NewCampaignMemberClient(cfg),
+		CampaignNPC:               NewCampaignNPCClient(cfg),
 		CampaignNote:              NewCampaignNoteClient(cfg),
 		CampaignQuest:             NewCampaignQuestClient(cfg),
 		CampaignRecap:             NewCampaignRecapClient(cfg),
@@ -511,6 +516,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		CampaignMap:               NewCampaignMapClient(cfg),
 		CampaignMapPin:            NewCampaignMapPinClient(cfg),
 		CampaignMember:            NewCampaignMemberClient(cfg),
+		CampaignNPC:               NewCampaignNPCClient(cfg),
 		CampaignNote:              NewCampaignNoteClient(cfg),
 		CampaignQuest:             NewCampaignQuestClient(cfg),
 		CampaignRecap:             NewCampaignRecapClient(cfg),
@@ -603,12 +609,13 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AIEndpoint, c.BackupSetting, c.Campaign, c.CampaignCalendarEvent,
 		c.CampaignCharacter, c.CampaignKnowledge, c.CampaignKnowledgeKnownBy,
 		c.CampaignLocationState, c.CampaignMap, c.CampaignMapPin, c.CampaignMember,
-		c.CampaignNote, c.CampaignQuest, c.CampaignRecap, c.CampaignTimelineEvent,
-		c.CampaignWikiPage, c.Character, c.CharacterClass, c.CharacterCondition,
-		c.CharacterCrafting, c.CharacterCurrency, c.CharacterFeat, c.CharacterFeature,
-		c.CharacterLocation, c.CharacterNPC, c.CharacterNote, c.CharacterProficiency,
-		c.CharacterResource, c.CharacterSpellcasting, c.CombatEntry, c.CombatLogEntry,
-		c.Companion, c.CompendiumBackground, c.CompendiumClass, c.CompendiumEquipment,
+		c.CampaignNPC, c.CampaignNote, c.CampaignQuest, c.CampaignRecap,
+		c.CampaignTimelineEvent, c.CampaignWikiPage, c.Character, c.CharacterClass,
+		c.CharacterCondition, c.CharacterCrafting, c.CharacterCurrency,
+		c.CharacterFeat, c.CharacterFeature, c.CharacterLocation, c.CharacterNPC,
+		c.CharacterNote, c.CharacterProficiency, c.CharacterResource,
+		c.CharacterSpellcasting, c.CombatEntry, c.CombatLogEntry, c.Companion,
+		c.CompendiumBackground, c.CompendiumClass, c.CompendiumEquipment,
 		c.CompendiumFeat, c.CompendiumRace, c.CompendiumSpell, c.CraftingRecipe,
 		c.DiceRoll, c.DowntimeActivity, c.EmailSetting, c.EncounterMonster,
 		c.EncounterTemplate, c.Faction, c.FactionReputation, c.InventoryItem,
@@ -629,12 +636,13 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AIEndpoint, c.BackupSetting, c.Campaign, c.CampaignCalendarEvent,
 		c.CampaignCharacter, c.CampaignKnowledge, c.CampaignKnowledgeKnownBy,
 		c.CampaignLocationState, c.CampaignMap, c.CampaignMapPin, c.CampaignMember,
-		c.CampaignNote, c.CampaignQuest, c.CampaignRecap, c.CampaignTimelineEvent,
-		c.CampaignWikiPage, c.Character, c.CharacterClass, c.CharacterCondition,
-		c.CharacterCrafting, c.CharacterCurrency, c.CharacterFeat, c.CharacterFeature,
-		c.CharacterLocation, c.CharacterNPC, c.CharacterNote, c.CharacterProficiency,
-		c.CharacterResource, c.CharacterSpellcasting, c.CombatEntry, c.CombatLogEntry,
-		c.Companion, c.CompendiumBackground, c.CompendiumClass, c.CompendiumEquipment,
+		c.CampaignNPC, c.CampaignNote, c.CampaignQuest, c.CampaignRecap,
+		c.CampaignTimelineEvent, c.CampaignWikiPage, c.Character, c.CharacterClass,
+		c.CharacterCondition, c.CharacterCrafting, c.CharacterCurrency,
+		c.CharacterFeat, c.CharacterFeature, c.CharacterLocation, c.CharacterNPC,
+		c.CharacterNote, c.CharacterProficiency, c.CharacterResource,
+		c.CharacterSpellcasting, c.CombatEntry, c.CombatLogEntry, c.Companion,
+		c.CompendiumBackground, c.CompendiumClass, c.CompendiumEquipment,
 		c.CompendiumFeat, c.CompendiumRace, c.CompendiumSpell, c.CraftingRecipe,
 		c.DiceRoll, c.DowntimeActivity, c.EmailSetting, c.EncounterMonster,
 		c.EncounterTemplate, c.Faction, c.FactionReputation, c.InventoryItem,
@@ -673,6 +681,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CampaignMapPin.mutate(ctx, m)
 	case *CampaignMemberMutation:
 		return c.CampaignMember.mutate(ctx, m)
+	case *CampaignNPCMutation:
+		return c.CampaignNPC.mutate(ctx, m)
 	case *CampaignNoteMutation:
 		return c.CampaignNote.mutate(ctx, m)
 	case *CampaignQuestMutation:
@@ -1469,6 +1479,22 @@ func (c *CampaignClient) QueryKnowledgeEntries(_m *Campaign) *CampaignKnowledgeQ
 			sqlgraph.From(campaign.Table, campaign.FieldID, id),
 			sqlgraph.To(campaignknowledge.Table, campaignknowledge.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, campaign.KnowledgeEntriesTable, campaign.KnowledgeEntriesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCampaignNpcs queries the campaign_npcs edge of a Campaign.
+func (c *CampaignClient) QueryCampaignNpcs(_m *Campaign) *CampaignNPCQuery {
+	query := (&CampaignNPCClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaign.Table, campaign.FieldID, id),
+			sqlgraph.To(campaignnpc.Table, campaignnpc.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, campaign.CampaignNpcsTable, campaign.CampaignNpcsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -2786,6 +2812,171 @@ func (c *CampaignMemberClient) mutate(ctx context.Context, m *CampaignMemberMuta
 		return (&CampaignMemberDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown CampaignMember mutation op: %q", m.Op())
+	}
+}
+
+// CampaignNPCClient is a client for the CampaignNPC schema.
+type CampaignNPCClient struct {
+	config
+}
+
+// NewCampaignNPCClient returns a client for the CampaignNPC from the given config.
+func NewCampaignNPCClient(c config) *CampaignNPCClient {
+	return &CampaignNPCClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `campaignnpc.Hooks(f(g(h())))`.
+func (c *CampaignNPCClient) Use(hooks ...Hook) {
+	c.hooks.CampaignNPC = append(c.hooks.CampaignNPC, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `campaignnpc.Intercept(f(g(h())))`.
+func (c *CampaignNPCClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CampaignNPC = append(c.inters.CampaignNPC, interceptors...)
+}
+
+// Create returns a builder for creating a CampaignNPC entity.
+func (c *CampaignNPCClient) Create() *CampaignNPCCreate {
+	mutation := newCampaignNPCMutation(c.config, OpCreate)
+	return &CampaignNPCCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CampaignNPC entities.
+func (c *CampaignNPCClient) CreateBulk(builders ...*CampaignNPCCreate) *CampaignNPCCreateBulk {
+	return &CampaignNPCCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CampaignNPCClient) MapCreateBulk(slice any, setFunc func(*CampaignNPCCreate, int)) *CampaignNPCCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CampaignNPCCreateBulk{err: fmt.Errorf("calling to CampaignNPCClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CampaignNPCCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CampaignNPCCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CampaignNPC.
+func (c *CampaignNPCClient) Update() *CampaignNPCUpdate {
+	mutation := newCampaignNPCMutation(c.config, OpUpdate)
+	return &CampaignNPCUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CampaignNPCClient) UpdateOne(_m *CampaignNPC) *CampaignNPCUpdateOne {
+	mutation := newCampaignNPCMutation(c.config, OpUpdateOne, withCampaignNPC(_m))
+	return &CampaignNPCUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CampaignNPCClient) UpdateOneID(id int64) *CampaignNPCUpdateOne {
+	mutation := newCampaignNPCMutation(c.config, OpUpdateOne, withCampaignNPCID(id))
+	return &CampaignNPCUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CampaignNPC.
+func (c *CampaignNPCClient) Delete() *CampaignNPCDelete {
+	mutation := newCampaignNPCMutation(c.config, OpDelete)
+	return &CampaignNPCDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CampaignNPCClient) DeleteOne(_m *CampaignNPC) *CampaignNPCDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CampaignNPCClient) DeleteOneID(id int64) *CampaignNPCDeleteOne {
+	builder := c.Delete().Where(campaignnpc.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CampaignNPCDeleteOne{builder}
+}
+
+// Query returns a query builder for CampaignNPC.
+func (c *CampaignNPCClient) Query() *CampaignNPCQuery {
+	return &CampaignNPCQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCampaignNPC},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CampaignNPC entity by its id.
+func (c *CampaignNPCClient) Get(ctx context.Context, id int64) (*CampaignNPC, error) {
+	return c.Query().Where(campaignnpc.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CampaignNPCClient) GetX(ctx context.Context, id int64) *CampaignNPC {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryCampaign queries the campaign edge of a CampaignNPC.
+func (c *CampaignNPCClient) QueryCampaign(_m *CampaignNPC) *CampaignQuery {
+	query := (&CampaignClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaignnpc.Table, campaignnpc.FieldID, id),
+			sqlgraph.To(campaign.Table, campaign.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, campaignnpc.CampaignTable, campaignnpc.CampaignColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryNpc queries the npc edge of a CampaignNPC.
+func (c *CampaignNPCClient) QueryNpc(_m *CampaignNPC) *NPCQuery {
+	query := (&NPCClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(campaignnpc.Table, campaignnpc.FieldID, id),
+			sqlgraph.To(npc.Table, npc.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, campaignnpc.NpcTable, campaignnpc.NpcColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CampaignNPCClient) Hooks() []Hook {
+	return c.hooks.CampaignNPC
+}
+
+// Interceptors returns the client interceptors.
+func (c *CampaignNPCClient) Interceptors() []Interceptor {
+	return c.inters.CampaignNPC
+}
+
+func (c *CampaignNPCClient) mutate(ctx context.Context, m *CampaignNPCMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CampaignNPCCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CampaignNPCUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CampaignNPCUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CampaignNPCDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CampaignNPC mutation op: %q", m.Op())
 	}
 }
 
@@ -9284,6 +9475,22 @@ func (c *NPCClient) QueryCharacterNpcs(_m *NPC) *CharacterNPCQuery {
 	return query
 }
 
+// QueryCampaignNpcs queries the campaign_npcs edge of a NPC.
+func (c *NPCClient) QueryCampaignNpcs(_m *NPC) *CampaignNPCQuery {
+	query := (&CampaignNPCClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(npc.Table, npc.FieldID, id),
+			sqlgraph.To(campaignnpc.Table, campaignnpc.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, npc.CampaignNpcsTable, npc.CampaignNpcsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *NPCClient) Hooks() []Hook {
 	return c.hooks.NPC
@@ -12534,35 +12741,37 @@ type (
 	hooks struct {
 		AIEndpoint, BackupSetting, Campaign, CampaignCalendarEvent, CampaignCharacter,
 		CampaignKnowledge, CampaignKnowledgeKnownBy, CampaignLocationState,
-		CampaignMap, CampaignMapPin, CampaignMember, CampaignNote, CampaignQuest,
-		CampaignRecap, CampaignTimelineEvent, CampaignWikiPage, Character,
-		CharacterClass, CharacterCondition, CharacterCrafting, CharacterCurrency,
-		CharacterFeat, CharacterFeature, CharacterLocation, CharacterNPC,
-		CharacterNote, CharacterProficiency, CharacterResource, CharacterSpellcasting,
-		CombatEntry, CombatLogEntry, Companion, CompendiumBackground, CompendiumClass,
-		CompendiumEquipment, CompendiumFeat, CompendiumRace, CompendiumSpell,
-		CraftingRecipe, DiceRoll, DowntimeActivity, EmailSetting, EncounterMonster,
-		EncounterTemplate, Faction, FactionReputation, InventoryItem, JournalEntry,
-		LevelUpPlan, Location, NPC, OTelSetting, OneShotAct, OneShotActNPC,
-		OneShotAdventure, OneShotAdventureEncounter, OneShotItem, OneShotScene,
-		PartyItem, Quest, RestLog, Session, SessionPlan, ShareLink, Shop, ShopItem,
-		ShopTransaction, Spell, Upload, UploadLink, User []ent.Hook
+		CampaignMap, CampaignMapPin, CampaignMember, CampaignNPC, CampaignNote,
+		CampaignQuest, CampaignRecap, CampaignTimelineEvent, CampaignWikiPage,
+		Character, CharacterClass, CharacterCondition, CharacterCrafting,
+		CharacterCurrency, CharacterFeat, CharacterFeature, CharacterLocation,
+		CharacterNPC, CharacterNote, CharacterProficiency, CharacterResource,
+		CharacterSpellcasting, CombatEntry, CombatLogEntry, Companion,
+		CompendiumBackground, CompendiumClass, CompendiumEquipment, CompendiumFeat,
+		CompendiumRace, CompendiumSpell, CraftingRecipe, DiceRoll, DowntimeActivity,
+		EmailSetting, EncounterMonster, EncounterTemplate, Faction, FactionReputation,
+		InventoryItem, JournalEntry, LevelUpPlan, Location, NPC, OTelSetting,
+		OneShotAct, OneShotActNPC, OneShotAdventure, OneShotAdventureEncounter,
+		OneShotItem, OneShotScene, PartyItem, Quest, RestLog, Session, SessionPlan,
+		ShareLink, Shop, ShopItem, ShopTransaction, Spell, Upload, UploadLink,
+		User []ent.Hook
 	}
 	inters struct {
 		AIEndpoint, BackupSetting, Campaign, CampaignCalendarEvent, CampaignCharacter,
 		CampaignKnowledge, CampaignKnowledgeKnownBy, CampaignLocationState,
-		CampaignMap, CampaignMapPin, CampaignMember, CampaignNote, CampaignQuest,
-		CampaignRecap, CampaignTimelineEvent, CampaignWikiPage, Character,
-		CharacterClass, CharacterCondition, CharacterCrafting, CharacterCurrency,
-		CharacterFeat, CharacterFeature, CharacterLocation, CharacterNPC,
-		CharacterNote, CharacterProficiency, CharacterResource, CharacterSpellcasting,
-		CombatEntry, CombatLogEntry, Companion, CompendiumBackground, CompendiumClass,
-		CompendiumEquipment, CompendiumFeat, CompendiumRace, CompendiumSpell,
-		CraftingRecipe, DiceRoll, DowntimeActivity, EmailSetting, EncounterMonster,
-		EncounterTemplate, Faction, FactionReputation, InventoryItem, JournalEntry,
-		LevelUpPlan, Location, NPC, OTelSetting, OneShotAct, OneShotActNPC,
-		OneShotAdventure, OneShotAdventureEncounter, OneShotItem, OneShotScene,
-		PartyItem, Quest, RestLog, Session, SessionPlan, ShareLink, Shop, ShopItem,
-		ShopTransaction, Spell, Upload, UploadLink, User []ent.Interceptor
+		CampaignMap, CampaignMapPin, CampaignMember, CampaignNPC, CampaignNote,
+		CampaignQuest, CampaignRecap, CampaignTimelineEvent, CampaignWikiPage,
+		Character, CharacterClass, CharacterCondition, CharacterCrafting,
+		CharacterCurrency, CharacterFeat, CharacterFeature, CharacterLocation,
+		CharacterNPC, CharacterNote, CharacterProficiency, CharacterResource,
+		CharacterSpellcasting, CombatEntry, CombatLogEntry, Companion,
+		CompendiumBackground, CompendiumClass, CompendiumEquipment, CompendiumFeat,
+		CompendiumRace, CompendiumSpell, CraftingRecipe, DiceRoll, DowntimeActivity,
+		EmailSetting, EncounterMonster, EncounterTemplate, Faction, FactionReputation,
+		InventoryItem, JournalEntry, LevelUpPlan, Location, NPC, OTelSetting,
+		OneShotAct, OneShotActNPC, OneShotAdventure, OneShotAdventureEncounter,
+		OneShotItem, OneShotScene, PartyItem, Quest, RestLog, Session, SessionPlan,
+		ShareLink, Shop, ShopItem, ShopTransaction, Spell, Upload, UploadLink,
+		User []ent.Interceptor
 	}
 )

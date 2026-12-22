@@ -513,6 +513,7 @@ func UpdateCampaignLocation(c *gin.Context) {
 		return
 	}
 	var req struct {
+		LocationID   *int64  `json:"location_id"`
 		Relationship *string `json:"relationship"`
 		Notes        *string `json:"notes"`
 		VisitedAt    *string `json:"visited_at"`
@@ -522,6 +523,37 @@ func UpdateCampaignLocation(c *gin.Context) {
 	}
 	upd := db.Client.CampaignLocationState.UpdateOneID(id).
 		SetUpdatedAt(time.Now().UTC().Format(time.RFC3339))
+	if req.LocationID != nil {
+		if *req.LocationID <= 0 {
+			WriteError(c, http.StatusBadRequest, strErr("location_id must be positive"))
+			return
+		}
+		if _, err := db.Client.Location.Get(ctx, *req.LocationID); err != nil {
+			if ent.IsNotFound(err) {
+				WriteNotFound(c, "location not found")
+				return
+			}
+			WriteError(c, http.StatusInternalServerError, err)
+			return
+		}
+		existing, err := db.Client.CampaignLocationState.Query().
+			Where(
+				campaignlocationstate.CampaignID(row.CampaignID),
+				campaignlocationstate.LocationID(*req.LocationID),
+				campaignlocationstate.IDNEQ(id),
+			).
+			Limit(1).
+			All(ctx)
+		if err != nil {
+			WriteError(c, http.StatusInternalServerError, err)
+			return
+		}
+		if len(existing) > 0 {
+			c.JSON(http.StatusConflict, gin.H{"error": "location is already linked to this campaign"})
+			return
+		}
+		upd.SetLocationID(*req.LocationID)
+	}
 	if req.Relationship != nil {
 		relationship := strings.TrimSpace(*req.Relationship)
 		if !validCampaignLocationRelationship(relationship) {

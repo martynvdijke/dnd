@@ -154,13 +154,40 @@ func DeleteCampaign(c *gin.Context) {
 		WriteError(c, http.StatusForbidden, errAccessDenied)
 		return
 	}
-	if _, err := db.Client.CampaignCharacter.Delete().
-		Where(campaigncharacter.CampaignID(id)).
-		Exec(ctx); err != nil {
+	tx, err := db.DB.BeginTx(ctx, nil)
+	if err != nil {
 		WriteError(c, http.StatusInternalServerError, err)
 		return
 	}
-	db.Client.Campaign.DeleteOneID(id).Exec(ctx)
+	cleanup := []string{
+		"DELETE FROM campaign_map_pins WHERE map_id IN (SELECT id FROM campaign_maps WHERE campaign_id=?)",
+		"DELETE FROM campaign_knowledge_known_bys WHERE knowledge_id IN (SELECT id FROM campaign_knowledges WHERE campaign_id=?)",
+		"UPDATE campaign_wiki_pages SET parent_id=NULL WHERE campaign_id=?",
+		"DELETE FROM campaign_calendar_events WHERE campaign_id=?",
+		"DELETE FROM campaign_characters WHERE campaign_id=?",
+		"DELETE FROM campaign_knowledges WHERE campaign_id=?",
+		"DELETE FROM campaign_locations WHERE campaign_id=?",
+		"DELETE FROM campaign_maps WHERE campaign_id=?",
+		"DELETE FROM campaign_members WHERE campaign_id=?",
+		"DELETE FROM campaign_notes WHERE campaign_id=?",
+		"DELETE FROM campaign_quests WHERE campaign_id=?",
+		"DELETE FROM campaign_recaps WHERE campaign_id=?",
+		"DELETE FROM campaign_timeline_events WHERE campaign_id=?",
+		"DELETE FROM campaign_wiki_pages WHERE campaign_id=?",
+		"DELETE FROM campaign_npcs WHERE campaign_id=?",
+		"DELETE FROM campaigns WHERE id=?",
+	}
+	for _, stmt := range cleanup {
+		if _, err := tx.ExecContext(ctx, stmt, id); err != nil {
+			_ = tx.Rollback()
+			WriteError(c, http.StatusInternalServerError, err)
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		WriteError(c, http.StatusInternalServerError, err)
+		return
+	}
 	WriteJSON(c, http.StatusOK, gin.H{"ok": true})
 }
 

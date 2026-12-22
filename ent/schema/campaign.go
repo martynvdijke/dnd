@@ -43,5 +43,6 @@ func (Campaign) Edges() []ent.Edge {
 		edge.To("location_states", CampaignLocationState.Type),
 		edge.To("notes", CampaignNote.Type),
 		edge.To("knowledge_entries", CampaignKnowledge.Type),
+		edge.To("campaign_npcs", CampaignNPC.Type),
 	}
 }

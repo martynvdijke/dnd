@@ -2,9 +2,7 @@
 
 ## Purpose
 Expanded party view with campaign-level locations, NPCs, quests, sessions, graph, and analytics tabs.
-
 ## Requirements
-
 ### Requirement: Party view with campaign sub-tabs
 
 The party view (`#partyView`) SHALL include a sub-tab bar with the following tabs: Overview, Hub, Locations, NPCs, Sessions, Quests, Graph, Analytics. Each sub-tab SHALL render its content into `#partyContent` when selected. The Overview tab SHALL be the default and show the existing party/campaign management UI (character cards, party inventory, etc.).
@@ -120,12 +118,22 @@ The Quests sub-tab SHALL include a campaign-scoped shared quest board backed by 
 
 ### Requirement: Campaign travel locations
 
-The Locations sub-tab SHALL include a campaign travel board backed by `GET/POST /api/campaigns/:id/locations` and `PUT/DELETE /api/campaign-locations/:id`. Members SHALL be able to link existing locations with relationship (`current`, `visited`, `plan`, `quest`, `other`) and notes. Setting one location as current SHALL demote any previous current location to visited. Per-character linked locations SHALL remain available as supporting detail.
+The Locations sub-tab SHALL include a campaign travel board backed by `GET/POST /api/campaigns/:id/locations` and `PUT/DELETE /api/campaign-locations/:id`. Members SHALL be able to link existing locations with relationship (`current`, `visited`, `plan`, `quest`, `other`) and notes. Setting one location as current SHALL demote any previous current location to visited. Updating a travel-board row SHALL allow changing its linked `location_id` to another existing location; unknown locations SHALL return 404 and linking to a location already linked in the same campaign SHALL return 409. Per-character linked locations SHALL remain available as supporting detail.
 
 #### Scenario: Party sets a current location
 
 - **WHEN** a member marks a campaign location as `current`
 - **THEN** that location SHALL be shown as current for the campaign and any previous current location SHALL become visited
+
+#### Scenario: Member retargets a campaign location
+
+- **WHEN** a member updates a campaign travel row with another existing location id
+- **THEN** the row SHALL point at the new location and the response SHALL include the new location name and id
+
+#### Scenario: Duplicate campaign location retarget rejected
+
+- **WHEN** a member updates a campaign travel row to a location already linked by a different row in the same campaign
+- **THEN** the API SHALL return 409 without modifying either row
 
 ### Requirement: Campaign shared notes with visibility
 

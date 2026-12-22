@@ -209,6 +209,20 @@ func (_u *CampaignMapPinUpdate) SetNillableIsHidden(v *bool) *CampaignMapPinUpda
 	return _u
 }
 
+// SetSnapToGrid sets the "snap_to_grid" field.
+func (_u *CampaignMapPinUpdate) SetSnapToGrid(v bool) *CampaignMapPinUpdate {
+	_u.mutation.SetSnapToGrid(v)
+	return _u
+}
+
+// SetNillableSnapToGrid sets the "snap_to_grid" field if the given value is not nil.
+func (_u *CampaignMapPinUpdate) SetNillableSnapToGrid(v *bool) *CampaignMapPinUpdate {
+	if v != nil {
+		_u.SetSnapToGrid(*v)
+	}
+	return _u
+}
+
 // SetSortOrder sets the "sort_order" field.
 func (_u *CampaignMapPinUpdate) SetSortOrder(v int) *CampaignMapPinUpdate {
 	_u.mutation.ResetSortOrder()
@@ -348,6 +362,9 @@ func (_u *CampaignMapPinUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if value, ok := _u.mutation.IsHidden(); ok {
 		_spec.SetField(campaignmappin.FieldIsHidden, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.SnapToGrid(); ok {
+		_spec.SetField(campaignmappin.FieldSnapToGrid, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.SortOrder(); ok {
 		_spec.SetField(campaignmappin.FieldSortOrder, field.TypeInt, value)
@@ -588,6 +605,20 @@ func (_u *CampaignMapPinUpdateOne) SetNillableIsHidden(v *bool) *CampaignMapPinU
 	return _u
 }
 
+// SetSnapToGrid sets the "snap_to_grid" field.
+func (_u *CampaignMapPinUpdateOne) SetSnapToGrid(v bool) *CampaignMapPinUpdateOne {
+	_u.mutation.SetSnapToGrid(v)
+	return _u
+}
+
+// SetNillableSnapToGrid sets the "snap_to_grid" field if the given value is not nil.
+func (_u *CampaignMapPinUpdateOne) SetNillableSnapToGrid(v *bool) *CampaignMapPinUpdateOne {
+	if v != nil {
+		_u.SetSnapToGrid(*v)
+	}
+	return _u
+}
+
 // SetSortOrder sets the "sort_order" field.
 func (_u *CampaignMapPinUpdateOne) SetSortOrder(v int) *CampaignMapPinUpdateOne {
 	_u.mutation.ResetSortOrder()
@@ -757,6 +788,9 @@ func (_u *CampaignMapPinUpdateOne) sqlSave(ctx context.Context) (_node *Campaign
 	}
 	if value, ok := _u.mutation.IsHidden(); ok {
 		_spec.SetField(campaignmappin.FieldIsHidden, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.SnapToGrid(); ok {
+		_spec.SetField(campaignmappin.FieldSnapToGrid, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.SortOrder(); ok {
 		_spec.SetField(campaignmappin.FieldSortOrder, field.TypeInt, value)

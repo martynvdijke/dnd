@@ -34,6 +34,8 @@ type Tx struct {
 	CampaignMapPin *CampaignMapPinClient
 	// CampaignMember is the client for interacting with the CampaignMember builders.
 	CampaignMember *CampaignMemberClient
+	// CampaignNPC is the client for interacting with the CampaignNPC builders.
+	CampaignNPC *CampaignNPCClient
 	// CampaignNote is the client for interacting with the CampaignNote builders.
 	CampaignNote *CampaignNoteClient
 	// CampaignQuest is the client for interacting with the CampaignQuest builders.
@@ -296,6 +298,7 @@ func (tx *Tx) init() {
 	tx.CampaignMap = NewCampaignMapClient(tx.config)
 	tx.CampaignMapPin = NewCampaignMapPinClient(tx.config)
 	tx.CampaignMember = NewCampaignMemberClient(tx.config)
+	tx.CampaignNPC = NewCampaignNPCClient(tx.config)
 	tx.CampaignNote = NewCampaignNoteClient(tx.config)
 	tx.CampaignQuest = NewCampaignQuestClient(tx.config)
 	tx.CampaignRecap = NewCampaignRecapClient(tx.config)

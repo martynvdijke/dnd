@@ -134,6 +134,34 @@ func (_u *CampaignMapUpdate) AddGridSize(v int) *CampaignMapUpdate {
 	return _u
 }
 
+// SetGridUnits sets the "grid_units" field.
+func (_u *CampaignMapUpdate) SetGridUnits(v string) *CampaignMapUpdate {
+	_u.mutation.SetGridUnits(v)
+	return _u
+}
+
+// SetNillableGridUnits sets the "grid_units" field if the given value is not nil.
+func (_u *CampaignMapUpdate) SetNillableGridUnits(v *string) *CampaignMapUpdate {
+	if v != nil {
+		_u.SetGridUnits(*v)
+	}
+	return _u
+}
+
+// SetWalls sets the "walls" field.
+func (_u *CampaignMapUpdate) SetWalls(v string) *CampaignMapUpdate {
+	_u.mutation.SetWalls(v)
+	return _u
+}
+
+// SetNillableWalls sets the "walls" field if the given value is not nil.
+func (_u *CampaignMapUpdate) SetNillableWalls(v *string) *CampaignMapUpdate {
+	if v != nil {
+		_u.SetWalls(*v)
+	}
+	return _u
+}
+
 // SetIsActive sets the "is_active" field.
 func (_u *CampaignMapUpdate) SetIsActive(v bool) *CampaignMapUpdate {
 	_u.mutation.SetIsActive(v)
@@ -298,6 +326,12 @@ func (_u *CampaignMapUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if value, ok := _u.mutation.AddedGridSize(); ok {
 		_spec.AddField(campaignmap.FieldGridSize, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.GridUnits(); ok {
+		_spec.SetField(campaignmap.FieldGridUnits, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Walls(); ok {
+		_spec.SetField(campaignmap.FieldWalls, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.IsActive(); ok {
 		_spec.SetField(campaignmap.FieldIsActive, field.TypeBool, value)
@@ -507,6 +541,34 @@ func (_u *CampaignMapUpdateOne) AddGridSize(v int) *CampaignMapUpdateOne {
 	return _u
 }
 
+// SetGridUnits sets the "grid_units" field.
+func (_u *CampaignMapUpdateOne) SetGridUnits(v string) *CampaignMapUpdateOne {
+	_u.mutation.SetGridUnits(v)
+	return _u
+}
+
+// SetNillableGridUnits sets the "grid_units" field if the given value is not nil.
+func (_u *CampaignMapUpdateOne) SetNillableGridUnits(v *string) *CampaignMapUpdateOne {
+	if v != nil {
+		_u.SetGridUnits(*v)
+	}
+	return _u
+}
+
+// SetWalls sets the "walls" field.
+func (_u *CampaignMapUpdateOne) SetWalls(v string) *CampaignMapUpdateOne {
+	_u.mutation.SetWalls(v)
+	return _u
+}
+
+// SetNillableWalls sets the "walls" field if the given value is not nil.
+func (_u *CampaignMapUpdateOne) SetNillableWalls(v *string) *CampaignMapUpdateOne {
+	if v != nil {
+		_u.SetWalls(*v)
+	}
+	return _u
+}
+
 // SetIsActive sets the "is_active" field.
 func (_u *CampaignMapUpdateOne) SetIsActive(v bool) *CampaignMapUpdateOne {
 	_u.mutation.SetIsActive(v)
@@ -701,6 +763,12 @@ func (_u *CampaignMapUpdateOne) sqlSave(ctx context.Context) (_node *CampaignMap
 	}
 	if value, ok := _u.mutation.AddedGridSize(); ok {
 		_spec.AddField(campaignmap.FieldGridSize, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.GridUnits(); ok {
+		_spec.SetField(campaignmap.FieldGridUnits, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Walls(); ok {
+		_spec.SetField(campaignmap.FieldWalls, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.IsActive(); ok {
 		_spec.SetField(campaignmap.FieldIsActive, field.TypeBool, value)

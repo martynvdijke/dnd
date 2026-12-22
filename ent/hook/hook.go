@@ -140,6 +140,18 @@ func (f CampaignMemberFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CampaignMemberMutation", m)
 }
 
+// The CampaignNPCFunc type is an adapter to allow the use of ordinary
+// function as CampaignNPC mutator.
+type CampaignNPCFunc func(context.Context, *ent.CampaignNPCMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CampaignNPCFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CampaignNPCMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CampaignNPCMutation", m)
+}
+
 // The CampaignNoteFunc type is an adapter to allow the use of ordinary
 // function as CampaignNote mutator.
 type CampaignNoteFunc func(context.Context, *ent.CampaignNoteMutation) (ent.Value, error)

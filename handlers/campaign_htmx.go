@@ -5,10 +5,14 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"villum/db"
+	"villum/ent"
+	"villum/ent/npc"
 	"villum/middleware"
 	"villum/models"
 )
@@ -21,24 +25,22 @@ type htmxCampaignNPCData struct {
 }
 
 func HtmxCampaignNPCsSection(c *gin.Context) {
-	campaignID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	rows, err := db.DB.Query(`
-		SELECT cn.id, cn.campaign_id, cn.npc_id, COALESCE(cn.role,''), COALESCE(cn.notes,''), COALESCE(cn.created_at,''),
-		       COALESCE(n.name,''), COALESCE(n.race,''), COALESCE(n.class,'')
-		FROM campaign_npcs cn
-		JOIN npcs n ON n.id = cn.npc_id
-		WHERE cn.campaign_id=? ORDER BY n.name`, campaignID)
+	campaignID, ok := ParseCampaignID(c)
+	if !ok {
+		WriteError(c, http.StatusBadRequest, strErr("invalid campaign id"))
+		return
+	}
+	if !ensureCampaignExists(c, campaignID) {
+		return
+	}
+	if !isCampaignMember(c, campaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
+	out, err := loadCampaignNPCs(c.Request.Context(), campaignID)
 	if err != nil {
 		c.String(http.StatusInternalServerError, "query error")
 		return
-	}
-	defer rows.Close()
-	out := make([]models.CampaignNPC, 0)
-	for rows.Next() {
-		var npc models.CampaignNPC
-		rows.Scan(&npc.ID, &npc.CampaignID, &npc.NPCID, &npc.Role, &npc.Notes, &npc.CreatedAt,
-			&npc.NPCName, &npc.NPCRace, &npc.NPCClass)
-		out = append(out, npc)
 	}
 	renderTemplate(c, "campaign_npcs_section", htmxCampaignNPCData{
 		CampaignID: campaignID,
@@ -293,19 +295,37 @@ type htmxCampaignNPCLinkData struct {
 }
 
 func HtmxCampaignNPCLinkForm(c *gin.Context) {
-	campaignID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	userID, _ := c.Get("user_id")
-	rows, err := db.DB.Query("SELECT id, name, race, class, description, notes FROM npcs WHERE user_id=? ORDER BY name", userID)
+	campaignID, ok := ParseCampaignID(c)
+	if !ok {
+		WriteError(c, http.StatusBadRequest, strErr("invalid campaign id"))
+		return
+	}
+	if !ensureCampaignExists(c, campaignID) {
+		return
+	}
+	if !isCampaignDM(c, campaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
+	uid, ok := MustGetUserID(c)
+	if !ok {
+		WriteError(c, http.StatusUnauthorized, strErr("authentication required"))
+		return
+	}
+	rows, err := db.Client.NPC.Query().
+		Where(npc.UserID(uid)).
+		Order(npc.ByName()).
+		All(c.Request.Context())
 	if err != nil {
 		c.String(http.StatusInternalServerError, "query error")
 		return
 	}
-	defer rows.Close()
-	var all []models.NPC
-	for rows.Next() {
-		var n models.NPC
-		rows.Scan(&n.ID, &n.Name, &n.Race, &n.Class, &n.Description, &n.Notes)
-		all = append(all, n)
+	all := make([]models.NPC, 0, len(rows))
+	for _, n := range rows {
+		all = append(all, models.NPC{
+			ID: n.ID, Name: n.Name, Race: n.Race, Class: n.Class,
+			Description: n.Description, Notes: n.Notes,
+		})
 	}
 	renderTemplate(c, "campaign_npc_link_form", htmxCampaignNPCLinkData{
 		CampaignID: campaignID,
@@ -314,20 +334,84 @@ func HtmxCampaignNPCLinkForm(c *gin.Context) {
 }
 
 func HtmxCampaignLinkNPC(c *gin.Context) {
-	campaignID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	npcID := c.PostForm("npc_id")
+	campaignID, ok := ParseCampaignID(c)
+	if !ok {
+		WriteError(c, http.StatusBadRequest, strErr("invalid campaign id"))
+		return
+	}
+	if !ensureCampaignExists(c, campaignID) {
+		return
+	}
+	if !isCampaignDM(c, campaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
+	npcIDStr := c.PostForm("npc_id")
 	role := c.PostForm("role")
-	if npcID != "" {
-		db.DB.Exec("INSERT INTO campaign_npcs(campaign_id, npc_id, role) VALUES(?,?,?)", campaignID, npcID, role)
+	if npcIDStr != "" {
+		npcID, err := strconv.ParseInt(npcIDStr, 10, 64)
+		if err != nil || npcID == 0 {
+			c.String(http.StatusBadRequest, "invalid npc id")
+			return
+		}
+		ctx := c.Request.Context()
+		npcRow, err := db.Client.NPC.Get(ctx, npcID)
+		if err != nil {
+			if ent.IsNotFound(err) {
+				c.String(http.StatusNotFound, "npc not found")
+				return
+			}
+			InternalErrorText(c, err)
+			return
+		}
+		campaignRole, _ := c.Get("role")
+		if campaignRole != "admin" {
+			uid, ok := MustGetUserID(c)
+			if !ok {
+				WriteError(c, http.StatusForbidden, errAccessDenied)
+				return
+			}
+			if npcRow.UserID != uid {
+				WriteError(c, http.StatusForbidden, strErr("you can only link your own NPCs"))
+				return
+			}
+		}
+		if _, err := db.Client.CampaignNPC.Create().
+			SetCampaignID(campaignID).
+			SetNpcID(npcID).
+			SetRole(role).
+			Save(ctx); err != nil {
+			if ent.IsConstraintError(err) || strings.Contains(strings.ToUpper(err.Error()), "UNIQUE") {
+				c.String(http.StatusConflict, "NPC is already linked to this campaign")
+				return
+			}
+			InternalErrorText(c, err)
+			return
+		}
 	}
 	HtmxCampaignNPCsSection(c)
 }
 
 func HtmxCampaignUnlinkNPC(c *gin.Context) {
 	linkID, _ := strconv.ParseInt(c.Param("nid"), 10, 64)
-	var campaignID int64
-	db.DB.QueryRow("SELECT campaign_id FROM campaign_npcs WHERE id=?", linkID).Scan(&campaignID)
-	db.DB.Exec("DELETE FROM campaign_npcs WHERE id=?", linkID)
+	ctx := c.Request.Context()
+	link, err := db.Client.CampaignNPC.Get(ctx, linkID)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			WriteNotFound(c, "campaign NPC link not found")
+			return
+		}
+		InternalError(c, err)
+		return
+	}
+	if !isCampaignDM(c, link.CampaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
+	if err := db.Client.CampaignNPC.DeleteOneID(linkID).Exec(ctx); err != nil {
+		InternalError(c, err)
+		return
+	}
 	c.Request.URL.RawQuery = ""
 	HtmxCampaignNPCsSection(c)
 }
@@ -339,27 +423,78 @@ type htmxCampaignNPCCreateData struct {
 }
 
 func HtmxCampaignNPCCreateForm(c *gin.Context) {
-	campaignID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
+	campaignID, ok := ParseCampaignID(c)
+	if !ok {
+		WriteError(c, http.StatusBadRequest, strErr("invalid campaign id"))
+		return
+	}
+	if !ensureCampaignExists(c, campaignID) {
+		return
+	}
+	if !isCampaignDM(c, campaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
 	renderTemplate(c, "campaign_npc_create_form", htmxCampaignNPCCreateData{CampaignID: campaignID})
 }
 
 func HtmxCampaignCreateAndLinkNPC(c *gin.Context) {
-	campaignID, _ := strconv.ParseInt(c.Param("id"), 10, 64)
-	userID, _ := c.Get("user_id")
+	campaignID, ok := ParseCampaignID(c)
+	if !ok {
+		WriteError(c, http.StatusBadRequest, strErr("invalid campaign id"))
+		return
+	}
+	if !ensureCampaignExists(c, campaignID) {
+		return
+	}
+	if !isCampaignDM(c, campaignID) {
+		WriteError(c, http.StatusForbidden, errAccessDenied)
+		return
+	}
+	userID, ok := MustGetUserID(c)
+	if !ok {
+		WriteError(c, http.StatusUnauthorized, strErr("authentication required"))
+		return
+	}
 	name := c.PostForm("name")
 	if name == "" {
 		c.String(http.StatusBadRequest, "name required")
 		return
 	}
-	result, err := db.DB.Exec("INSERT INTO npcs(user_id,name,race,class,description,notes) VALUES(?,?,?,?,?,?)",
-		userID, name, c.PostForm("race"), c.PostForm("class"), c.PostForm("description"), "")
+	ctx := c.Request.Context()
+	tx, err := db.Client.Tx(ctx)
 	if err != nil {
 		InternalErrorText(c, err)
 		return
 	}
-	npcID, _ := result.LastInsertId()
-	db.DB.Exec("INSERT INTO campaign_npcs(campaign_id, npc_id, role, notes) VALUES(?,?,?,?)",
-		campaignID, npcID, c.PostForm("role"), c.PostForm("notes"))
+	createdNPC, err := tx.NPC.Create().
+		SetUserID(userID).
+		SetName(name).
+		SetRace(c.PostForm("race")).
+		SetClass(c.PostForm("class")).
+		SetDescription(c.PostForm("description")).
+		SetNotes("").
+		SetCreatedAt(time.Now().UTC().Format(time.RFC3339)).
+		Save(ctx)
+	if err != nil {
+		_ = tx.Rollback()
+		InternalErrorText(c, err)
+		return
+	}
+	if _, err := tx.CampaignNPC.Create().
+		SetCampaignID(campaignID).
+		SetNpcID(createdNPC.ID).
+		SetRole(c.PostForm("role")).
+		SetNotes(c.PostForm("notes")).
+		Save(ctx); err != nil {
+		_ = tx.Rollback()
+		InternalErrorText(c, err)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		InternalErrorText(c, err)
+		return
+	}
 	HtmxCampaignNPCsSection(c)
 }
 

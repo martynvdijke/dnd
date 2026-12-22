@@ -161,8 +161,8 @@ func TestMapEdgeCases(t *testing.T) {
 
 	// Activate non-existent map
 	resp = tc.post(fmt.Sprintf("/api/campaigns/%d/maps/99999/activate", cid), nil)
-	if resp.Code != 200 {
-		t.Fatalf("activate non-existent map should return 200, got %d", resp.Code)
+	if resp.Code != 404 {
+		t.Fatalf("activate non-existent map should return 404, got %d", resp.Code)
 	}
 
 	// Get active map when none exists

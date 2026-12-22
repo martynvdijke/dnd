@@ -66,6 +66,8 @@ const (
 	EdgeUser = "user"
 	// EdgeCharacterNpcs holds the string denoting the character_npcs edge name in mutations.
 	EdgeCharacterNpcs = "character_npcs"
+	// EdgeCampaignNpcs holds the string denoting the campaign_npcs edge name in mutations.
+	EdgeCampaignNpcs = "campaign_npcs"
 	// Table holds the table name of the npc in the database.
 	Table = "npcs"
 	// UserTable is the table that holds the user relation/edge.
@@ -82,6 +84,13 @@ const (
 	CharacterNpcsInverseTable = "character_npcs"
 	// CharacterNpcsColumn is the table column denoting the character_npcs relation/edge.
 	CharacterNpcsColumn = "npc_id"
+	// CampaignNpcsTable is the table that holds the campaign_npcs relation/edge.
+	CampaignNpcsTable = "campaign_npcs"
+	// CampaignNpcsInverseTable is the table name for the CampaignNPC entity.
+	// It exists in this package in order to avoid circular dependency with the "campaignnpc" package.
+	CampaignNpcsInverseTable = "campaign_npcs"
+	// CampaignNpcsColumn is the table column denoting the campaign_npcs relation/edge.
+	CampaignNpcsColumn = "npc_id"
 )
 
 // Columns holds all SQL columns for npc fields.
@@ -326,6 +335,20 @@ func ByCharacterNpcs(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newCharacterNpcsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByCampaignNpcsCount orders the results by campaign_npcs count.
+func ByCampaignNpcsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCampaignNpcsStep(), opts...)
+	}
+}
+
+// ByCampaignNpcs orders the results by campaign_npcs terms.
+func ByCampaignNpcs(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCampaignNpcsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newUserStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -338,5 +361,12 @@ func newCharacterNpcsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(CharacterNpcsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, CharacterNpcsTable, CharacterNpcsColumn),
+	)
+}
+func newCampaignNpcsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CampaignNpcsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CampaignNpcsTable, CampaignNpcsColumn),
 	)
 }

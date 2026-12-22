@@ -24,6 +24,10 @@ const (
 	FieldHeight = "height"
 	// FieldGridSize holds the string denoting the grid_size field in the database.
 	FieldGridSize = "grid_size"
+	// FieldGridUnits holds the string denoting the grid_units field in the database.
+	FieldGridUnits = "grid_units"
+	// FieldWalls holds the string denoting the walls field in the database.
+	FieldWalls = "walls"
 	// FieldIsActive holds the string denoting the is_active field in the database.
 	FieldIsActive = "is_active"
 	// FieldFogOfWar holds the string denoting the fog_of_war field in the database.
@@ -61,6 +65,8 @@ var Columns = []string{
 	FieldWidth,
 	FieldHeight,
 	FieldGridSize,
+	FieldGridUnits,
+	FieldWalls,
 	FieldIsActive,
 	FieldFogOfWar,
 	FieldCreatedAt,
@@ -85,6 +91,10 @@ var (
 	DefaultHeight int
 	// DefaultGridSize holds the default value on creation for the "grid_size" field.
 	DefaultGridSize int
+	// DefaultGridUnits holds the default value on creation for the "grid_units" field.
+	DefaultGridUnits string
+	// DefaultWalls holds the default value on creation for the "walls" field.
+	DefaultWalls string
 	// DefaultIsActive holds the default value on creation for the "is_active" field.
 	DefaultIsActive bool
 	// DefaultFogOfWar holds the default value on creation for the "fog_of_war" field.
@@ -129,6 +139,16 @@ func ByHeight(opts ...sql.OrderTermOption) OrderOption {
 // ByGridSize orders the results by the grid_size field.
 func ByGridSize(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldGridSize, opts...).ToFunc()
+}
+
+// ByGridUnits orders the results by the grid_units field.
+func ByGridUnits(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGridUnits, opts...).ToFunc()
+}
+
+// ByWalls orders the results by the walls field.
+func ByWalls(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWalls, opts...).ToFunc()
 }
 
 // ByIsActive orders the results by the is_active field.

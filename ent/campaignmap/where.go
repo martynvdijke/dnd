@@ -84,6 +84,16 @@ func GridSize(v int) predicate.CampaignMap {
 	return predicate.CampaignMap(sql.FieldEQ(FieldGridSize, v))
 }
 
+// GridUnits applies equality check predicate on the "grid_units" field. It's identical to GridUnitsEQ.
+func GridUnits(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldEQ(FieldGridUnits, v))
+}
+
+// Walls applies equality check predicate on the "walls" field. It's identical to WallsEQ.
+func Walls(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldEQ(FieldWalls, v))
+}
+
 // IsActive applies equality check predicate on the "is_active" field. It's identical to IsActiveEQ.
 func IsActive(v bool) predicate.CampaignMap {
 	return predicate.CampaignMap(sql.FieldEQ(FieldIsActive, v))
@@ -367,6 +377,136 @@ func GridSizeLT(v int) predicate.CampaignMap {
 // GridSizeLTE applies the LTE predicate on the "grid_size" field.
 func GridSizeLTE(v int) predicate.CampaignMap {
 	return predicate.CampaignMap(sql.FieldLTE(FieldGridSize, v))
+}
+
+// GridUnitsEQ applies the EQ predicate on the "grid_units" field.
+func GridUnitsEQ(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldEQ(FieldGridUnits, v))
+}
+
+// GridUnitsNEQ applies the NEQ predicate on the "grid_units" field.
+func GridUnitsNEQ(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldNEQ(FieldGridUnits, v))
+}
+
+// GridUnitsIn applies the In predicate on the "grid_units" field.
+func GridUnitsIn(vs ...string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldIn(FieldGridUnits, vs...))
+}
+
+// GridUnitsNotIn applies the NotIn predicate on the "grid_units" field.
+func GridUnitsNotIn(vs ...string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldNotIn(FieldGridUnits, vs...))
+}
+
+// GridUnitsGT applies the GT predicate on the "grid_units" field.
+func GridUnitsGT(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldGT(FieldGridUnits, v))
+}
+
+// GridUnitsGTE applies the GTE predicate on the "grid_units" field.
+func GridUnitsGTE(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldGTE(FieldGridUnits, v))
+}
+
+// GridUnitsLT applies the LT predicate on the "grid_units" field.
+func GridUnitsLT(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldLT(FieldGridUnits, v))
+}
+
+// GridUnitsLTE applies the LTE predicate on the "grid_units" field.
+func GridUnitsLTE(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldLTE(FieldGridUnits, v))
+}
+
+// GridUnitsContains applies the Contains predicate on the "grid_units" field.
+func GridUnitsContains(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldContains(FieldGridUnits, v))
+}
+
+// GridUnitsHasPrefix applies the HasPrefix predicate on the "grid_units" field.
+func GridUnitsHasPrefix(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldHasPrefix(FieldGridUnits, v))
+}
+
+// GridUnitsHasSuffix applies the HasSuffix predicate on the "grid_units" field.
+func GridUnitsHasSuffix(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldHasSuffix(FieldGridUnits, v))
+}
+
+// GridUnitsEqualFold applies the EqualFold predicate on the "grid_units" field.
+func GridUnitsEqualFold(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldEqualFold(FieldGridUnits, v))
+}
+
+// GridUnitsContainsFold applies the ContainsFold predicate on the "grid_units" field.
+func GridUnitsContainsFold(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldContainsFold(FieldGridUnits, v))
+}
+
+// WallsEQ applies the EQ predicate on the "walls" field.
+func WallsEQ(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldEQ(FieldWalls, v))
+}
+
+// WallsNEQ applies the NEQ predicate on the "walls" field.
+func WallsNEQ(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldNEQ(FieldWalls, v))
+}
+
+// WallsIn applies the In predicate on the "walls" field.
+func WallsIn(vs ...string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldIn(FieldWalls, vs...))
+}
+
+// WallsNotIn applies the NotIn predicate on the "walls" field.
+func WallsNotIn(vs ...string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldNotIn(FieldWalls, vs...))
+}
+
+// WallsGT applies the GT predicate on the "walls" field.
+func WallsGT(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldGT(FieldWalls, v))
+}
+
+// WallsGTE applies the GTE predicate on the "walls" field.
+func WallsGTE(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldGTE(FieldWalls, v))
+}
+
+// WallsLT applies the LT predicate on the "walls" field.
+func WallsLT(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldLT(FieldWalls, v))
+}
+
+// WallsLTE applies the LTE predicate on the "walls" field.
+func WallsLTE(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldLTE(FieldWalls, v))
+}
+
+// WallsContains applies the Contains predicate on the "walls" field.
+func WallsContains(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldContains(FieldWalls, v))
+}
+
+// WallsHasPrefix applies the HasPrefix predicate on the "walls" field.
+func WallsHasPrefix(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldHasPrefix(FieldWalls, v))
+}
+
+// WallsHasSuffix applies the HasSuffix predicate on the "walls" field.
+func WallsHasSuffix(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldHasSuffix(FieldWalls, v))
+}
+
+// WallsEqualFold applies the EqualFold predicate on the "walls" field.
+func WallsEqualFold(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldEqualFold(FieldWalls, v))
+}
+
+// WallsContainsFold applies the ContainsFold predicate on the "walls" field.
+func WallsContainsFold(v string) predicate.CampaignMap {
+	return predicate.CampaignMap(sql.FieldContainsFold(FieldWalls, v))
 }
 
 // IsActiveEQ applies the EQ predicate on the "is_active" field.

@@ -79,9 +79,11 @@ type NPCEdges struct {
 	User *User `json:"user,omitempty"`
 	// CharacterNpcs holds the value of the character_npcs edge.
 	CharacterNpcs []*CharacterNPC `json:"character_npcs,omitempty"`
+	// CampaignNpcs holds the value of the campaign_npcs edge.
+	CampaignNpcs []*CampaignNPC `json:"campaign_npcs,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -102,6 +104,15 @@ func (e NPCEdges) CharacterNpcsOrErr() ([]*CharacterNPC, error) {
 		return e.CharacterNpcs, nil
 	}
 	return nil, &NotLoadedError{edge: "character_npcs"}
+}
+
+// CampaignNpcsOrErr returns the CampaignNpcs value or an error if the edge
+// was not loaded in eager-loading.
+func (e NPCEdges) CampaignNpcsOrErr() ([]*CampaignNPC, error) {
+	if e.loadedTypes[2] {
+		return e.CampaignNpcs, nil
+	}
+	return nil, &NotLoadedError{edge: "campaign_npcs"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -307,6 +318,11 @@ func (_m *NPC) QueryUser() *UserQuery {
 // QueryCharacterNpcs queries the "character_npcs" edge of the NPC entity.
 func (_m *NPC) QueryCharacterNpcs() *CharacterNPCQuery {
 	return NewNPCClient(_m.config).QueryCharacterNpcs(_m)
+}
+
+// QueryCampaignNpcs queries the "campaign_npcs" edge of the NPC entity.
+func (_m *NPC) QueryCampaignNpcs() *CampaignNPCQuery {
+	return NewNPCClient(_m.config).QueryCampaignNpcs(_m)
 }
 
 // Update returns a builder for updating this NPC.

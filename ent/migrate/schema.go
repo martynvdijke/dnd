@@ -269,6 +269,8 @@ var (
 		{Name: "width", Type: field.TypeInt, Default: 1000},
 		{Name: "height", Type: field.TypeInt, Default: 800},
 		{Name: "grid_size", Type: field.TypeInt, Default: 50},
+		{Name: "grid_units", Type: field.TypeString, Default: "ft"},
+		{Name: "walls", Type: field.TypeString, Default: "[]"},
 		{Name: "is_active", Type: field.TypeBool, Default: false},
 		{Name: "fog_of_war", Type: field.TypeString, Default: "[]"},
 		{Name: "created_at", Type: field.TypeString, Default: ""},
@@ -282,7 +284,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "campaign_maps_campaigns_maps",
-				Columns:    []*schema.Column{CampaignMapsColumns[9]},
+				Columns:    []*schema.Column{CampaignMapsColumns[11]},
 				RefColumns: []*schema.Column{CampaignsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -291,7 +293,7 @@ var (
 			{
 				Name:    "campaignmap_campaign_id",
 				Unique:  false,
-				Columns: []*schema.Column{CampaignMapsColumns[9]},
+				Columns: []*schema.Column{CampaignMapsColumns[11]},
 			},
 		},
 	}
@@ -308,6 +310,7 @@ var (
 		{Name: "linked_entity_type", Type: field.TypeString, Default: ""},
 		{Name: "linked_entity_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "is_hidden", Type: field.TypeBool, Default: false},
+		{Name: "snap_to_grid", Type: field.TypeBool, Default: false},
 		{Name: "sort_order", Type: field.TypeInt, Default: 0},
 		{Name: "created_at", Type: field.TypeString, Default: ""},
 		{Name: "map_id", Type: field.TypeInt64},
@@ -320,7 +323,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "campaign_map_pins_campaign_maps_pins",
-				Columns:    []*schema.Column{CampaignMapPinsColumns[13]},
+				Columns:    []*schema.Column{CampaignMapPinsColumns[14]},
 				RefColumns: []*schema.Column{CampaignMapsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -329,7 +332,7 @@ var (
 			{
 				Name:    "campaignmappin_map_id",
 				Unique:  false,
-				Columns: []*schema.Column{CampaignMapPinsColumns[13]},
+				Columns: []*schema.Column{CampaignMapPinsColumns[14]},
 			},
 		},
 	}
@@ -357,6 +360,52 @@ var (
 				Columns:    []*schema.Column{CampaignMembersColumns[3]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
+			},
+		},
+	}
+	// CampaignNpcsColumns holds the columns for the "campaign_npcs" table.
+	CampaignNpcsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "role", Type: field.TypeString, Default: ""},
+		{Name: "notes", Type: field.TypeString, Default: ""},
+		{Name: "created_at", Type: field.TypeString, Default: ""},
+		{Name: "campaign_id", Type: field.TypeInt64},
+		{Name: "npc_id", Type: field.TypeInt64},
+	}
+	// CampaignNpcsTable holds the schema information for the "campaign_npcs" table.
+	CampaignNpcsTable = &schema.Table{
+		Name:       "campaign_npcs",
+		Columns:    CampaignNpcsColumns,
+		PrimaryKey: []*schema.Column{CampaignNpcsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "campaign_npcs_campaigns_campaign_npcs",
+				Columns:    []*schema.Column{CampaignNpcsColumns[4]},
+				RefColumns: []*schema.Column{CampaignsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "campaign_npcs_npcs_campaign_npcs",
+				Columns:    []*schema.Column{CampaignNpcsColumns[5]},
+				RefColumns: []*schema.Column{NpcsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "campaignnpc_campaign_id",
+				Unique:  false,
+				Columns: []*schema.Column{CampaignNpcsColumns[4]},
+			},
+			{
+				Name:    "campaignnpc_npc_id",
+				Unique:  false,
+				Columns: []*schema.Column{CampaignNpcsColumns[5]},
+			},
+			{
+				Name:    "campaignnpc_campaign_id_npc_id",
+				Unique:  true,
+				Columns: []*schema.Column{CampaignNpcsColumns[4], CampaignNpcsColumns[5]},
 			},
 		},
 	}
@@ -2431,6 +2480,7 @@ var (
 		CampaignMapsTable,
 		CampaignMapPinsTable,
 		CampaignMembersTable,
+		CampaignNpcsTable,
 		CampaignNotesTable,
 		CampaignQuestsTable,
 		CampaignRecapsTable,
@@ -2511,6 +2561,11 @@ func init() {
 	CampaignMapPinsTable.ForeignKeys[0].RefTable = CampaignMapsTable
 	CampaignMembersTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignMembersTable.ForeignKeys[1].RefTable = UsersTable
+	CampaignNpcsTable.ForeignKeys[0].RefTable = CampaignsTable
+	CampaignNpcsTable.ForeignKeys[1].RefTable = NpcsTable
+	CampaignNpcsTable.Annotation = &entsql.Annotation{
+		Table: "campaign_npcs",
+	}
 	CampaignNotesTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignQuestsTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignRecapsTable.ForeignKeys[0].RefTable = CampaignsTable

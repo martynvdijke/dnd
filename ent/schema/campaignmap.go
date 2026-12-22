@@ -20,6 +20,8 @@ func (CampaignMap) Fields() []ent.Field {
 		field.Int("width").Default(1000),
 		field.Int("height").Default(800),
 		field.Int("grid_size").Default(50),
+		field.String("grid_units").Default("ft"),
+		field.String("walls").Default("[]"),
 		field.Bool("is_active").Default(false),
 		field.String("fog_of_war").Default("[]"),
 		field.String("created_at").Default(""),

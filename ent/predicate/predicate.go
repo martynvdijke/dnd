@@ -39,6 +39,9 @@ type CampaignMapPin func(*sql.Selector)
 // CampaignMember is the predicate function for campaignmember builders.
 type CampaignMember func(*sql.Selector)
 
+// CampaignNPC is the predicate function for campaignnpc builders.
+type CampaignNPC func(*sql.Selector)
+
 // CampaignNote is the predicate function for campaignnote builders.
 type CampaignNote func(*sql.Selector)
 

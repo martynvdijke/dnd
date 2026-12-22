@@ -558,3 +558,76 @@ func execHubTestSQL(t *testing.T, query string, args ...any) {
 		t.Fatalf("exec %q: %v", query, err)
 	}
 }
+
+func TestCampaignLocationRetarget(t *testing.T) {
+	testutil.NewDB(t)
+	defer testutil.CloseDB(t)
+	testutil.SeedUser(t, 1, "owner", "user")
+	testutil.SeedUser(t, 2, "player", "user")
+	testutil.SeedUser(t, 3, "outsider", "user")
+	testutil.SeedCampaign(t, 1, "Retarget Camp", "Party", 1)
+	testutil.SeedCampaignMember(t, 1, 2, "player")
+	execHubTestSQL(t, `INSERT INTO locations(id, user_id, name, type, description, latitude, longitude) VALUES
+		(1, 1, 'Waterdeep', 'city', 'Port city', 47.5, 8.5),
+		(2, 1, 'Neverwinter', 'city', 'Northern city', 0, 0),
+		(3, 1, 'Baldurs Gate', 'city', 'Gate city', 1.5, 2.5)`)
+
+	routes := func(auth *gin.RouterGroup) {
+		auth.GET("/campaigns/:id/locations", ListCampaignLocations)
+		auth.POST("/campaigns/:id/locations", CreateCampaignLocation)
+		auth.PUT("/campaign-locations/:id", UpdateCampaignLocation)
+	}
+	owner := testutil.NewRouterWithUser(routes, 1, "user")
+	player := testutil.NewRouterWithUser(routes, 2, "user")
+	outsider := testutil.NewRouterWithUser(routes, 3, "user")
+
+	w := testutil.PostJSON(t, owner, "/api/campaigns/1/locations", map[string]any{"location_id": 1, "relationship": "visited"})
+	testutil.AssertStatus(t, w, 201)
+	var row1 map[string]any
+	testutil.ParseJSON(t, w, &row1)
+	row1ID := int64(row1["id"].(float64))
+	w = testutil.PostJSON(t, owner, "/api/campaigns/1/locations", map[string]any{"location_id": 2, "relationship": "visited"})
+	testutil.AssertStatus(t, w, 201)
+	var row2 map[string]any
+	testutil.ParseJSON(t, w, &row2)
+	row2ID := int64(row2["id"].(float64))
+
+	// Successful retarget by a member returns the new location details.
+	w = testutil.PutJSON(t, player, fmt.Sprintf("/api/campaign-locations/%d", row1ID), map[string]any{"location_id": 3})
+	testutil.AssertStatus(t, w, 200)
+	var updated map[string]any
+	testutil.ParseJSON(t, w, &updated)
+	if int64(updated["location_id"].(float64)) != 3 || updated["location_name"] != "Baldurs Gate" || updated["location_type"] != "city" || updated["description"] != "Gate city" {
+		t.Fatalf("unexpected retarget response: %+v", updated)
+	}
+	if updated["latitude"].(float64) != 1.5 || updated["longitude"].(float64) != 2.5 {
+		t.Fatalf("missing retargeted coordinates: %+v", updated)
+	}
+
+	// Duplicate retarget rejected with 409 and no rows modified.
+	w = testutil.PutJSON(t, owner, fmt.Sprintf("/api/campaign-locations/%d", row1ID), map[string]any{"location_id": 2})
+	testutil.AssertStatus(t, w, 409)
+	var loc1, loc2 int64
+	if err := db.DB.QueryRow("SELECT location_id FROM campaign_locations WHERE id=?", row1ID).Scan(&loc1); err != nil {
+		t.Fatalf("query row1: %v", err)
+	}
+	if err := db.DB.QueryRow("SELECT location_id FROM campaign_locations WHERE id=?", row2ID).Scan(&loc2); err != nil {
+		t.Fatalf("query row2: %v", err)
+	}
+	if loc1 != 3 || loc2 != 2 {
+		t.Fatalf("duplicate retarget modified rows: row1=%d row2=%d", loc1, loc2)
+	}
+
+	// Unknown location returns 404 and leaves row unchanged.
+	testutil.AssertStatus(t, testutil.PutJSON(t, owner, fmt.Sprintf("/api/campaign-locations/%d", row1ID), map[string]any{"location_id": 999}), 404)
+	if err := db.DB.QueryRow("SELECT location_id FROM campaign_locations WHERE id=?", row1ID).Scan(&loc1); err != nil {
+		t.Fatalf("query row1 after 404: %v", err)
+	}
+	if loc1 != 3 {
+		t.Fatalf("unknown retarget modified row1: %d", loc1)
+	}
+	testutil.AssertStatus(t, testutil.PutJSON(t, owner, fmt.Sprintf("/api/campaign-locations/%d", row1ID), map[string]any{"location_id": 0}), 400)
+
+	// Outsider still forbidden.
+	testutil.AssertStatus(t, testutil.PutJSON(t, outsider, fmt.Sprintf("/api/campaign-locations/%d", row1ID), map[string]any{"location_id": 1}), 403)
+}

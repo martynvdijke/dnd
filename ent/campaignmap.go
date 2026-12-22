@@ -29,6 +29,10 @@ type CampaignMap struct {
 	Height int `json:"height,omitempty"`
 	// GridSize holds the value of the "grid_size" field.
 	GridSize int `json:"grid_size,omitempty"`
+	// GridUnits holds the value of the "grid_units" field.
+	GridUnits string `json:"grid_units,omitempty"`
+	// Walls holds the value of the "walls" field.
+	Walls string `json:"walls,omitempty"`
 	// IsActive holds the value of the "is_active" field.
 	IsActive bool `json:"is_active,omitempty"`
 	// FogOfWar holds the value of the "fog_of_war" field.
@@ -81,7 +85,7 @@ func (*CampaignMap) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case campaignmap.FieldID, campaignmap.FieldCampaignID, campaignmap.FieldWidth, campaignmap.FieldHeight, campaignmap.FieldGridSize:
 			values[i] = new(sql.NullInt64)
-		case campaignmap.FieldName, campaignmap.FieldImageURL, campaignmap.FieldFogOfWar, campaignmap.FieldCreatedAt:
+		case campaignmap.FieldName, campaignmap.FieldImageURL, campaignmap.FieldGridUnits, campaignmap.FieldWalls, campaignmap.FieldFogOfWar, campaignmap.FieldCreatedAt:
 			values[i] = new(sql.NullString)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -139,6 +143,18 @@ func (_m *CampaignMap) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field grid_size", values[i])
 			} else if value.Valid {
 				_m.GridSize = int(value.Int64)
+			}
+		case campaignmap.FieldGridUnits:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field grid_units", values[i])
+			} else if value.Valid {
+				_m.GridUnits = value.String
+			}
+		case campaignmap.FieldWalls:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field walls", values[i])
+			} else if value.Valid {
+				_m.Walls = value.String
 			}
 		case campaignmap.FieldIsActive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -221,6 +237,12 @@ func (_m *CampaignMap) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("grid_size=")
 	builder.WriteString(fmt.Sprintf("%v", _m.GridSize))
+	builder.WriteString(", ")
+	builder.WriteString("grid_units=")
+	builder.WriteString(_m.GridUnits)
+	builder.WriteString(", ")
+	builder.WriteString("walls=")
+	builder.WriteString(_m.Walls)
 	builder.WriteString(", ")
 	builder.WriteString("is_active=")
 	builder.WriteString(fmt.Sprintf("%v", _m.IsActive))

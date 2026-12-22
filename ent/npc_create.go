@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"villum/ent/campaignnpc"
 	"villum/ent/characternpc"
 	"villum/ent/npc"
 	"villum/ent/user"
@@ -383,6 +384,21 @@ func (_c *NPCCreate) AddCharacterNpcs(v ...*CharacterNPC) *NPCCreate {
 	return _c.AddCharacterNpcIDs(ids...)
 }
 
+// AddCampaignNpcIDs adds the "campaign_npcs" edge to the CampaignNPC entity by IDs.
+func (_c *NPCCreate) AddCampaignNpcIDs(ids ...int64) *NPCCreate {
+	_c.mutation.AddCampaignNpcIDs(ids...)
+	return _c
+}
+
+// AddCampaignNpcs adds the "campaign_npcs" edges to the CampaignNPC entity.
+func (_c *NPCCreate) AddCampaignNpcs(v ...*CampaignNPC) *NPCCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddCampaignNpcIDs(ids...)
+}
+
 // Mutation returns the NPCMutation object of the builder.
 func (_c *NPCCreate) Mutation() *NPCMutation {
 	return _c.mutation
@@ -747,6 +763,22 @@ func (_c *NPCCreate) createSpec() (*NPC, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(characternpc.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CampaignNpcsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   npc.CampaignNpcsTable,
+			Columns: []string{npc.CampaignNpcsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnpc.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
