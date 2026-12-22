@@ -371,6 +371,7 @@ describe('shared campaign quest board on quests tab', () => {
     await exposed.saveSharedQuest();
     expect(api).toHaveBeenCalledWith('POST', '/api/campaigns/5/quests', {
       name: 'New Shared Quest', description: 'Description', status: 'open', notes: 'Notes',
+      objectives: '[]', rewards: '', due_date: '', linked_npc_ids: '[]', linked_location_ids: '[]',
     });
 
     exposed.showSharedQuestModal(41);
@@ -379,6 +380,7 @@ describe('shared campaign quest board on quests tab', () => {
     await exposed.saveSharedQuest(41);
     expect(api).toHaveBeenCalledWith('PUT', '/api/campaign-quests/41', {
       name: 'Edited Shared Quest', description: 'Open desc', status: 'open', notes: 'Open notes',
+      objectives: '[]', rewards: '', due_date: '', linked_npc_ids: '[]', linked_location_ids: '[]',
     });
 
     await exposed.updateSharedQuestStatus(41, 'done');
@@ -465,5 +467,385 @@ describe('campaign scoping, NPC details and analytics on party tabs', () => {
     expect(content).toContain('75');
     expect(content).toContain('1/2');
     expect(content).toContain('Character Quests (1 complete)');
+  });
+});
+
+describe('campaign NPC hub on npcs tab', () => {
+  function mockNpcApi() {
+    api.mockImplementation((_m: string, path: string) => {
+      if (path === '/api/campaigns/5/npcs') {
+        return Promise.resolve([
+          { id: 71, campaign_id: 5, npc_id: 101, npc_name: 'Mentor', npc_race: 'Elf', npc_class: 'Wizard', npc_race_color: '#7dd3fc', role: 'ally', notes: 'Knows the pass' },
+          { id: 72, campaign_id: 5, npc_id: 102, npc_name: 'Rival', npc_race: 'Human', npc_class: 'Rogue', role: 'rival', notes: '' },
+        ]);
+      }
+      if (path === '/api/npcs') {
+        return Promise.resolve([
+          { id: 101, name: 'Mentor', race: 'Elf', class: 'Wizard', description: 'Old sage' },
+          { id: 102, name: 'Rival', race: 'Human', class: 'Rogue', description: 'Sly thief' },
+          { id: 103, name: 'Unlinked', race: 'Dwarf', class: 'Cleric', description: '' },
+        ]);
+      }
+      if (path === '/api/party') {
+        return Promise.resolve([{ id: 5, members: [{ id: 3, name: 'Aria' }] }]);
+      }
+      if (path === '/api/characters/3/npcs') {
+        return Promise.resolve([{ id: 1, npc_id: 101, npc_name: 'Mentor', relationship: 'mentor', notes: 'Met in the tavern' }]);
+      }
+      return Promise.resolve({});
+    });
+  }
+
+  it('renders the campaign NPC hub with merged personal details and filters both sections', async () => {
+    mockNpcApi();
+    await exposed.renderPartyNPCs();
+    const content = document.getElementById('partyContent')!;
+    expect(content.querySelector('[data-testid="campaign-npc-hub"]')).toBeTruthy();
+    expect(content.querySelector('[data-testid="campaign-npc-filter"]')).toBeTruthy();
+    expect(content.querySelector('[data-testid="campaign-npc-add"]')).toBeTruthy();
+    expect(content.querySelector('[data-testid="campaign-npc-link"]')).toBeTruthy();
+    const items = content.querySelectorAll('[data-testid="campaign-npc-item"]');
+    expect(items.length).toBe(2);
+    const hubText = content.querySelector('[data-testid="campaign-npc-hub"]')!.textContent || '';
+    expect(hubText).toContain('Mentor');
+    expect(hubText).toContain('Elf');
+    expect(hubText).toContain('Wizard');
+    expect(hubText).toContain('ally');
+    expect(hubText).toContain('Old sage');
+    expect(hubText).toContain('Knows the pass');
+    expect(content.querySelector('[data-testid="campaign-npc-hub"]')!.innerHTML).toContain('#7dd3fc');
+    expect(content.querySelector('[data-testid="campaign-npc-edit"]')).toBeTruthy();
+    expect(content.querySelector('[data-testid="campaign-npc-unlink"]')).toBeTruthy();
+    // Character relationships remain below the hub.
+    expect(content.textContent).toContain('Character Relationships');
+    expect(content.textContent).toContain('Met in the tavern');
+
+    const input = document.getElementById('partyNpcFilter') as HTMLInputElement;
+    input.value = 'rival';
+    input.dispatchEvent(new Event('input'));
+    const hubAfter = content.querySelector('[data-testid="campaign-npc-hub"]')!.textContent || '';
+    expect(hubAfter).toContain('Rival');
+    expect(hubAfter).not.toContain('Mentor');
+    expect(content.querySelector('#partyNpcList')!.textContent).not.toContain('Mentor');
+  });
+
+  it('creates, links, edits and unlinks campaign NPCs', async () => {
+    mockNpcApi();
+    await exposed.renderPartyNPCs();
+    const api = mocks.api;
+
+    exposed.showCampaignNpcCreateModal();
+    const modal = document.getElementById('genericModalBody') as HTMLElement;
+    expect(modal.innerHTML).toContain('data-testid="campaign-npc-save"');
+    (document.getElementById('campaignNpcName') as HTMLInputElement).value = 'Innkeeper';
+    (document.getElementById('campaignNpcRace') as HTMLInputElement).value = 'Halfling';
+    (document.getElementById('campaignNpcClass') as HTMLInputElement).value = 'Bard';
+    (document.getElementById('campaignNpcDescription') as HTMLTextAreaElement).value = 'Friendly owner';
+    (document.getElementById('campaignNpcRole') as HTMLInputElement).value = 'ally';
+    (document.getElementById('campaignNpcNotes') as HTMLTextAreaElement).value = 'Owns the inn';
+    await exposed.saveCampaignNpcCreate();
+    expect(api).toHaveBeenCalledWith('POST', '/api/campaigns/5/npcs/create-and-link', {
+      name: 'Innkeeper', race: 'Halfling', class: 'Bard', description: 'Friendly owner', role: 'ally', notes: 'Owns the inn',
+    });
+    expect(mocks.hideModal).toHaveBeenCalled();
+
+    await exposed.showCampaignNpcLinkModal();
+    expect(modal.innerHTML).toContain('data-testid="campaign-npc-save"');
+    expect(modal.innerHTML).toContain('Unlinked');
+    expect(modal.innerHTML).not.toContain('value="101"');
+    (document.getElementById('campaignNpcLinkSelect') as HTMLSelectElement).value = '103';
+    (document.getElementById('campaignNpcLinkRole') as HTMLInputElement).value = 'merchant';
+    (document.getElementById('campaignNpcLinkNotes') as HTMLTextAreaElement).value = 'Sells maps';
+    await exposed.saveCampaignNpcLink();
+    expect(api).toHaveBeenCalledWith('POST', '/api/campaigns/5/npcs', {
+      npc_id: 103, role: 'merchant', notes: 'Sells maps',
+    });
+
+    exposed.showCampaignNpcEditModal(71);
+    expect(modal.innerHTML).toContain('data-testid="campaign-npc-save"');
+    expect((document.getElementById('campaignNpcEditRole') as HTMLInputElement).value).toBe('ally');
+    (document.getElementById('campaignNpcEditRole') as HTMLInputElement).value = 'mentor';
+    (document.getElementById('campaignNpcEditNotes') as HTMLTextAreaElement).value = 'Updated notes';
+    await exposed.saveCampaignNpcEdit(71);
+    expect(api).toHaveBeenCalledWith('PUT', '/api/campaign-npcs/71', { role: 'mentor', notes: 'Updated notes' });
+
+    await exposed.unlinkCampaignNpc(72);
+    expect(api).toHaveBeenCalledWith('DELETE', '/api/campaign-npcs/72');
+  });
+
+  it('shows guidance when no campaign is selected', async () => {
+    state.currentCampaign = null;
+    localStorage.removeItem('villum_campaign');
+    api.mockResolvedValue({});
+    await exposed.renderPartyNPCs();
+    const content = document.getElementById('partyContent')!;
+    expect(content.querySelector('[data-testid="campaign-npc-hub"]')!.textContent).toContain('Select a campaign');
+    expect(content.querySelector('[data-testid="campaign-npc-add"]')).toBeNull();
+  });
+});
+
+describe('campaign map library and manager on locations tab', () => {
+  const mapA = { id: 81, campaign_id: 5, name: 'World Map', image_url: '/media/world.png', width: 1000, height: 800, grid_size: 50, grid_units: 'ft', is_active: false, fog_of_war: '[]' };
+  const mapB = { id: 82, campaign_id: 5, name: 'Cave', image_url: '', width: 1000, height: 800, grid_size: 25, grid_units: 'ft', is_active: true, fog_of_war: '[[0,1],[1,0]]' };
+
+  function mockMapApi(pins: any[] = []) {
+    api.mockImplementation((method: string, path: string) => {
+      if (path === '/api/campaigns/5/locations') return Promise.resolve([]);
+      if (path === '/api/campaigns/5/maps') return Promise.resolve([mapA, mapB]);
+      if (path === '/api/maps/82/pins') return Promise.resolve([...pins]);
+      if (path === '/api/party') return Promise.resolve([]);
+      return Promise.resolve({});
+    });
+  }
+
+  it('lists the map library and activates, creates, edits and deletes maps', async () => {
+    mockMapApi();
+    await exposed.renderPartyLocations();
+    const content = document.getElementById('partyContent')!;
+    expect(content.querySelector('[data-testid="campaign-map-library"]')).toBeTruthy();
+    expect(content.querySelectorAll('[data-testid="campaign-map-card"]').length).toBe(2);
+    expect(content.querySelector('[data-testid="campaign-map-create"]')).toBeTruthy();
+    expect(content.querySelector('[data-testid="campaign-map-activate"]')).toBeTruthy();
+    expect(content.querySelector('[data-testid="campaign-map-manage"]')).toBeTruthy();
+    expect(content.querySelector('[data-testid="campaign-map-edit"]')).toBeTruthy();
+    expect(content.querySelector('[data-testid="campaign-map-delete"]')).toBeTruthy();
+    expect(content.querySelector('[data-testid="campaign-map-library"]')!.textContent).toContain('Cave');
+    expect(content.querySelector('[data-testid="campaign-map-library"]')!.textContent).toContain('Active');
+
+    await exposed.activateCampaignMap(81);
+    expect(api).toHaveBeenCalledWith('POST', '/api/campaigns/5/maps/81/activate');
+
+    mocks.pick.mockResolvedValue('/media/new-map.png');
+    exposed.showCampaignMapModal();
+    const modal = document.getElementById('genericModalBody') as HTMLElement;
+    expect(modal.innerHTML).toContain('data-testid="campaign-map-save"');
+    (document.getElementById('campaignMapName') as HTMLInputElement).value = 'Ruins';
+    (document.getElementById('campaignMapGridSize') as HTMLInputElement).value = '25';
+    (document.getElementById('campaignMapGridUnits') as HTMLInputElement).value = 'm';
+    await exposed.chooseCampaignMapImage();
+    expect(document.getElementById('campaignMapImageLabel')!.textContent).toContain('/media/new-map.png');
+    await exposed.saveCampaignMap();
+    expect(api).toHaveBeenCalledWith('POST', '/api/campaigns/5/maps', {
+      name: 'Ruins', image_url: '/media/new-map.png', grid_size: 25, grid_units: 'm', width: 1000, height: 800,
+    });
+
+    exposed.showCampaignMapModal(82);
+    expect((document.getElementById('campaignMapName') as HTMLInputElement).value).toBe('Cave');
+    expect((document.getElementById('campaignMapGridSize') as HTMLInputElement).value).toBe('25');
+    (document.getElementById('campaignMapName') as HTMLInputElement).value = 'Cavern';
+    (document.getElementById('campaignMapGridSize') as HTMLInputElement).value = '30';
+    await exposed.saveCampaignMap(82);
+    expect(api).toHaveBeenCalledWith('PUT', '/api/maps/82', expect.objectContaining({
+      name: 'Cavern', grid_size: 30, grid_units: 'ft', width: 1000, height: 800, is_active: true, fog_of_war: '[[0,1],[1,0]]',
+    }));
+
+    await exposed.deleteCampaignMap(81);
+    expect(api).toHaveBeenCalledWith('DELETE', '/api/maps/81');
+  });
+
+  it('opens the map manager, toggles pins, and saves fog cells', async () => {
+    const pins: any[] = [
+      { id: 55, map_id: 82, name: 'Entrance', type: 'dungeon', x: 250, y: 400, icon: 'fa-map-pin', color: '#b8963e', is_hidden: false, sort_order: 0, snap_to_grid: false },
+    ];
+    api.mockImplementation((method: string, path: string, body: any) => {
+      if (path === '/api/campaigns/5/locations') return Promise.resolve([]);
+      if (path === '/api/campaigns/5/maps') return Promise.resolve([mapA, mapB]);
+      if (path === '/api/party') return Promise.resolve([]);
+      if (path === '/api/maps/82/pins' && method === 'GET') return Promise.resolve([...pins]);
+      if (path === '/api/maps/82/pins' && method === 'POST') {
+        pins.push({ id: 56, map_id: 82, ...body });
+        return Promise.resolve({ id: 56 });
+      }
+      if (path.startsWith('/api/map-pins/') && method === 'DELETE') {
+        const id = Number(path.split('/').pop());
+        const idx = pins.findIndex((p) => Number(p.id) === id);
+        if (idx >= 0) pins.splice(idx, 1);
+        return Promise.resolve({ ok: true });
+      }
+      return Promise.resolve({});
+    });
+    await exposed.renderPartyLocations();
+    await exposed.openCampaignMapManager(82);
+    const modal = document.getElementById('genericModalBody') as HTMLElement;
+    expect(modal.querySelector('[data-testid="campaign-map-manager"]')).toBeTruthy();
+    const canvas = modal.querySelector('[data-testid="campaign-map-manager-canvas"]') as HTMLElement;
+    expect(canvas).toBeTruthy();
+    expect(modal.querySelectorAll('[data-testid="campaign-map-pin-item"]').length).toBe(1);
+    expect(modal.querySelectorAll('[data-testid="campaign-map-fog-cell"]').length).toBe(8 * 12);
+    const markedCell = modal.querySelector('[data-fog-row="0"][data-fog-col="1"]') as HTMLElement;
+    const clearCell = modal.querySelector('[data-fog-row="0"][data-fog-col="0"]') as HTMLElement;
+    expect(markedCell.style.background).not.toBe(clearCell.style.background);
+
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 800, right: 1000, bottom: 800, x: 0, y: 0, toJSON() {} }) as any;
+    exposed.campaignMapManagerCanvasClick({ clientX: 500, clientY: 200, target: canvas } as any);
+    (document.getElementById('campaignMapPinName') as HTMLInputElement).value = 'Secret Door';
+    (document.getElementById('campaignMapPinType') as HTMLInputElement).value = 'dungeon';
+    (document.getElementById('campaignMapPinHidden') as HTMLInputElement).checked = true;
+    await exposed.addCampaignMapPin();
+    expect(api).toHaveBeenCalledWith('POST', '/api/maps/82/pins', {
+      name: 'Secret Door', type: 'dungeon', x: 500, y: 200, icon: 'fa-map-pin', color: '#b8963e',
+      is_hidden: true, sort_order: 0, snap_to_grid: false,
+    });
+    expect(document.querySelectorAll('[data-testid="campaign-map-pin-item"]').length).toBe(2);
+
+    await exposed.deleteCampaignMapPin(55);
+    expect(api).toHaveBeenCalledWith('DELETE', '/api/map-pins/55');
+    expect(document.querySelectorAll('[data-testid="campaign-map-pin-item"]').length).toBe(1);
+
+    const cell = document.querySelector('[data-fog-row="0"][data-fog-col="0"]') as HTMLElement;
+    exposed.campaignMapManagerCanvasClick({ clientX: 10, clientY: 10, target: cell } as any);
+    expect(cell.style.background).toContain('rgba');
+    await exposed.saveCampaignMapFog();
+    const fogCall = api.mock.calls.find((c: any[]) => c[0] === 'PUT' && c[1] === '/api/maps/82/fog');
+    expect(fogCall).toBeTruthy();
+    const grid = JSON.parse(fogCall![2].fog_of_war);
+    expect(grid.length).toBe(8);
+    expect(grid[0].length).toBe(12);
+    expect(grid[0][0]).toBe(1);
+    expect(grid[0][1]).toBe(1);
+    expect(grid[1][0]).toBe(1);
+    expect(grid[2][0]).toBe(0);
+  });
+});
+
+describe('shared quest tracker metadata and modal', () => {
+  const trackedQuests = [
+    {
+      id: 41, campaign_id: 5, name: 'Find the Relic', description: 'North of the city', status: 'open', notes: '',
+      rewards: '500 gp', due_date: '2000-01-01',
+      objectives: JSON.stringify([{ text: 'Talk to the sage', done: true }, { text: 'Cross the river', done: false }]),
+      linked_npc_ids: '[101]', linked_location_ids: '[201]',
+    },
+    {
+      id: 45, campaign_id: 5, name: 'Escort the Caravan', description: 'South road', status: 'in_progress', notes: '',
+      rewards: '', due_date: '', objectives: '[]', linked_npc_ids: '[]', linked_location_ids: '[]',
+    },
+  ];
+
+  function mockQuestApi() {
+    api.mockImplementation((_m: string, path: string) => {
+      if (path === '/api/campaigns/5/quests') return Promise.resolve(trackedQuests);
+      if (path === '/api/campaigns/5/npcs') {
+        return Promise.resolve([{ id: 71, campaign_id: 5, npc_id: 101, npc_name: 'Sage', role: 'ally' }]);
+      }
+      if (path === '/api/locations') return Promise.resolve([{ id: 201, name: 'River Crossing', type: 'region' }]);
+      if (path === '/api/party') return Promise.resolve([{ id: 5, members: [{ id: 3, name: 'Aria' }] }]);
+      if (path === '/api/characters/3/quests') return Promise.resolve([]);
+      return Promise.resolve({});
+    });
+  }
+
+  it('shows objective progress, rewards, overdue due date and linked names, and filters cards', async () => {
+    mockQuestApi();
+    await exposed.renderPartyQuests();
+    const content = document.getElementById('partyContent')!;
+    const boardText = content.querySelector('[data-testid="campaign-quest-board"]')!.textContent || '';
+    expect(boardText).toContain('1/2 objectives');
+    expect(boardText).toContain('500 gp');
+    expect(boardText).toContain('Overdue');
+    expect(boardText).toContain('2000-01-01');
+    expect(boardText).toContain('Sage');
+    expect(boardText).toContain('River Crossing');
+    expect(content.querySelectorAll('[data-testid="shared-quest-item"]').length).toBe(2);
+
+    const filter = document.getElementById('campaignQuestFilter') as HTMLInputElement;
+    filter.value = 'caravan';
+    filter.dispatchEvent(new Event('input'));
+    expect(content.querySelectorAll('[data-testid="shared-quest-item"]').length).toBe(1);
+    expect(content.querySelector('[data-testid="campaign-quest-board"]')!.textContent).toContain('Escort the Caravan');
+    expect(content.querySelector('[data-testid="campaign-quest-board"]')!.textContent).not.toContain('Find the Relic');
+
+    filter.value = 'river';
+    filter.dispatchEvent(new Event('input'));
+    expect(content.querySelectorAll('[data-testid="shared-quest-item"]').length).toBe(1);
+    expect(content.querySelector('[data-testid="campaign-quest-board"]')!.textContent).toContain('Find the Relic');
+
+    filter.value = 'nothing-matches';
+    filter.dispatchEvent(new Event('input'));
+    expect(content.querySelectorAll('[data-testid="shared-quest-item"]').length).toBe(0);
+    expect(content.querySelector('[data-testid="campaign-quest-board"]')!.textContent).toContain('No shared quests match');
+  });
+
+  it('parses array-shaped objectives and linked ids defensively', async () => {
+    api.mockImplementation((_m: string, path: string) => {
+      if (path === '/api/campaigns/5/quests') {
+        return Promise.resolve([{
+          id: 46, campaign_id: 5, name: 'Array Quest', description: '', status: 'open', notes: '',
+          rewards: '', due_date: '', objectives: [{ text: 'Array objective', done: true }],
+          linked_npc_ids: [101], linked_location_ids: [201],
+        }]);
+      }
+      if (path === '/api/campaigns/5/npcs') return Promise.resolve([{ id: 71, npc_id: 101, npc_name: 'Sage' }]);
+      if (path === '/api/locations') return Promise.resolve([{ id: 201, name: 'River Crossing' }]);
+      if (path === '/api/party') return Promise.resolve([{ id: 5, members: [{ id: 3, name: 'Aria' }] }]);
+      return Promise.resolve([]);
+    });
+    await exposed.renderPartyQuests();
+    const text = document.getElementById('partyContent')!.textContent || '';
+    expect(text).toContain('1/1 objectives');
+    expect(text).toContain('Sage');
+    expect(text).toContain('River Crossing');
+  });
+
+  it('adds objectives, links NPCs/locations and saves the encoded tracker payload', async () => {
+    mockQuestApi();
+    await exposed.renderPartyQuests();
+    exposed.showSharedQuestModal();
+    const modal = document.getElementById('genericModalBody') as HTMLElement;
+    expect(modal.innerHTML).toContain('id="sharedQuestObjectivesList"');
+    expect(modal.innerHTML).toContain('id="sharedQuestNewObjective"');
+    expect(modal.innerHTML).toContain('id="sharedQuestRewards"');
+    expect(modal.innerHTML).toContain('id="sharedQuestDueDate"');
+    expect(modal.innerHTML).toContain('id="sharedQuestNpcLinks"');
+    expect(modal.innerHTML).toContain('id="sharedQuestLocationLinks"');
+    expect(modal.innerHTML).toContain('Sage');
+    expect(modal.innerHTML).toContain('River Crossing');
+
+    (document.getElementById('sharedQuestName') as HTMLInputElement).value = 'New Tracker Quest';
+    (document.getElementById('sharedQuestDescription') as HTMLTextAreaElement).value = 'Tracked';
+    (document.getElementById('sharedQuestRewards') as HTMLTextAreaElement).value = '100 gp';
+    (document.getElementById('sharedQuestDueDate') as HTMLInputElement).value = '2026-12-31';
+    (document.getElementById('sharedQuestNewObjective') as HTMLInputElement).value = 'Find the key';
+    exposed.addSharedQuestObjective();
+    (document.getElementById('sharedQuestNewObjective') as HTMLInputElement).value = 'Open the vault';
+    exposed.addSharedQuestObjective();
+    const rows = modal.querySelectorAll('.shared-quest-objective-row');
+    expect(rows.length).toBe(2);
+    (rows[0].querySelector('input[type="checkbox"]') as HTMLInputElement).checked = true;
+
+    const npcSelect = document.getElementById('sharedQuestNpcLinks') as HTMLSelectElement;
+    Array.from(npcSelect.options).forEach((o) => { o.selected = o.value === '101'; });
+    const locSelect = document.getElementById('sharedQuestLocationLinks') as HTMLSelectElement;
+    Array.from(locSelect.options).forEach((o) => { o.selected = o.value === '201'; });
+
+    await exposed.saveSharedQuest();
+    expect(api).toHaveBeenCalledWith('POST', '/api/campaigns/5/quests', {
+      name: 'New Tracker Quest', description: 'Tracked', status: 'open', notes: '',
+      objectives: JSON.stringify([{ text: 'Find the key', done: true }, { text: 'Open the vault', done: false }]),
+      rewards: '100 gp', due_date: '2026-12-31', linked_npc_ids: '[101]', linked_location_ids: '[201]',
+    });
+  });
+
+  it('prefills the edit modal, removes an objective and saves encoded updates', async () => {
+    mockQuestApi();
+    await exposed.renderPartyQuests();
+    exposed.showSharedQuestModal(41);
+    const modal = document.getElementById('genericModalBody') as HTMLElement;
+    expect(modal.querySelectorAll('.shared-quest-objective-row').length).toBe(2);
+    expect((document.getElementById('sharedQuestRewards') as HTMLTextAreaElement).value).toBe('500 gp');
+    expect((document.getElementById('sharedQuestDueDate') as HTMLInputElement).value).toBe('2000-01-01');
+    const npcOption = Array.from((document.getElementById('sharedQuestNpcLinks') as HTMLSelectElement).options)
+      .find((o) => o.value === '101');
+    expect(npcOption?.selected).toBe(true);
+
+    exposed.removeSharedQuestObjective(0);
+    expect(modal.querySelectorAll('.shared-quest-objective-row').length).toBe(1);
+    (document.getElementById('sharedQuestName') as HTMLInputElement).value = 'Find the Relic (updated)';
+    await exposed.saveSharedQuest(41);
+    expect(api).toHaveBeenCalledWith('PUT', '/api/campaign-quests/41', {
+      name: 'Find the Relic (updated)', description: 'North of the city', status: 'open', notes: '',
+      objectives: JSON.stringify([{ text: 'Cross the river', done: false }]),
+      rewards: '500 gp', due_date: '2000-01-01', linked_npc_ids: '[101]', linked_location_ids: '[201]',
+    });
   });
 });

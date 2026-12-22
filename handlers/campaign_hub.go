@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"sort"
 	"strconv"
@@ -21,21 +22,90 @@ import (
 // ─── Shared campaign quests ────────────────────────────────────────────────
 
 type CampaignQuestResponse struct {
-	ID          int64  `json:"id"`
-	CampaignID  int64  `json:"campaign_id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Status      string `json:"status"`
-	Notes       string `json:"notes"`
-	CreatedAt   string `json:"created_at"`
-	UpdatedAt   string `json:"updated_at"`
+	ID                int64  `json:"id"`
+	CampaignID        int64  `json:"campaign_id"`
+	Name              string `json:"name"`
+	Description       string `json:"description"`
+	Status            string `json:"status"`
+	Notes             string `json:"notes"`
+	Objectives        string `json:"objectives"`
+	Rewards           string `json:"rewards"`
+	DueDate           string `json:"due_date"`
+	LinkedNPCIDs      string `json:"linked_npc_ids"`
+	LinkedLocationIDs string `json:"linked_location_ids"`
+	CreatedAt         string `json:"created_at"`
+	UpdatedAt         string `json:"updated_at"`
 }
 
 func campaignQuestResponse(q *ent.CampaignQuest) CampaignQuestResponse {
 	return CampaignQuestResponse{
 		ID: q.ID, CampaignID: q.CampaignID, Name: q.Name, Description: q.Description,
-		Status: q.Status, Notes: q.Notes, CreatedAt: q.CreatedAt, UpdatedAt: q.UpdatedAt,
+		Status: q.Status, Notes: q.Notes,
+		Objectives: q.Objectives, Rewards: q.Rewards, DueDate: q.DueDate,
+		LinkedNPCIDs: q.LinkedNpcIds, LinkedLocationIDs: q.LinkedLocationIds,
+		CreatedAt: q.CreatedAt, UpdatedAt: q.UpdatedAt,
 	}
+}
+
+type campaignQuestObjectiveInput struct {
+	Text *string `json:"text"`
+	Done *bool   `json:"done"`
+}
+
+func normalizeCampaignQuestObjectives(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "[]", nil
+	}
+	if !strings.HasPrefix(trimmed, "[") {
+		return "", strErr("objectives must be a JSON array of objects with text and done")
+	}
+	var items []campaignQuestObjectiveInput
+	if err := json.Unmarshal([]byte(trimmed), &items); err != nil {
+		return "", strErr("objectives must be a JSON array of objects with text and done")
+	}
+	for _, item := range items {
+		if item.Text == nil {
+			return "", strErr("objectives must be a JSON array of objects with text and done")
+		}
+	}
+	return raw, nil
+}
+
+func normalizeCampaignQuestLinkedIDs(raw string, field string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "[]", nil
+	}
+	if !strings.HasPrefix(trimmed, "[") {
+		return "", strErr(field + " must be a JSON array of integers")
+	}
+	var rawIDs []json.RawMessage
+	if err := json.Unmarshal([]byte(trimmed), &rawIDs); err != nil {
+		return "", strErr(field + " must be a JSON array of integers")
+	}
+	for _, rawID := range rawIDs {
+		item := strings.TrimSpace(string(rawID))
+		if item == "" || item == "null" {
+			return "", strErr(field + " must be a JSON array of integers")
+		}
+		var id int64
+		if err := json.Unmarshal(rawID, &id); err != nil {
+			return "", strErr(field + " must be a JSON array of integers")
+		}
+	}
+	return raw, nil
+}
+
+func normalizeCampaignQuestDueDate(raw string) (string, error) {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		return "", nil
+	}
+	if _, err := time.Parse("2006-01-02", v); err != nil {
+		return "", strErr("due_date must be YYYY-MM-DD")
+	}
+	return v, nil
 }
 
 func validCampaignQuestStatus(s string) bool {
@@ -123,10 +193,15 @@ func CreateCampaignQuest(c *gin.Context) {
 		return
 	}
 	var req struct {
-		Name        string `json:"name"`
-		Description string `json:"description"`
-		Status      string `json:"status"`
-		Notes       string `json:"notes"`
+		Name              string `json:"name"`
+		Description       string `json:"description"`
+		Status            string `json:"status"`
+		Notes             string `json:"notes"`
+		Objectives        string `json:"objectives"`
+		Rewards           string `json:"rewards"`
+		DueDate           string `json:"due_date"`
+		LinkedNPCIDs      string `json:"linked_npc_ids"`
+		LinkedLocationIDs string `json:"linked_location_ids"`
 	}
 	if !BindOr400(c, &req) {
 		return
@@ -144,6 +219,26 @@ func CreateCampaignQuest(c *gin.Context) {
 		WriteError(c, http.StatusBadRequest, strErr("status must be open, in_progress, done, or failed"))
 		return
 	}
+	objectives, err := normalizeCampaignQuestObjectives(req.Objectives)
+	if err != nil {
+		WriteError(c, http.StatusBadRequest, err)
+		return
+	}
+	linkedNPCIDs, err := normalizeCampaignQuestLinkedIDs(req.LinkedNPCIDs, "linked_npc_ids")
+	if err != nil {
+		WriteError(c, http.StatusBadRequest, err)
+		return
+	}
+	linkedLocationIDs, err := normalizeCampaignQuestLinkedIDs(req.LinkedLocationIDs, "linked_location_ids")
+	if err != nil {
+		WriteError(c, http.StatusBadRequest, err)
+		return
+	}
+	dueDate, err := normalizeCampaignQuestDueDate(req.DueDate)
+	if err != nil {
+		WriteError(c, http.StatusBadRequest, err)
+		return
+	}
 	now := time.Now().UTC().Format(time.RFC3339)
 	q, err := db.Client.CampaignQuest.Create().
 		SetCampaignID(campaignID).
@@ -151,6 +246,11 @@ func CreateCampaignQuest(c *gin.Context) {
 		SetDescription(req.Description).
 		SetStatus(status).
 		SetNotes(req.Notes).
+		SetObjectives(objectives).
+		SetRewards(req.Rewards).
+		SetDueDate(dueDate).
+		SetLinkedNpcIds(linkedNPCIDs).
+		SetLinkedLocationIds(linkedLocationIDs).
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
 		Save(c.Request.Context())
@@ -181,10 +281,15 @@ func UpdateCampaignQuest(c *gin.Context) {
 		return
 	}
 	var req struct {
-		Name        *string `json:"name"`
-		Description *string `json:"description"`
-		Status      *string `json:"status"`
-		Notes       *string `json:"notes"`
+		Name              *string `json:"name"`
+		Description       *string `json:"description"`
+		Status            *string `json:"status"`
+		Notes             *string `json:"notes"`
+		Objectives        *string `json:"objectives"`
+		Rewards           *string `json:"rewards"`
+		DueDate           *string `json:"due_date"`
+		LinkedNPCIDs      *string `json:"linked_npc_ids"`
+		LinkedLocationIDs *string `json:"linked_location_ids"`
 	}
 	if !BindOr400(c, &req) {
 		return
@@ -212,6 +317,41 @@ func UpdateCampaignQuest(c *gin.Context) {
 	}
 	if req.Notes != nil {
 		upd.SetNotes(*req.Notes)
+	}
+	if req.Objectives != nil {
+		objectives, err := normalizeCampaignQuestObjectives(*req.Objectives)
+		if err != nil {
+			WriteError(c, http.StatusBadRequest, err)
+			return
+		}
+		upd.SetObjectives(objectives)
+	}
+	if req.Rewards != nil {
+		upd.SetRewards(*req.Rewards)
+	}
+	if req.DueDate != nil {
+		dueDate, err := normalizeCampaignQuestDueDate(*req.DueDate)
+		if err != nil {
+			WriteError(c, http.StatusBadRequest, err)
+			return
+		}
+		upd.SetDueDate(dueDate)
+	}
+	if req.LinkedNPCIDs != nil {
+		linkedNPCIDs, err := normalizeCampaignQuestLinkedIDs(*req.LinkedNPCIDs, "linked_npc_ids")
+		if err != nil {
+			WriteError(c, http.StatusBadRequest, err)
+			return
+		}
+		upd.SetLinkedNpcIds(linkedNPCIDs)
+	}
+	if req.LinkedLocationIDs != nil {
+		linkedLocationIDs, err := normalizeCampaignQuestLinkedIDs(*req.LinkedLocationIDs, "linked_location_ids")
+		if err != nil {
+			WriteError(c, http.StatusBadRequest, err)
+			return
+		}
+		upd.SetLinkedLocationIds(linkedLocationIDs)
 	}
 	updated, err := upd.Save(c.Request.Context())
 	if err != nil {

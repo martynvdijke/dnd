@@ -180,4 +180,57 @@ test.describe('World Overview and place↔timeline linking', () => {
     const after = await page.evaluate(async (c: number) => (window as any).api('GET', `/api/campaigns/${c}/maps`), cid);
     expect(after.find((m: any) => m.name === 'World Map')?.image_url).toBe('');
   });
+
+  test('creates, edits and deletes a place from the world view', async ({ page }) => {
+    const suffix = unique();
+    const placeName = `World CRUD ${suffix}`;
+    const editedName = `World CRUD Edited ${suffix}`;
+    const camp = await createCampaign(page, `WorldCRUD ${suffix}`);
+    await page.evaluate((id: number) => (window as any).selectCampaign(id), camp.id as number);
+    await waitLoadingDone(page);
+    await openWorld(page);
+
+    const addBtn = page.getByTestId('world-location-add');
+    await expect(addBtn).toBeVisible({ timeout: NAV_TIMEOUT });
+    await addBtn.click();
+    await expect(page.getByTestId('world-location-save')).toBeVisible({ timeout: NAV_TIMEOUT });
+    await page.locator('#worldLocationName').fill(placeName);
+    await page.locator('#worldLocationType').fill('city');
+    await page.locator('#worldLocationDescription').fill('Created from e2e');
+    await page.locator('#worldLocationLatitude').fill('45.5');
+    await page.locator('#worldLocationLongitude').fill('-122.6');
+    await page.getByTestId('world-location-save').click();
+    await waitModalClosed(page);
+    await expect(page.locator('#worldContent')).toContainText(placeName, { timeout: NAV_TIMEOUT });
+
+    const item = page.locator('[data-testid="world-location-item"]').filter({ hasText: placeName }).first();
+    await expect(item).toBeVisible({ timeout: NAV_TIMEOUT });
+    await item.click();
+    await expect(page.getByTestId('world-location-edit')).toBeVisible({ timeout: NAV_TIMEOUT });
+    await expect(page.getByTestId('world-location-delete')).toBeVisible();
+
+    await page.getByTestId('world-location-edit').click();
+    await expect(page.getByTestId('world-location-save')).toBeVisible({ timeout: NAV_TIMEOUT });
+    await expect(page.locator('#worldLocationName')).toHaveValue(placeName);
+    await page.locator('#worldLocationName').fill(editedName);
+    await page.getByTestId('world-location-save').click();
+    await waitModalClosed(page);
+    await expect(page.locator('#worldContent')).toContainText(editedName, { timeout: NAV_TIMEOUT });
+    await expect(page.locator('#worldPlaceDetail')).toContainText(editedName, { timeout: NAV_TIMEOUT });
+
+    const locs = await page.evaluate(async () => (window as any).api('GET', '/api/locations'));
+    const found = locs.find((l: any) => l.name === editedName);
+    expect(found, 'edited place was not persisted').toBeTruthy();
+    expect(found.type).toBe('city');
+    expect(found.description).toBe('Created from e2e');
+
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByTestId('world-location-delete').click();
+    await page.waitForFunction((name: string) => {
+      const el = document.getElementById('worldContent');
+      return !!el && !el.textContent?.includes(name);
+    }, editedName, { timeout: NAV_TIMEOUT });
+    const after = await page.evaluate(async () => (window as any).api('GET', '/api/locations'));
+    expect(after.some((l: any) => l.name === editedName)).toBe(false);
+  });
 });

@@ -27,6 +27,16 @@ type CampaignQuest struct {
 	Status string `json:"status,omitempty"`
 	// Notes holds the value of the "notes" field.
 	Notes string `json:"notes,omitempty"`
+	// Objectives holds the value of the "objectives" field.
+	Objectives string `json:"objectives,omitempty"`
+	// Rewards holds the value of the "rewards" field.
+	Rewards string `json:"rewards,omitempty"`
+	// DueDate holds the value of the "due_date" field.
+	DueDate string `json:"due_date,omitempty"`
+	// LinkedNpcIds holds the value of the "linked_npc_ids" field.
+	LinkedNpcIds string `json:"linked_npc_ids,omitempty"`
+	// LinkedLocationIds holds the value of the "linked_location_ids" field.
+	LinkedLocationIds string `json:"linked_location_ids,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt string `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -64,7 +74,7 @@ func (*CampaignQuest) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case campaignquest.FieldID, campaignquest.FieldCampaignID:
 			values[i] = new(sql.NullInt64)
-		case campaignquest.FieldName, campaignquest.FieldDescription, campaignquest.FieldStatus, campaignquest.FieldNotes, campaignquest.FieldCreatedAt, campaignquest.FieldUpdatedAt:
+		case campaignquest.FieldName, campaignquest.FieldDescription, campaignquest.FieldStatus, campaignquest.FieldNotes, campaignquest.FieldObjectives, campaignquest.FieldRewards, campaignquest.FieldDueDate, campaignquest.FieldLinkedNpcIds, campaignquest.FieldLinkedLocationIds, campaignquest.FieldCreatedAt, campaignquest.FieldUpdatedAt:
 			values[i] = new(sql.NullString)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -116,6 +126,36 @@ func (_m *CampaignQuest) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field notes", values[i])
 			} else if value.Valid {
 				_m.Notes = value.String
+			}
+		case campaignquest.FieldObjectives:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field objectives", values[i])
+			} else if value.Valid {
+				_m.Objectives = value.String
+			}
+		case campaignquest.FieldRewards:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field rewards", values[i])
+			} else if value.Valid {
+				_m.Rewards = value.String
+			}
+		case campaignquest.FieldDueDate:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field due_date", values[i])
+			} else if value.Valid {
+				_m.DueDate = value.String
+			}
+		case campaignquest.FieldLinkedNpcIds:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field linked_npc_ids", values[i])
+			} else if value.Valid {
+				_m.LinkedNpcIds = value.String
+			}
+		case campaignquest.FieldLinkedLocationIds:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field linked_location_ids", values[i])
+			} else if value.Valid {
+				_m.LinkedLocationIds = value.String
 			}
 		case campaignquest.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -184,6 +224,21 @@ func (_m *CampaignQuest) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("notes=")
 	builder.WriteString(_m.Notes)
+	builder.WriteString(", ")
+	builder.WriteString("objectives=")
+	builder.WriteString(_m.Objectives)
+	builder.WriteString(", ")
+	builder.WriteString("rewards=")
+	builder.WriteString(_m.Rewards)
+	builder.WriteString(", ")
+	builder.WriteString("due_date=")
+	builder.WriteString(_m.DueDate)
+	builder.WriteString(", ")
+	builder.WriteString("linked_npc_ids=")
+	builder.WriteString(_m.LinkedNpcIds)
+	builder.WriteString(", ")
+	builder.WriteString("linked_location_ids=")
+	builder.WriteString(_m.LinkedLocationIds)
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt)

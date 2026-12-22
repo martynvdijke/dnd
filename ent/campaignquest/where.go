@@ -79,6 +79,31 @@ func Notes(v string) predicate.CampaignQuest {
 	return predicate.CampaignQuest(sql.FieldEQ(FieldNotes, v))
 }
 
+// Objectives applies equality check predicate on the "objectives" field. It's identical to ObjectivesEQ.
+func Objectives(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEQ(FieldObjectives, v))
+}
+
+// Rewards applies equality check predicate on the "rewards" field. It's identical to RewardsEQ.
+func Rewards(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEQ(FieldRewards, v))
+}
+
+// DueDate applies equality check predicate on the "due_date" field. It's identical to DueDateEQ.
+func DueDate(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEQ(FieldDueDate, v))
+}
+
+// LinkedNpcIds applies equality check predicate on the "linked_npc_ids" field. It's identical to LinkedNpcIdsEQ.
+func LinkedNpcIds(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEQ(FieldLinkedNpcIds, v))
+}
+
+// LinkedLocationIds applies equality check predicate on the "linked_location_ids" field. It's identical to LinkedLocationIdsEQ.
+func LinkedLocationIds(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEQ(FieldLinkedLocationIds, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v string) predicate.CampaignQuest {
 	return predicate.CampaignQuest(sql.FieldEQ(FieldCreatedAt, v))
@@ -367,6 +392,331 @@ func NotesEqualFold(v string) predicate.CampaignQuest {
 // NotesContainsFold applies the ContainsFold predicate on the "notes" field.
 func NotesContainsFold(v string) predicate.CampaignQuest {
 	return predicate.CampaignQuest(sql.FieldContainsFold(FieldNotes, v))
+}
+
+// ObjectivesEQ applies the EQ predicate on the "objectives" field.
+func ObjectivesEQ(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEQ(FieldObjectives, v))
+}
+
+// ObjectivesNEQ applies the NEQ predicate on the "objectives" field.
+func ObjectivesNEQ(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldNEQ(FieldObjectives, v))
+}
+
+// ObjectivesIn applies the In predicate on the "objectives" field.
+func ObjectivesIn(vs ...string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldIn(FieldObjectives, vs...))
+}
+
+// ObjectivesNotIn applies the NotIn predicate on the "objectives" field.
+func ObjectivesNotIn(vs ...string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldNotIn(FieldObjectives, vs...))
+}
+
+// ObjectivesGT applies the GT predicate on the "objectives" field.
+func ObjectivesGT(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldGT(FieldObjectives, v))
+}
+
+// ObjectivesGTE applies the GTE predicate on the "objectives" field.
+func ObjectivesGTE(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldGTE(FieldObjectives, v))
+}
+
+// ObjectivesLT applies the LT predicate on the "objectives" field.
+func ObjectivesLT(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldLT(FieldObjectives, v))
+}
+
+// ObjectivesLTE applies the LTE predicate on the "objectives" field.
+func ObjectivesLTE(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldLTE(FieldObjectives, v))
+}
+
+// ObjectivesContains applies the Contains predicate on the "objectives" field.
+func ObjectivesContains(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldContains(FieldObjectives, v))
+}
+
+// ObjectivesHasPrefix applies the HasPrefix predicate on the "objectives" field.
+func ObjectivesHasPrefix(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldHasPrefix(FieldObjectives, v))
+}
+
+// ObjectivesHasSuffix applies the HasSuffix predicate on the "objectives" field.
+func ObjectivesHasSuffix(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldHasSuffix(FieldObjectives, v))
+}
+
+// ObjectivesEqualFold applies the EqualFold predicate on the "objectives" field.
+func ObjectivesEqualFold(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEqualFold(FieldObjectives, v))
+}
+
+// ObjectivesContainsFold applies the ContainsFold predicate on the "objectives" field.
+func ObjectivesContainsFold(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldContainsFold(FieldObjectives, v))
+}
+
+// RewardsEQ applies the EQ predicate on the "rewards" field.
+func RewardsEQ(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEQ(FieldRewards, v))
+}
+
+// RewardsNEQ applies the NEQ predicate on the "rewards" field.
+func RewardsNEQ(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldNEQ(FieldRewards, v))
+}
+
+// RewardsIn applies the In predicate on the "rewards" field.
+func RewardsIn(vs ...string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldIn(FieldRewards, vs...))
+}
+
+// RewardsNotIn applies the NotIn predicate on the "rewards" field.
+func RewardsNotIn(vs ...string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldNotIn(FieldRewards, vs...))
+}
+
+// RewardsGT applies the GT predicate on the "rewards" field.
+func RewardsGT(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldGT(FieldRewards, v))
+}
+
+// RewardsGTE applies the GTE predicate on the "rewards" field.
+func RewardsGTE(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldGTE(FieldRewards, v))
+}
+
+// RewardsLT applies the LT predicate on the "rewards" field.
+func RewardsLT(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldLT(FieldRewards, v))
+}
+
+// RewardsLTE applies the LTE predicate on the "rewards" field.
+func RewardsLTE(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldLTE(FieldRewards, v))
+}
+
+// RewardsContains applies the Contains predicate on the "rewards" field.
+func RewardsContains(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldContains(FieldRewards, v))
+}
+
+// RewardsHasPrefix applies the HasPrefix predicate on the "rewards" field.
+func RewardsHasPrefix(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldHasPrefix(FieldRewards, v))
+}
+
+// RewardsHasSuffix applies the HasSuffix predicate on the "rewards" field.
+func RewardsHasSuffix(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldHasSuffix(FieldRewards, v))
+}
+
+// RewardsEqualFold applies the EqualFold predicate on the "rewards" field.
+func RewardsEqualFold(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEqualFold(FieldRewards, v))
+}
+
+// RewardsContainsFold applies the ContainsFold predicate on the "rewards" field.
+func RewardsContainsFold(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldContainsFold(FieldRewards, v))
+}
+
+// DueDateEQ applies the EQ predicate on the "due_date" field.
+func DueDateEQ(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEQ(FieldDueDate, v))
+}
+
+// DueDateNEQ applies the NEQ predicate on the "due_date" field.
+func DueDateNEQ(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldNEQ(FieldDueDate, v))
+}
+
+// DueDateIn applies the In predicate on the "due_date" field.
+func DueDateIn(vs ...string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldIn(FieldDueDate, vs...))
+}
+
+// DueDateNotIn applies the NotIn predicate on the "due_date" field.
+func DueDateNotIn(vs ...string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldNotIn(FieldDueDate, vs...))
+}
+
+// DueDateGT applies the GT predicate on the "due_date" field.
+func DueDateGT(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldGT(FieldDueDate, v))
+}
+
+// DueDateGTE applies the GTE predicate on the "due_date" field.
+func DueDateGTE(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldGTE(FieldDueDate, v))
+}
+
+// DueDateLT applies the LT predicate on the "due_date" field.
+func DueDateLT(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldLT(FieldDueDate, v))
+}
+
+// DueDateLTE applies the LTE predicate on the "due_date" field.
+func DueDateLTE(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldLTE(FieldDueDate, v))
+}
+
+// DueDateContains applies the Contains predicate on the "due_date" field.
+func DueDateContains(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldContains(FieldDueDate, v))
+}
+
+// DueDateHasPrefix applies the HasPrefix predicate on the "due_date" field.
+func DueDateHasPrefix(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldHasPrefix(FieldDueDate, v))
+}
+
+// DueDateHasSuffix applies the HasSuffix predicate on the "due_date" field.
+func DueDateHasSuffix(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldHasSuffix(FieldDueDate, v))
+}
+
+// DueDateEqualFold applies the EqualFold predicate on the "due_date" field.
+func DueDateEqualFold(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEqualFold(FieldDueDate, v))
+}
+
+// DueDateContainsFold applies the ContainsFold predicate on the "due_date" field.
+func DueDateContainsFold(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldContainsFold(FieldDueDate, v))
+}
+
+// LinkedNpcIdsEQ applies the EQ predicate on the "linked_npc_ids" field.
+func LinkedNpcIdsEQ(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEQ(FieldLinkedNpcIds, v))
+}
+
+// LinkedNpcIdsNEQ applies the NEQ predicate on the "linked_npc_ids" field.
+func LinkedNpcIdsNEQ(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldNEQ(FieldLinkedNpcIds, v))
+}
+
+// LinkedNpcIdsIn applies the In predicate on the "linked_npc_ids" field.
+func LinkedNpcIdsIn(vs ...string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldIn(FieldLinkedNpcIds, vs...))
+}
+
+// LinkedNpcIdsNotIn applies the NotIn predicate on the "linked_npc_ids" field.
+func LinkedNpcIdsNotIn(vs ...string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldNotIn(FieldLinkedNpcIds, vs...))
+}
+
+// LinkedNpcIdsGT applies the GT predicate on the "linked_npc_ids" field.
+func LinkedNpcIdsGT(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldGT(FieldLinkedNpcIds, v))
+}
+
+// LinkedNpcIdsGTE applies the GTE predicate on the "linked_npc_ids" field.
+func LinkedNpcIdsGTE(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldGTE(FieldLinkedNpcIds, v))
+}
+
+// LinkedNpcIdsLT applies the LT predicate on the "linked_npc_ids" field.
+func LinkedNpcIdsLT(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldLT(FieldLinkedNpcIds, v))
+}
+
+// LinkedNpcIdsLTE applies the LTE predicate on the "linked_npc_ids" field.
+func LinkedNpcIdsLTE(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldLTE(FieldLinkedNpcIds, v))
+}
+
+// LinkedNpcIdsContains applies the Contains predicate on the "linked_npc_ids" field.
+func LinkedNpcIdsContains(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldContains(FieldLinkedNpcIds, v))
+}
+
+// LinkedNpcIdsHasPrefix applies the HasPrefix predicate on the "linked_npc_ids" field.
+func LinkedNpcIdsHasPrefix(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldHasPrefix(FieldLinkedNpcIds, v))
+}
+
+// LinkedNpcIdsHasSuffix applies the HasSuffix predicate on the "linked_npc_ids" field.
+func LinkedNpcIdsHasSuffix(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldHasSuffix(FieldLinkedNpcIds, v))
+}
+
+// LinkedNpcIdsEqualFold applies the EqualFold predicate on the "linked_npc_ids" field.
+func LinkedNpcIdsEqualFold(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEqualFold(FieldLinkedNpcIds, v))
+}
+
+// LinkedNpcIdsContainsFold applies the ContainsFold predicate on the "linked_npc_ids" field.
+func LinkedNpcIdsContainsFold(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldContainsFold(FieldLinkedNpcIds, v))
+}
+
+// LinkedLocationIdsEQ applies the EQ predicate on the "linked_location_ids" field.
+func LinkedLocationIdsEQ(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEQ(FieldLinkedLocationIds, v))
+}
+
+// LinkedLocationIdsNEQ applies the NEQ predicate on the "linked_location_ids" field.
+func LinkedLocationIdsNEQ(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldNEQ(FieldLinkedLocationIds, v))
+}
+
+// LinkedLocationIdsIn applies the In predicate on the "linked_location_ids" field.
+func LinkedLocationIdsIn(vs ...string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldIn(FieldLinkedLocationIds, vs...))
+}
+
+// LinkedLocationIdsNotIn applies the NotIn predicate on the "linked_location_ids" field.
+func LinkedLocationIdsNotIn(vs ...string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldNotIn(FieldLinkedLocationIds, vs...))
+}
+
+// LinkedLocationIdsGT applies the GT predicate on the "linked_location_ids" field.
+func LinkedLocationIdsGT(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldGT(FieldLinkedLocationIds, v))
+}
+
+// LinkedLocationIdsGTE applies the GTE predicate on the "linked_location_ids" field.
+func LinkedLocationIdsGTE(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldGTE(FieldLinkedLocationIds, v))
+}
+
+// LinkedLocationIdsLT applies the LT predicate on the "linked_location_ids" field.
+func LinkedLocationIdsLT(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldLT(FieldLinkedLocationIds, v))
+}
+
+// LinkedLocationIdsLTE applies the LTE predicate on the "linked_location_ids" field.
+func LinkedLocationIdsLTE(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldLTE(FieldLinkedLocationIds, v))
+}
+
+// LinkedLocationIdsContains applies the Contains predicate on the "linked_location_ids" field.
+func LinkedLocationIdsContains(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldContains(FieldLinkedLocationIds, v))
+}
+
+// LinkedLocationIdsHasPrefix applies the HasPrefix predicate on the "linked_location_ids" field.
+func LinkedLocationIdsHasPrefix(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldHasPrefix(FieldLinkedLocationIds, v))
+}
+
+// LinkedLocationIdsHasSuffix applies the HasSuffix predicate on the "linked_location_ids" field.
+func LinkedLocationIdsHasSuffix(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldHasSuffix(FieldLinkedLocationIds, v))
+}
+
+// LinkedLocationIdsEqualFold applies the EqualFold predicate on the "linked_location_ids" field.
+func LinkedLocationIdsEqualFold(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldEqualFold(FieldLinkedLocationIds, v))
+}
+
+// LinkedLocationIdsContainsFold applies the ContainsFold predicate on the "linked_location_ids" field.
+func LinkedLocationIdsContainsFold(v string) predicate.CampaignQuest {
+	return predicate.CampaignQuest(sql.FieldContainsFold(FieldLinkedLocationIds, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

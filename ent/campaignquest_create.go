@@ -76,6 +76,76 @@ func (_c *CampaignQuestCreate) SetNillableNotes(v *string) *CampaignQuestCreate 
 	return _c
 }
 
+// SetObjectives sets the "objectives" field.
+func (_c *CampaignQuestCreate) SetObjectives(v string) *CampaignQuestCreate {
+	_c.mutation.SetObjectives(v)
+	return _c
+}
+
+// SetNillableObjectives sets the "objectives" field if the given value is not nil.
+func (_c *CampaignQuestCreate) SetNillableObjectives(v *string) *CampaignQuestCreate {
+	if v != nil {
+		_c.SetObjectives(*v)
+	}
+	return _c
+}
+
+// SetRewards sets the "rewards" field.
+func (_c *CampaignQuestCreate) SetRewards(v string) *CampaignQuestCreate {
+	_c.mutation.SetRewards(v)
+	return _c
+}
+
+// SetNillableRewards sets the "rewards" field if the given value is not nil.
+func (_c *CampaignQuestCreate) SetNillableRewards(v *string) *CampaignQuestCreate {
+	if v != nil {
+		_c.SetRewards(*v)
+	}
+	return _c
+}
+
+// SetDueDate sets the "due_date" field.
+func (_c *CampaignQuestCreate) SetDueDate(v string) *CampaignQuestCreate {
+	_c.mutation.SetDueDate(v)
+	return _c
+}
+
+// SetNillableDueDate sets the "due_date" field if the given value is not nil.
+func (_c *CampaignQuestCreate) SetNillableDueDate(v *string) *CampaignQuestCreate {
+	if v != nil {
+		_c.SetDueDate(*v)
+	}
+	return _c
+}
+
+// SetLinkedNpcIds sets the "linked_npc_ids" field.
+func (_c *CampaignQuestCreate) SetLinkedNpcIds(v string) *CampaignQuestCreate {
+	_c.mutation.SetLinkedNpcIds(v)
+	return _c
+}
+
+// SetNillableLinkedNpcIds sets the "linked_npc_ids" field if the given value is not nil.
+func (_c *CampaignQuestCreate) SetNillableLinkedNpcIds(v *string) *CampaignQuestCreate {
+	if v != nil {
+		_c.SetLinkedNpcIds(*v)
+	}
+	return _c
+}
+
+// SetLinkedLocationIds sets the "linked_location_ids" field.
+func (_c *CampaignQuestCreate) SetLinkedLocationIds(v string) *CampaignQuestCreate {
+	_c.mutation.SetLinkedLocationIds(v)
+	return _c
+}
+
+// SetNillableLinkedLocationIds sets the "linked_location_ids" field if the given value is not nil.
+func (_c *CampaignQuestCreate) SetNillableLinkedLocationIds(v *string) *CampaignQuestCreate {
+	if v != nil {
+		_c.SetLinkedLocationIds(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *CampaignQuestCreate) SetCreatedAt(v string) *CampaignQuestCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -162,6 +232,26 @@ func (_c *CampaignQuestCreate) defaults() {
 		v := campaignquest.DefaultNotes
 		_c.mutation.SetNotes(v)
 	}
+	if _, ok := _c.mutation.Objectives(); !ok {
+		v := campaignquest.DefaultObjectives
+		_c.mutation.SetObjectives(v)
+	}
+	if _, ok := _c.mutation.Rewards(); !ok {
+		v := campaignquest.DefaultRewards
+		_c.mutation.SetRewards(v)
+	}
+	if _, ok := _c.mutation.DueDate(); !ok {
+		v := campaignquest.DefaultDueDate
+		_c.mutation.SetDueDate(v)
+	}
+	if _, ok := _c.mutation.LinkedNpcIds(); !ok {
+		v := campaignquest.DefaultLinkedNpcIds
+		_c.mutation.SetLinkedNpcIds(v)
+	}
+	if _, ok := _c.mutation.LinkedLocationIds(); !ok {
+		v := campaignquest.DefaultLinkedLocationIds
+		_c.mutation.SetLinkedLocationIds(v)
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := campaignquest.DefaultCreatedAt
 		_c.mutation.SetCreatedAt(v)
@@ -188,6 +278,21 @@ func (_c *CampaignQuestCreate) check() error {
 	}
 	if _, ok := _c.mutation.Notes(); !ok {
 		return &ValidationError{Name: "notes", err: errors.New(`ent: missing required field "CampaignQuest.notes"`)}
+	}
+	if _, ok := _c.mutation.Objectives(); !ok {
+		return &ValidationError{Name: "objectives", err: errors.New(`ent: missing required field "CampaignQuest.objectives"`)}
+	}
+	if _, ok := _c.mutation.Rewards(); !ok {
+		return &ValidationError{Name: "rewards", err: errors.New(`ent: missing required field "CampaignQuest.rewards"`)}
+	}
+	if _, ok := _c.mutation.DueDate(); !ok {
+		return &ValidationError{Name: "due_date", err: errors.New(`ent: missing required field "CampaignQuest.due_date"`)}
+	}
+	if _, ok := _c.mutation.LinkedNpcIds(); !ok {
+		return &ValidationError{Name: "linked_npc_ids", err: errors.New(`ent: missing required field "CampaignQuest.linked_npc_ids"`)}
+	}
+	if _, ok := _c.mutation.LinkedLocationIds(); !ok {
+		return &ValidationError{Name: "linked_location_ids", err: errors.New(`ent: missing required field "CampaignQuest.linked_location_ids"`)}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "CampaignQuest.created_at"`)}
@@ -246,6 +351,26 @@ func (_c *CampaignQuestCreate) createSpec() (*CampaignQuest, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.Notes(); ok {
 		_spec.SetField(campaignquest.FieldNotes, field.TypeString, value)
 		_node.Notes = value
+	}
+	if value, ok := _c.mutation.Objectives(); ok {
+		_spec.SetField(campaignquest.FieldObjectives, field.TypeString, value)
+		_node.Objectives = value
+	}
+	if value, ok := _c.mutation.Rewards(); ok {
+		_spec.SetField(campaignquest.FieldRewards, field.TypeString, value)
+		_node.Rewards = value
+	}
+	if value, ok := _c.mutation.DueDate(); ok {
+		_spec.SetField(campaignquest.FieldDueDate, field.TypeString, value)
+		_node.DueDate = value
+	}
+	if value, ok := _c.mutation.LinkedNpcIds(); ok {
+		_spec.SetField(campaignquest.FieldLinkedNpcIds, field.TypeString, value)
+		_node.LinkedNpcIds = value
+	}
+	if value, ok := _c.mutation.LinkedLocationIds(); ok {
+		_spec.SetField(campaignquest.FieldLinkedLocationIds, field.TypeString, value)
+		_node.LinkedLocationIds = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(campaignquest.FieldCreatedAt, field.TypeString, value)
@@ -381,6 +506,66 @@ func (u *CampaignQuestUpsert) SetNotes(v string) *CampaignQuestUpsert {
 // UpdateNotes sets the "notes" field to the value that was provided on create.
 func (u *CampaignQuestUpsert) UpdateNotes() *CampaignQuestUpsert {
 	u.SetExcluded(campaignquest.FieldNotes)
+	return u
+}
+
+// SetObjectives sets the "objectives" field.
+func (u *CampaignQuestUpsert) SetObjectives(v string) *CampaignQuestUpsert {
+	u.Set(campaignquest.FieldObjectives, v)
+	return u
+}
+
+// UpdateObjectives sets the "objectives" field to the value that was provided on create.
+func (u *CampaignQuestUpsert) UpdateObjectives() *CampaignQuestUpsert {
+	u.SetExcluded(campaignquest.FieldObjectives)
+	return u
+}
+
+// SetRewards sets the "rewards" field.
+func (u *CampaignQuestUpsert) SetRewards(v string) *CampaignQuestUpsert {
+	u.Set(campaignquest.FieldRewards, v)
+	return u
+}
+
+// UpdateRewards sets the "rewards" field to the value that was provided on create.
+func (u *CampaignQuestUpsert) UpdateRewards() *CampaignQuestUpsert {
+	u.SetExcluded(campaignquest.FieldRewards)
+	return u
+}
+
+// SetDueDate sets the "due_date" field.
+func (u *CampaignQuestUpsert) SetDueDate(v string) *CampaignQuestUpsert {
+	u.Set(campaignquest.FieldDueDate, v)
+	return u
+}
+
+// UpdateDueDate sets the "due_date" field to the value that was provided on create.
+func (u *CampaignQuestUpsert) UpdateDueDate() *CampaignQuestUpsert {
+	u.SetExcluded(campaignquest.FieldDueDate)
+	return u
+}
+
+// SetLinkedNpcIds sets the "linked_npc_ids" field.
+func (u *CampaignQuestUpsert) SetLinkedNpcIds(v string) *CampaignQuestUpsert {
+	u.Set(campaignquest.FieldLinkedNpcIds, v)
+	return u
+}
+
+// UpdateLinkedNpcIds sets the "linked_npc_ids" field to the value that was provided on create.
+func (u *CampaignQuestUpsert) UpdateLinkedNpcIds() *CampaignQuestUpsert {
+	u.SetExcluded(campaignquest.FieldLinkedNpcIds)
+	return u
+}
+
+// SetLinkedLocationIds sets the "linked_location_ids" field.
+func (u *CampaignQuestUpsert) SetLinkedLocationIds(v string) *CampaignQuestUpsert {
+	u.Set(campaignquest.FieldLinkedLocationIds, v)
+	return u
+}
+
+// UpdateLinkedLocationIds sets the "linked_location_ids" field to the value that was provided on create.
+func (u *CampaignQuestUpsert) UpdateLinkedLocationIds() *CampaignQuestUpsert {
+	u.SetExcluded(campaignquest.FieldLinkedLocationIds)
 	return u
 }
 
@@ -523,6 +708,76 @@ func (u *CampaignQuestUpsertOne) SetNotes(v string) *CampaignQuestUpsertOne {
 func (u *CampaignQuestUpsertOne) UpdateNotes() *CampaignQuestUpsertOne {
 	return u.Update(func(s *CampaignQuestUpsert) {
 		s.UpdateNotes()
+	})
+}
+
+// SetObjectives sets the "objectives" field.
+func (u *CampaignQuestUpsertOne) SetObjectives(v string) *CampaignQuestUpsertOne {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.SetObjectives(v)
+	})
+}
+
+// UpdateObjectives sets the "objectives" field to the value that was provided on create.
+func (u *CampaignQuestUpsertOne) UpdateObjectives() *CampaignQuestUpsertOne {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.UpdateObjectives()
+	})
+}
+
+// SetRewards sets the "rewards" field.
+func (u *CampaignQuestUpsertOne) SetRewards(v string) *CampaignQuestUpsertOne {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.SetRewards(v)
+	})
+}
+
+// UpdateRewards sets the "rewards" field to the value that was provided on create.
+func (u *CampaignQuestUpsertOne) UpdateRewards() *CampaignQuestUpsertOne {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.UpdateRewards()
+	})
+}
+
+// SetDueDate sets the "due_date" field.
+func (u *CampaignQuestUpsertOne) SetDueDate(v string) *CampaignQuestUpsertOne {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.SetDueDate(v)
+	})
+}
+
+// UpdateDueDate sets the "due_date" field to the value that was provided on create.
+func (u *CampaignQuestUpsertOne) UpdateDueDate() *CampaignQuestUpsertOne {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.UpdateDueDate()
+	})
+}
+
+// SetLinkedNpcIds sets the "linked_npc_ids" field.
+func (u *CampaignQuestUpsertOne) SetLinkedNpcIds(v string) *CampaignQuestUpsertOne {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.SetLinkedNpcIds(v)
+	})
+}
+
+// UpdateLinkedNpcIds sets the "linked_npc_ids" field to the value that was provided on create.
+func (u *CampaignQuestUpsertOne) UpdateLinkedNpcIds() *CampaignQuestUpsertOne {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.UpdateLinkedNpcIds()
+	})
+}
+
+// SetLinkedLocationIds sets the "linked_location_ids" field.
+func (u *CampaignQuestUpsertOne) SetLinkedLocationIds(v string) *CampaignQuestUpsertOne {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.SetLinkedLocationIds(v)
+	})
+}
+
+// UpdateLinkedLocationIds sets the "linked_location_ids" field to the value that was provided on create.
+func (u *CampaignQuestUpsertOne) UpdateLinkedLocationIds() *CampaignQuestUpsertOne {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.UpdateLinkedLocationIds()
 	})
 }
 
@@ -835,6 +1090,76 @@ func (u *CampaignQuestUpsertBulk) SetNotes(v string) *CampaignQuestUpsertBulk {
 func (u *CampaignQuestUpsertBulk) UpdateNotes() *CampaignQuestUpsertBulk {
 	return u.Update(func(s *CampaignQuestUpsert) {
 		s.UpdateNotes()
+	})
+}
+
+// SetObjectives sets the "objectives" field.
+func (u *CampaignQuestUpsertBulk) SetObjectives(v string) *CampaignQuestUpsertBulk {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.SetObjectives(v)
+	})
+}
+
+// UpdateObjectives sets the "objectives" field to the value that was provided on create.
+func (u *CampaignQuestUpsertBulk) UpdateObjectives() *CampaignQuestUpsertBulk {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.UpdateObjectives()
+	})
+}
+
+// SetRewards sets the "rewards" field.
+func (u *CampaignQuestUpsertBulk) SetRewards(v string) *CampaignQuestUpsertBulk {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.SetRewards(v)
+	})
+}
+
+// UpdateRewards sets the "rewards" field to the value that was provided on create.
+func (u *CampaignQuestUpsertBulk) UpdateRewards() *CampaignQuestUpsertBulk {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.UpdateRewards()
+	})
+}
+
+// SetDueDate sets the "due_date" field.
+func (u *CampaignQuestUpsertBulk) SetDueDate(v string) *CampaignQuestUpsertBulk {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.SetDueDate(v)
+	})
+}
+
+// UpdateDueDate sets the "due_date" field to the value that was provided on create.
+func (u *CampaignQuestUpsertBulk) UpdateDueDate() *CampaignQuestUpsertBulk {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.UpdateDueDate()
+	})
+}
+
+// SetLinkedNpcIds sets the "linked_npc_ids" field.
+func (u *CampaignQuestUpsertBulk) SetLinkedNpcIds(v string) *CampaignQuestUpsertBulk {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.SetLinkedNpcIds(v)
+	})
+}
+
+// UpdateLinkedNpcIds sets the "linked_npc_ids" field to the value that was provided on create.
+func (u *CampaignQuestUpsertBulk) UpdateLinkedNpcIds() *CampaignQuestUpsertBulk {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.UpdateLinkedNpcIds()
+	})
+}
+
+// SetLinkedLocationIds sets the "linked_location_ids" field.
+func (u *CampaignQuestUpsertBulk) SetLinkedLocationIds(v string) *CampaignQuestUpsertBulk {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.SetLinkedLocationIds(v)
+	})
+}
+
+// UpdateLinkedLocationIds sets the "linked_location_ids" field to the value that was provided on create.
+func (u *CampaignQuestUpsertBulk) UpdateLinkedLocationIds() *CampaignQuestUpsertBulk {
+	return u.Update(func(s *CampaignQuestUpsert) {
+		s.UpdateLinkedLocationIds()
 	})
 }
 

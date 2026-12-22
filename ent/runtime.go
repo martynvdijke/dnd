@@ -345,12 +345,32 @@ func init() {
 	campaignquestDescNotes := campaignquestFields[5].Descriptor()
 	// campaignquest.DefaultNotes holds the default value on creation for the notes field.
 	campaignquest.DefaultNotes = campaignquestDescNotes.Default.(string)
+	// campaignquestDescObjectives is the schema descriptor for objectives field.
+	campaignquestDescObjectives := campaignquestFields[6].Descriptor()
+	// campaignquest.DefaultObjectives holds the default value on creation for the objectives field.
+	campaignquest.DefaultObjectives = campaignquestDescObjectives.Default.(string)
+	// campaignquestDescRewards is the schema descriptor for rewards field.
+	campaignquestDescRewards := campaignquestFields[7].Descriptor()
+	// campaignquest.DefaultRewards holds the default value on creation for the rewards field.
+	campaignquest.DefaultRewards = campaignquestDescRewards.Default.(string)
+	// campaignquestDescDueDate is the schema descriptor for due_date field.
+	campaignquestDescDueDate := campaignquestFields[8].Descriptor()
+	// campaignquest.DefaultDueDate holds the default value on creation for the due_date field.
+	campaignquest.DefaultDueDate = campaignquestDescDueDate.Default.(string)
+	// campaignquestDescLinkedNpcIds is the schema descriptor for linked_npc_ids field.
+	campaignquestDescLinkedNpcIds := campaignquestFields[9].Descriptor()
+	// campaignquest.DefaultLinkedNpcIds holds the default value on creation for the linked_npc_ids field.
+	campaignquest.DefaultLinkedNpcIds = campaignquestDescLinkedNpcIds.Default.(string)
+	// campaignquestDescLinkedLocationIds is the schema descriptor for linked_location_ids field.
+	campaignquestDescLinkedLocationIds := campaignquestFields[10].Descriptor()
+	// campaignquest.DefaultLinkedLocationIds holds the default value on creation for the linked_location_ids field.
+	campaignquest.DefaultLinkedLocationIds = campaignquestDescLinkedLocationIds.Default.(string)
 	// campaignquestDescCreatedAt is the schema descriptor for created_at field.
-	campaignquestDescCreatedAt := campaignquestFields[6].Descriptor()
+	campaignquestDescCreatedAt := campaignquestFields[11].Descriptor()
 	// campaignquest.DefaultCreatedAt holds the default value on creation for the created_at field.
 	campaignquest.DefaultCreatedAt = campaignquestDescCreatedAt.Default.(string)
 	// campaignquestDescUpdatedAt is the schema descriptor for updated_at field.
-	campaignquestDescUpdatedAt := campaignquestFields[7].Descriptor()
+	campaignquestDescUpdatedAt := campaignquestFields[12].Descriptor()
 	// campaignquest.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	campaignquest.DefaultUpdatedAt = campaignquestDescUpdatedAt.Default.(string)
 	campaignrecapFields := schema.CampaignRecap{}.Fields()

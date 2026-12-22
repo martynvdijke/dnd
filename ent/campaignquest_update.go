@@ -98,6 +98,76 @@ func (_u *CampaignQuestUpdate) SetNillableNotes(v *string) *CampaignQuestUpdate 
 	return _u
 }
 
+// SetObjectives sets the "objectives" field.
+func (_u *CampaignQuestUpdate) SetObjectives(v string) *CampaignQuestUpdate {
+	_u.mutation.SetObjectives(v)
+	return _u
+}
+
+// SetNillableObjectives sets the "objectives" field if the given value is not nil.
+func (_u *CampaignQuestUpdate) SetNillableObjectives(v *string) *CampaignQuestUpdate {
+	if v != nil {
+		_u.SetObjectives(*v)
+	}
+	return _u
+}
+
+// SetRewards sets the "rewards" field.
+func (_u *CampaignQuestUpdate) SetRewards(v string) *CampaignQuestUpdate {
+	_u.mutation.SetRewards(v)
+	return _u
+}
+
+// SetNillableRewards sets the "rewards" field if the given value is not nil.
+func (_u *CampaignQuestUpdate) SetNillableRewards(v *string) *CampaignQuestUpdate {
+	if v != nil {
+		_u.SetRewards(*v)
+	}
+	return _u
+}
+
+// SetDueDate sets the "due_date" field.
+func (_u *CampaignQuestUpdate) SetDueDate(v string) *CampaignQuestUpdate {
+	_u.mutation.SetDueDate(v)
+	return _u
+}
+
+// SetNillableDueDate sets the "due_date" field if the given value is not nil.
+func (_u *CampaignQuestUpdate) SetNillableDueDate(v *string) *CampaignQuestUpdate {
+	if v != nil {
+		_u.SetDueDate(*v)
+	}
+	return _u
+}
+
+// SetLinkedNpcIds sets the "linked_npc_ids" field.
+func (_u *CampaignQuestUpdate) SetLinkedNpcIds(v string) *CampaignQuestUpdate {
+	_u.mutation.SetLinkedNpcIds(v)
+	return _u
+}
+
+// SetNillableLinkedNpcIds sets the "linked_npc_ids" field if the given value is not nil.
+func (_u *CampaignQuestUpdate) SetNillableLinkedNpcIds(v *string) *CampaignQuestUpdate {
+	if v != nil {
+		_u.SetLinkedNpcIds(*v)
+	}
+	return _u
+}
+
+// SetLinkedLocationIds sets the "linked_location_ids" field.
+func (_u *CampaignQuestUpdate) SetLinkedLocationIds(v string) *CampaignQuestUpdate {
+	_u.mutation.SetLinkedLocationIds(v)
+	return _u
+}
+
+// SetNillableLinkedLocationIds sets the "linked_location_ids" field if the given value is not nil.
+func (_u *CampaignQuestUpdate) SetNillableLinkedLocationIds(v *string) *CampaignQuestUpdate {
+	if v != nil {
+		_u.SetLinkedLocationIds(*v)
+	}
+	return _u
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_u *CampaignQuestUpdate) SetCreatedAt(v string) *CampaignQuestUpdate {
 	_u.mutation.SetCreatedAt(v)
@@ -200,6 +270,21 @@ func (_u *CampaignQuestUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if value, ok := _u.mutation.Notes(); ok {
 		_spec.SetField(campaignquest.FieldNotes, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Objectives(); ok {
+		_spec.SetField(campaignquest.FieldObjectives, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Rewards(); ok {
+		_spec.SetField(campaignquest.FieldRewards, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DueDate(); ok {
+		_spec.SetField(campaignquest.FieldDueDate, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.LinkedNpcIds(); ok {
+		_spec.SetField(campaignquest.FieldLinkedNpcIds, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.LinkedLocationIds(); ok {
+		_spec.SetField(campaignquest.FieldLinkedLocationIds, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CreatedAt(); ok {
 		_spec.SetField(campaignquest.FieldCreatedAt, field.TypeString, value)
@@ -322,6 +407,76 @@ func (_u *CampaignQuestUpdateOne) SetNotes(v string) *CampaignQuestUpdateOne {
 func (_u *CampaignQuestUpdateOne) SetNillableNotes(v *string) *CampaignQuestUpdateOne {
 	if v != nil {
 		_u.SetNotes(*v)
+	}
+	return _u
+}
+
+// SetObjectives sets the "objectives" field.
+func (_u *CampaignQuestUpdateOne) SetObjectives(v string) *CampaignQuestUpdateOne {
+	_u.mutation.SetObjectives(v)
+	return _u
+}
+
+// SetNillableObjectives sets the "objectives" field if the given value is not nil.
+func (_u *CampaignQuestUpdateOne) SetNillableObjectives(v *string) *CampaignQuestUpdateOne {
+	if v != nil {
+		_u.SetObjectives(*v)
+	}
+	return _u
+}
+
+// SetRewards sets the "rewards" field.
+func (_u *CampaignQuestUpdateOne) SetRewards(v string) *CampaignQuestUpdateOne {
+	_u.mutation.SetRewards(v)
+	return _u
+}
+
+// SetNillableRewards sets the "rewards" field if the given value is not nil.
+func (_u *CampaignQuestUpdateOne) SetNillableRewards(v *string) *CampaignQuestUpdateOne {
+	if v != nil {
+		_u.SetRewards(*v)
+	}
+	return _u
+}
+
+// SetDueDate sets the "due_date" field.
+func (_u *CampaignQuestUpdateOne) SetDueDate(v string) *CampaignQuestUpdateOne {
+	_u.mutation.SetDueDate(v)
+	return _u
+}
+
+// SetNillableDueDate sets the "due_date" field if the given value is not nil.
+func (_u *CampaignQuestUpdateOne) SetNillableDueDate(v *string) *CampaignQuestUpdateOne {
+	if v != nil {
+		_u.SetDueDate(*v)
+	}
+	return _u
+}
+
+// SetLinkedNpcIds sets the "linked_npc_ids" field.
+func (_u *CampaignQuestUpdateOne) SetLinkedNpcIds(v string) *CampaignQuestUpdateOne {
+	_u.mutation.SetLinkedNpcIds(v)
+	return _u
+}
+
+// SetNillableLinkedNpcIds sets the "linked_npc_ids" field if the given value is not nil.
+func (_u *CampaignQuestUpdateOne) SetNillableLinkedNpcIds(v *string) *CampaignQuestUpdateOne {
+	if v != nil {
+		_u.SetLinkedNpcIds(*v)
+	}
+	return _u
+}
+
+// SetLinkedLocationIds sets the "linked_location_ids" field.
+func (_u *CampaignQuestUpdateOne) SetLinkedLocationIds(v string) *CampaignQuestUpdateOne {
+	_u.mutation.SetLinkedLocationIds(v)
+	return _u
+}
+
+// SetNillableLinkedLocationIds sets the "linked_location_ids" field if the given value is not nil.
+func (_u *CampaignQuestUpdateOne) SetNillableLinkedLocationIds(v *string) *CampaignQuestUpdateOne {
+	if v != nil {
+		_u.SetLinkedLocationIds(*v)
 	}
 	return _u
 }
@@ -458,6 +613,21 @@ func (_u *CampaignQuestUpdateOne) sqlSave(ctx context.Context) (_node *CampaignQ
 	}
 	if value, ok := _u.mutation.Notes(); ok {
 		_spec.SetField(campaignquest.FieldNotes, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Objectives(); ok {
+		_spec.SetField(campaignquest.FieldObjectives, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Rewards(); ok {
+		_spec.SetField(campaignquest.FieldRewards, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DueDate(); ok {
+		_spec.SetField(campaignquest.FieldDueDate, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.LinkedNpcIds(); ok {
+		_spec.SetField(campaignquest.FieldLinkedNpcIds, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.LinkedLocationIds(); ok {
+		_spec.SetField(campaignquest.FieldLinkedLocationIds, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CreatedAt(); ok {
 		_spec.SetField(campaignquest.FieldCreatedAt, field.TypeString, value)

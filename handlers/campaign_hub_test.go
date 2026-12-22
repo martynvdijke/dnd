@@ -631,3 +631,154 @@ func TestCampaignLocationRetarget(t *testing.T) {
 	// Outsider still forbidden.
 	testutil.AssertStatus(t, testutil.PutJSON(t, outsider, fmt.Sprintf("/api/campaign-locations/%d", row1ID), map[string]any{"location_id": 1}), 403)
 }
+
+func TestCampaignQuestTrackerMetadata(t *testing.T) {
+	testutil.NewDB(t)
+	defer testutil.CloseDB(t)
+	testutil.SeedUser(t, 1, "owner", "admin")
+	testutil.SeedCampaign(t, 1, "Quest Tracker", "Party", 1)
+
+	r := testutil.NewRouter(func(auth *gin.RouterGroup) {
+		auth.GET("/campaigns/:id/quests", ListCampaignQuests)
+		auth.POST("/campaigns/:id/quests", CreateCampaignQuest)
+		auth.PUT("/campaign-quests/:id", UpdateCampaignQuest)
+	})
+
+	objectives := `[{"text":"Find key","done":false},{"text":"Open gate","done":true}]`
+	rewards := "100 gold"
+	dueDate := "2026-12-31"
+	linkedNPCs := "[1,2,3]"
+	linkedLocations := "[4,5]"
+	w := testutil.PostJSON(t, r, "/api/campaigns/1/quests", map[string]any{
+		"name": "Enriched", "description": "desc", "status": "open", "notes": "n",
+		"objectives": objectives, "rewards": rewards, "due_date": dueDate,
+		"linked_npc_ids": linkedNPCs, "linked_location_ids": linkedLocations,
+	})
+	testutil.AssertStatus(t, w, 201)
+	var quest map[string]any
+	testutil.ParseJSON(t, w, &quest)
+	questID := int64(quest["id"].(float64))
+	if quest["objectives"] != objectives || quest["rewards"] != rewards || quest["due_date"] != dueDate ||
+		quest["linked_npc_ids"] != linkedNPCs || quest["linked_location_ids"] != linkedLocations {
+		t.Fatalf("unexpected created quest metadata: %+v", quest)
+	}
+
+	// List returns the stored metadata.
+	w = testutil.Get(t, r, "/api/campaigns/1/quests")
+	testutil.AssertStatus(t, w, 200)
+	var list []map[string]any
+	testutil.ParseJSON(t, w, &list)
+	if len(list) != 1 || list[0]["objectives"] != objectives || list[0]["rewards"] != rewards ||
+		list[0]["due_date"] != dueDate || list[0]["linked_npc_ids"] != linkedNPCs ||
+		list[0]["linked_location_ids"] != linkedLocations {
+		t.Fatalf("unexpected listed quest metadata: %+v", list)
+	}
+
+	// Minimal create defaults.
+	w = testutil.PostJSON(t, r, "/api/campaigns/1/quests", map[string]any{"name": "Minimal"})
+	testutil.AssertStatus(t, w, 201)
+	var minimal map[string]any
+	testutil.ParseJSON(t, w, &minimal)
+	if minimal["objectives"] != "[]" || minimal["linked_npc_ids"] != "[]" || minimal["linked_location_ids"] != "[]" ||
+		minimal["rewards"] != "" || minimal["due_date"] != "" {
+		t.Fatalf("unexpected default quest metadata: %+v", minimal)
+	}
+
+	// Partial update preserves other metadata.
+	w = testutil.PutJSON(t, r, fmt.Sprintf("/api/campaign-quests/%d", questID), map[string]any{"rewards": "200 gold"})
+	testutil.AssertStatus(t, w, 200)
+	testutil.ParseJSON(t, w, &quest)
+	if quest["rewards"] != "200 gold" || quest["objectives"] != objectives || quest["due_date"] != dueDate ||
+		quest["linked_npc_ids"] != linkedNPCs || quest["linked_location_ids"] != linkedLocations {
+		t.Fatalf("partial update changed other metadata: %+v", quest)
+	}
+
+	// Full metadata update persists.
+	newObjectives := `[{"text":"New objective","done":true}]`
+	newDueDate := "2027-01-15"
+	w = testutil.PutJSON(t, r, fmt.Sprintf("/api/campaign-quests/%d", questID), map[string]any{
+		"objectives": newObjectives, "rewards": "500 gold", "due_date": newDueDate,
+		"linked_npc_ids": "[9]", "linked_location_ids": "[8,7]",
+	})
+	testutil.AssertStatus(t, w, 200)
+	testutil.ParseJSON(t, w, &quest)
+	if quest["objectives"] != newObjectives || quest["rewards"] != "500 gold" || quest["due_date"] != newDueDate ||
+		quest["linked_npc_ids"] != "[9]" || quest["linked_location_ids"] != "[8,7]" {
+		t.Fatalf("unexpected updated quest metadata: %+v", quest)
+	}
+	w = testutil.Get(t, r, "/api/campaigns/1/quests")
+	testutil.ParseJSON(t, w, &list)
+	found := false
+	for _, row := range list {
+		if int64(row["id"].(float64)) == questID {
+			found = true
+			if row["objectives"] != newObjectives || row["rewards"] != "500 gold" || row["due_date"] != newDueDate ||
+				row["linked_npc_ids"] != "[9]" || row["linked_location_ids"] != "[8,7]" {
+				t.Fatalf("posted update not listed: %+v", row)
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("updated quest missing from list")
+	}
+
+	// Empty JSON-array fields normalize to "[]".
+	w = testutil.PutJSON(t, r, fmt.Sprintf("/api/campaign-quests/%d", questID), map[string]any{
+		"objectives": "  ", "linked_npc_ids": "", "linked_location_ids": "",
+	})
+	testutil.AssertStatus(t, w, 200)
+	testutil.ParseJSON(t, w, &quest)
+	if quest["objectives"] != "[]" || quest["linked_npc_ids"] != "[]" || quest["linked_location_ids"] != "[]" {
+		t.Fatalf("empty arrays not normalized: %+v", quest)
+	}
+
+	// Invalid payloads return 400 and leave the quest unchanged.
+	before := map[string]any{}
+	for k, v := range quest {
+		before[k] = v
+	}
+	invalidUpdates := []map[string]any{
+		{"objectives": `{"text":"not array"}`},
+		{"objectives": `[{"text":123}]`},
+		{"objectives": `[{"done":true}]`},
+		{"objectives": `not-json`},
+		{"linked_npc_ids": `not-json`},
+		{"linked_npc_ids": `{"a":1}`},
+		{"linked_npc_ids": `[1,"x"]`},
+		{"linked_npc_ids": `[null]`},
+		{"linked_location_ids": `["bad"]`},
+		{"due_date": `31-12-2026`},
+		{"due_date": `2026-13-40`},
+	}
+	for _, body := range invalidUpdates {
+		w = testutil.PutJSON(t, r, fmt.Sprintf("/api/campaign-quests/%d", questID), body)
+		testutil.AssertStatus(t, w, 400)
+	}
+	w = testutil.Get(t, r, "/api/campaigns/1/quests")
+	testutil.ParseJSON(t, w, &list)
+	for _, row := range list {
+		if int64(row["id"].(float64)) == questID {
+			for _, key := range []string{"objectives", "rewards", "due_date", "linked_npc_ids", "linked_location_ids"} {
+				if row[key] != before[key] {
+					t.Fatalf("invalid update changed %s: got %v want %v", key, row[key], before[key])
+				}
+			}
+		}
+	}
+
+	// Invalid create payloads are rejected too.
+	beforeCount := len(list)
+	for _, body := range []map[string]any{
+		{"name": "Bad", "objectives": `[{"text":1}]`},
+		{"name": "Bad", "linked_npc_ids": `[null]`},
+		{"name": "Bad", "linked_location_ids": `[1.5]`},
+		{"name": "Bad", "due_date": `not-a-date`},
+	} {
+		testutil.AssertStatus(t, testutil.PostJSON(t, r, "/api/campaigns/1/quests", body), 400)
+	}
+	w = testutil.Get(t, r, "/api/campaigns/1/quests")
+	testutil.ParseJSON(t, w, &list)
+	if len(list) != beforeCount {
+		t.Fatalf("invalid create changed quest count: got %d want %d", len(list), beforeCount)
+	}
+}

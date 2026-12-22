@@ -1,6 +1,6 @@
 import { showView } from './navigation';
 import { api } from './lib/api';
-import { esc } from './lib/dom';
+import { esc, showModal, hideModal, toast } from './lib/dom';
 import { expose } from './lib/expose';
 import { currentCampaign } from './lib/state';
 import { FilePicker } from './file-picker';
@@ -72,7 +72,11 @@ export async function showWorld(): Promise<void> {
 
     let html = `<div class="d-flex justify-content-between align-items-center mb-2">
       <small class="text-muted">${mapImage ? esc(mapInfo!.name) : 'Parchment world'}</small>
-      <span>${mapImage ? `<button class="btn btn-sm btn-outline-secondary me-1" onclick="removeWorldMap()">Remove</button>` : ''}<button class="btn btn-sm btn-outline-primary" onclick="setWorldMap()"><i class="fa-solid fa-upload me-1"></i>${mapImage ? 'Change map' : 'Upload world map'}</button></span>
+      <span>
+        <button class="btn btn-sm btn-outline-gold me-1" data-testid="world-location-add" onclick="showWorldLocationModal()"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Add place</button>
+        ${mapImage ? `<button class="btn btn-sm btn-outline-secondary me-1" onclick="removeWorldMap()">Remove</button>` : ''}
+        <button class="btn btn-sm btn-outline-primary" onclick="setWorldMap()"><i class="fa-solid fa-upload me-1"></i>${mapImage ? 'Change map' : 'Upload world map'}</button>
+      </span>
     </div>`;
     html += `<div id="worldMapContainer" style="height:380px;border-radius:8px;border:1px solid var(--border-light);margin-bottom:1rem"></div>`;
     // Directory grouped by type
@@ -81,7 +85,7 @@ export async function showWorld(): Promise<void> {
       html += `<div class="col-md-4"><h6 class="text-capitalize"><i class="fa-solid fa-location-dot me-1"></i>${esc(type)} (${items.length})</h6><div class="list-group list-group-flush">`;
       for (const l of items) {
         const count = tl.filter((e: any) => e.linked_entity_type === 'location' && String(e.linked_entity_id) === String(l.id)).length;
-        html += `<button class="list-group-item list-group-item-action py-2" onclick="showPlaceDetail(${l.id})"><span class="fw-bold small">${esc(l.name)}</span>${count ? ` <span class="badge bg-secondary ms-1">${count} events</span>` : ''}${l.description ? `<br><small class="text-muted">${esc(l.description).substring(0, 80)}</small>` : ''}</button>`;
+        html += `<button class="list-group-item list-group-item-action py-2" data-testid="world-location-item" onclick="showPlaceDetail(${l.id})"><span class="fw-bold small">${esc(l.name)}</span>${count ? ` <span class="badge bg-secondary ms-1">${count} events</span>` : ''}${l.description ? `<br><small class="text-muted">${esc(l.description).substring(0, 80)}</small>` : ''}</button>`;
       }
       html += `</div></div>`;
     }
@@ -142,15 +146,22 @@ expose('removeWorldMap', async function (): Promise<void> {
   await showWorld();
 });
 
-expose('showPlaceDetail', async function (id: number): Promise<void> {
+export async function showPlaceDetail(id: number): Promise<void> {
   const locs: any[] = (window as any).__worldLocs || [];
   const events: any[] = (window as any).__worldEvents || [];
   const loc = locs.find((l: any) => l.id === id);
-  const detail = document.getElementById('worldPlaceDetail')!;
+  const detail = document.getElementById('worldPlaceDetail');
+  if (!detail) return;
   if (!loc) { detail.innerHTML = '<p class="text-muted">Place not found.</p>'; return; }
   const linked = events.filter((e: any) => e.linked_entity_type === 'location' && String(e.linked_entity_id) === String(id));
-  detail.innerHTML = `<div class="card"><div class="card-body"><h5>${esc(loc.name)} <small class="text-muted">${esc(loc.type)}</small></h5>${loc.description ? `<p class="small">${esc(loc.description)}</p>` : ''}${loc.latitude != null ? `<p class="small text-muted">${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)}</p>` : ''}<h6 class="mt-3">Timeline events (${linked.length})</h6>${linked.length ? linked.map((e: any) => `<div class="border-bottom py-1"><span class="fw-bold small">${esc(e.title)}</span> <small class="text-muted">${esc(e.event_date || '')} · ${esc(e.event_type || '')}</small>${e.description ? `<br><small>${esc(e.description)}</small>` : ''}</div>`).join('') : '<p class="small text-muted">No linked events.</p>'}<div id="placeRecapBacklinks" class="mt-3"><small class="text-muted">Loading session write-ups...</small></div></div></div>`;
-  detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const coords = loc.latitude != null && loc.longitude != null
+    ? `<p class="small text-muted">${Number(loc.latitude).toFixed(4)}, ${Number(loc.longitude).toFixed(4)}</p>`
+    : '';
+  detail.innerHTML = `<div class="card"><div class="card-body"><div class="d-flex justify-content-between align-items-start gap-2"><h5 class="mb-1">${esc(loc.name)} <small class="text-muted">${esc(loc.type)}</small></h5><div class="d-flex gap-1">
+      <button class="btn btn-sm btn-outline-primary" data-testid="world-location-edit" onclick="showWorldLocationModal(${loc.id})" aria-label="Edit place ${esc(loc.name || '')}" title="Edit place"><i class="fa-solid fa-pen me-1" aria-hidden="true"></i>Edit</button>
+      <button class="btn btn-sm btn-outline-danger" data-testid="world-location-delete" onclick="deleteWorldLocation(${loc.id})" aria-label="Delete place ${esc(loc.name || '')}" title="Delete place"><i class="fa-solid fa-trash me-1" aria-hidden="true"></i>Delete</button>
+    </div></div>${loc.description ? `<p class="small">${esc(loc.description)}</p>` : ''}${coords}<h6 class="mt-3">Timeline events (${linked.length})</h6>${linked.length ? linked.map((e: any) => `<div class="border-bottom py-1"><span class="fw-bold small">${esc(e.title)}</span> <small class="text-muted">${esc(e.event_date || '')} · ${esc(e.event_type || '')}</small>${e.description ? `<br><small>${esc(e.description)}</small>` : ''}</div>`).join('') : '<p class="small text-muted">No linked events.</p>'}<div id="placeRecapBacklinks" class="mt-3"><small class="text-muted">Loading session write-ups...</small></div></div></div>`;
+  detail.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
   // Backlinks: recaps that link to this location
   try {
     const data: any = await api('GET', `/api/links/location/${id}`);
@@ -164,4 +175,87 @@ expose('showPlaceDetail', async function (id: number): Promise<void> {
     const c = document.getElementById('placeRecapBacklinks');
     if (c) c.innerHTML = '';
   }
-});
+}
+
+export async function showWorldLocationModal(id?: number): Promise<void> {
+  let locs: any[] = [];
+  try {
+    const res = await api('GET', '/api/locations');
+    locs = Array.isArray(res) ? res : [];
+  } catch {
+    locs = (window as any).__worldLocs || [];
+  }
+  const existing = id != null ? (locs as any[]).find((l: any) => Number(l.id) === Number(id)) : null;
+  const parentOptions = locs
+    .filter((l: any) => id == null || Number(l.id) !== Number(id))
+    .map((l: any) => `<option value="${l.id}" ${existing && Number(existing.parent_id) === Number(l.id) ? 'selected' : ''}>${esc(l.name)}</option>`)
+    .join('');
+  const value = (v: any) => (v == null ? '' : esc(String(v)));
+  showModal(id != null ? 'Edit Place' : 'Add Place', `
+    <div class="mb-3"><label class="form-label" for="worldLocationName">Name</label>
+      <input id="worldLocationName" class="form-control" value="${value(existing?.name)}" required></div>
+    <div class="mb-3"><label class="form-label" for="worldLocationType">Type</label>
+      <input id="worldLocationType" class="form-control" placeholder="region" value="${value(existing?.type || 'region')}"></div>
+    <div class="mb-3"><label class="form-label" for="worldLocationDescription">Description</label>
+      <textarea id="worldLocationDescription" class="form-control" rows="3">${value(existing?.description)}</textarea></div>
+    <div class="mb-3"><label class="form-label" for="worldLocationParent">Parent place</label>
+      <select id="worldLocationParent" class="form-select">
+        <option value="">None</option>
+        ${parentOptions}
+      </select></div>
+    <div class="row g-2 mb-3">
+      <div class="col-6"><label class="form-label" for="worldLocationLatitude">Latitude</label>
+        <input id="worldLocationLatitude" type="number" step="any" class="form-control" value="${value(existing?.latitude)}"></div>
+      <div class="col-6"><label class="form-label" for="worldLocationLongitude">Longitude</label>
+        <input id="worldLocationLongitude" type="number" step="any" class="form-control" value="${value(existing?.longitude)}"></div>
+    </div>
+    <button class="btn btn-gold w-100" data-testid="world-location-save" onclick="saveWorldLocation(${id ?? ''})"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>${id != null ? 'Save Place' : 'Add Place'}</button>
+  `);
+}
+
+export async function saveWorldLocation(id?: number): Promise<void> {
+  const name = ((document.getElementById('worldLocationName') as HTMLInputElement | null)?.value || '').trim();
+  if (!name) { toast('Place name is required', true); return; }
+  const type = ((document.getElementById('worldLocationType') as HTMLInputElement | null)?.value || '').trim() || 'region';
+  const description = (document.getElementById('worldLocationDescription') as HTMLTextAreaElement | null)?.value || '';
+  const parentRaw = (document.getElementById('worldLocationParent') as HTMLSelectElement | null)?.value || '';
+  const latRaw = ((document.getElementById('worldLocationLatitude') as HTMLInputElement | null)?.value || '').trim();
+  const lngRaw = ((document.getElementById('worldLocationLongitude') as HTMLInputElement | null)?.value || '').trim();
+  const payload: any = {
+    name,
+    type,
+    description,
+    parent_id: parentRaw ? Number(parentRaw) : null,
+    latitude: latRaw !== '' && Number.isFinite(Number(latRaw)) ? Number(latRaw) : null,
+    longitude: lngRaw !== '' && Number.isFinite(Number(lngRaw)) ? Number(lngRaw) : null,
+  };
+  try {
+    if (id != null) {
+      await api('PUT', `/api/locations/${id}`, payload);
+    } else {
+      await api('POST', '/api/locations', payload);
+    }
+    hideModal();
+    toast(id != null ? 'Place updated' : 'Place created');
+    await showWorld();
+    if (id != null) await showPlaceDetail(id);
+  } catch (e: any) {
+    toast(e?.message || 'Failed to save place', true);
+  }
+}
+
+export async function deleteWorldLocation(id: number): Promise<void> {
+  if (typeof confirm === 'function' && !confirm('Delete this place? This cannot be undone.')) return;
+  try {
+    await api('DELETE', `/api/locations/${id}`);
+    toast('Place deleted');
+    await showWorld();
+  } catch (e: any) {
+    toast(e?.message || 'Failed to delete place', true);
+  }
+}
+
+expose('showPlaceDetail', showPlaceDetail);
+expose('showWorldLocationModal', showWorldLocationModal);
+expose('saveWorldLocation', saveWorldLocation);
+expose('deleteWorldLocation', deleteWorldLocation);

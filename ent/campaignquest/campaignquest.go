@@ -22,6 +22,16 @@ const (
 	FieldStatus = "status"
 	// FieldNotes holds the string denoting the notes field in the database.
 	FieldNotes = "notes"
+	// FieldObjectives holds the string denoting the objectives field in the database.
+	FieldObjectives = "objectives"
+	// FieldRewards holds the string denoting the rewards field in the database.
+	FieldRewards = "rewards"
+	// FieldDueDate holds the string denoting the due_date field in the database.
+	FieldDueDate = "due_date"
+	// FieldLinkedNpcIds holds the string denoting the linked_npc_ids field in the database.
+	FieldLinkedNpcIds = "linked_npc_ids"
+	// FieldLinkedLocationIds holds the string denoting the linked_location_ids field in the database.
+	FieldLinkedLocationIds = "linked_location_ids"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -47,6 +57,11 @@ var Columns = []string{
 	FieldDescription,
 	FieldStatus,
 	FieldNotes,
+	FieldObjectives,
+	FieldRewards,
+	FieldDueDate,
+	FieldLinkedNpcIds,
+	FieldLinkedLocationIds,
 	FieldCreatedAt,
 	FieldUpdatedAt,
 }
@@ -68,6 +83,16 @@ var (
 	DefaultStatus string
 	// DefaultNotes holds the default value on creation for the "notes" field.
 	DefaultNotes string
+	// DefaultObjectives holds the default value on creation for the "objectives" field.
+	DefaultObjectives string
+	// DefaultRewards holds the default value on creation for the "rewards" field.
+	DefaultRewards string
+	// DefaultDueDate holds the default value on creation for the "due_date" field.
+	DefaultDueDate string
+	// DefaultLinkedNpcIds holds the default value on creation for the "linked_npc_ids" field.
+	DefaultLinkedNpcIds string
+	// DefaultLinkedLocationIds holds the default value on creation for the "linked_location_ids" field.
+	DefaultLinkedLocationIds string
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt string
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -105,6 +130,31 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 // ByNotes orders the results by the notes field.
 func ByNotes(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldNotes, opts...).ToFunc()
+}
+
+// ByObjectives orders the results by the objectives field.
+func ByObjectives(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldObjectives, opts...).ToFunc()
+}
+
+// ByRewards orders the results by the rewards field.
+func ByRewards(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRewards, opts...).ToFunc()
+}
+
+// ByDueDate orders the results by the due_date field.
+func ByDueDate(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDueDate, opts...).ToFunc()
+}
+
+// ByLinkedNpcIds orders the results by the linked_npc_ids field.
+func ByLinkedNpcIds(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLinkedNpcIds, opts...).ToFunc()
+}
+
+// ByLinkedLocationIds orders the results by the linked_location_ids field.
+func ByLinkedLocationIds(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLinkedLocationIds, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

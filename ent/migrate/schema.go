@@ -461,6 +461,11 @@ var (
 		{Name: "description", Type: field.TypeString, Default: ""},
 		{Name: "status", Type: field.TypeString, Default: "open"},
 		{Name: "notes", Type: field.TypeString, Default: ""},
+		{Name: "objectives", Type: field.TypeString, Default: "[]"},
+		{Name: "rewards", Type: field.TypeString, Default: ""},
+		{Name: "due_date", Type: field.TypeString, Default: ""},
+		{Name: "linked_npc_ids", Type: field.TypeString, Default: "[]"},
+		{Name: "linked_location_ids", Type: field.TypeString, Default: "[]"},
 		{Name: "created_at", Type: field.TypeString, Default: ""},
 		{Name: "updated_at", Type: field.TypeString, Default: ""},
 		{Name: "campaign_id", Type: field.TypeInt64},
@@ -473,7 +478,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "campaign_quests_campaigns_campaign_quests",
-				Columns:    []*schema.Column{CampaignQuestsColumns[7]},
+				Columns:    []*schema.Column{CampaignQuestsColumns[12]},
 				RefColumns: []*schema.Column{CampaignsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -482,7 +487,7 @@ var (
 			{
 				Name:    "campaignquest_campaign_id",
 				Unique:  false,
-				Columns: []*schema.Column{CampaignQuestsColumns[7]},
+				Columns: []*schema.Column{CampaignQuestsColumns[12]},
 			},
 			{
 				Name:    "campaignquest_status",

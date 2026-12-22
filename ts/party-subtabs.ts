@@ -42,6 +42,84 @@ const HISTORY_ICONS: Record<string, string> = {
 let hubCache: any = null;
 let sharedQuestCache: any[] = [];
 let campaignLocationsCache: any[] = [];
+let campaignNpcCache: any[] = [];
+let personalNpcCache: any[] = [];
+let worldLocationsCache: any[] = [];
+let campaignMapsCache: any[] = [];
+let mapModalImageUrl = '';
+const MAP_DEFAULT_WIDTH = 1000;
+const MAP_DEFAULT_HEIGHT = 800;
+const MAP_DEFAULT_GRID_SIZE = 50;
+const MAP_DEFAULT_GRID_UNITS = 'ft';
+const FOG_ROWS = 8;
+const FOG_COLS = 12;
+let mapManagerState: { map: any; pins: any[]; fog: number[][]; pick: { x: number; y: number } | null } | null = null;
+let sharedQuestObjectivesDraft: Array<{ text: string; done: boolean }> = [];
+
+function parseJsonArray(raw: any): any[] {
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function parseObjectives(raw: any): Array<{ text: string; done: boolean }> {
+  return parseJsonArray(raw).map((o: any) => {
+    if (typeof o === 'string') return { text: o, done: false };
+    if (o && typeof o === 'object') return { text: String(o.text ?? ''), done: !!o.done };
+    return { text: String(o ?? ''), done: false };
+  });
+}
+
+function parseIdList(raw: any): number[] {
+  return parseJsonArray(raw)
+    .map((v: any) => Number(v))
+    .filter((n: number) => Number.isFinite(n));
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function normalizeFog(raw: any, rows = FOG_ROWS, cols = FOG_COLS): number[][] {
+  let parsed: any = raw;
+  if (typeof raw === 'string') {
+    try { parsed = JSON.parse(raw); } catch { parsed = null; }
+  }
+  const grid: number[][] = Array.from({ length: rows }, () => Array(cols).fill(0));
+  if (Array.isArray(parsed)) {
+    for (let r = 0; r < Math.min(rows, parsed.length); r++) {
+      const row = parsed[r];
+      if (!Array.isArray(row)) continue;
+      for (let c = 0; c < Math.min(cols, row.length); c++) {
+        grid[r][c] = Number(row[c]) === 1 || row[c] === true ? 1 : 0;
+      }
+    }
+  }
+  return grid;
+}
+
+function linkedNpcNames(q: any): string[] {
+  return parseIdList(q?.linked_npc_ids).map((id) => {
+    const link = campaignNpcCache.find((n: any) => Number(n?.npc_id) === Number(id))
+      || campaignNpcCache.find((n: any) => Number(n?.id) === Number(id));
+    const name = link?.npc_name || link?.name;
+    return name ? String(name) : `NPC #${id}`;
+  });
+}
+
+function linkedLocationNames(q: any): string[] {
+  return parseIdList(q?.linked_location_ids).map((id) => {
+    const loc = worldLocationsCache.find((l: any) => Number(l?.id) === Number(id));
+    return loc?.name ? String(loc.name) : `Location #${id}`;
+  });
+}
 
 function questStatusLabel(value: string): string {
   return SHARED_QUEST_STATUSES.find((s) => s.value === value)?.label || value || 'Open';
@@ -519,6 +597,317 @@ function campaignLocationCard(l: any): string {
   </div>`;
 }
 
+function renderCampaignMapCard(map: any): string {
+  const id = Number(map.id);
+  const active = !!map.is_active;
+  const width = Number(map.width) || MAP_DEFAULT_WIDTH;
+  const height = Number(map.height) || MAP_DEFAULT_HEIGHT;
+  const gridUnits = map.grid_units || MAP_DEFAULT_GRID_UNITS;
+  const gridSize = map.grid_size != null ? map.grid_size : MAP_DEFAULT_GRID_SIZE;
+  return `<div class="campaign-map-card border rounded p-2 h-100" data-testid="campaign-map-card">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div class="fw-bold small">${esc(map.name || 'Untitled map')}</div>
+      ${active ? '<span class="badge bg-success">Active</span>' : ''}
+    </div>
+    ${map.image_url
+      ? `<img src="${esc(map.image_url)}" alt="${esc(map.name || 'Map')}" class="img-fluid rounded border my-2" style="max-height:120px;object-fit:cover;width:100%">`
+      : '<div class="border rounded text-muted small text-center py-3 my-2">No image</div>'}
+    <div class="small text-muted mb-2">${width}×${height} · grid ${esc(String(gridSize))}${esc(String(gridUnits))}</div>
+    <div class="d-flex flex-wrap gap-1">
+      <button class="btn btn-sm ${active ? 'btn-outline-secondary' : 'btn-gold'}" data-testid="campaign-map-activate" onclick="activateCampaignMap(${id})" ${active ? 'disabled title="Active map"' : ''}><i class="fa-solid fa-flag me-1" aria-hidden="true"></i>${active ? 'Active' : 'Activate'}</button>
+      <button class="btn btn-sm btn-outline-primary" data-testid="campaign-map-manage" onclick="openCampaignMapManager(${id})"><i class="fa-solid fa-map-pin me-1" aria-hidden="true"></i>Manage</button>
+      <button class="btn btn-sm btn-outline-primary" data-testid="campaign-map-edit" onclick="showCampaignMapModal(${id})" aria-label="Edit map ${esc(map.name || '')}" title="Edit map"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+      <button class="btn btn-sm btn-outline-danger" data-testid="campaign-map-delete" onclick="deleteCampaignMap(${id})" aria-label="Delete map ${esc(map.name || '')}" title="Delete map"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </div>
+  </div>`;
+}
+
+function renderCampaignMapLibrary(cid: number | null, maps: any[]): string {
+  if (!cid) return '';
+  const list = Array.isArray(maps) ? maps : [];
+  return `<div class="campaign-map-library mt-3" data-testid="campaign-map-library">
+    <h6 class="text-gold small mb-2"><i class="fa-solid fa-images me-1" aria-hidden="true"></i>Map Library</h6>
+    ${list.length
+      ? `<div class="row g-2">${list.map((m) => `<div class="col-md-4">${renderCampaignMapCard(m)}</div>`).join('')}</div>`
+      : '<p class="text-muted small mb-0">No campaign maps yet. Create one to get started.</p>'}
+  </div>`;
+}
+
+export function showCampaignMapModal(id?: number): void {
+  const existing = id != null ? campaignMapsCache.find((m: any) => Number(m.id) === Number(id)) : null;
+  mapModalImageUrl = existing?.image_url || '';
+  const gridSize = existing?.grid_size != null ? existing.grid_size : MAP_DEFAULT_GRID_SIZE;
+  const gridUnits = existing?.grid_units || MAP_DEFAULT_GRID_UNITS;
+  showModal(id != null ? 'Edit Map' : 'New Map', `
+    <div class="mb-3"><label class="form-label" for="campaignMapName">Name</label>
+      <input id="campaignMapName" class="form-control" value="${esc(existing?.name || '')}"></div>
+    <div class="row g-2 mb-3">
+      <div class="col-6"><label class="form-label" for="campaignMapGridSize">Grid size</label>
+        <input id="campaignMapGridSize" type="number" min="1" class="form-control" value="${esc(String(gridSize))}"></div>
+      <div class="col-6"><label class="form-label" for="campaignMapGridUnits">Grid units</label>
+        <input id="campaignMapGridUnits" class="form-control" value="${esc(String(gridUnits))}"></div>
+    </div>
+    <div class="mb-3"><label class="form-label">Map image</label>
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <button type="button" class="btn btn-sm btn-outline-primary" id="campaignMapChooseImage" onclick="chooseCampaignMapImage()"><i class="fa-solid fa-image me-1" aria-hidden="true"></i>Choose image</button>
+        <span id="campaignMapImageLabel" class="small text-muted">${mapModalImageUrl ? esc(mapModalImageUrl) : 'No image selected'}</span>
+      </div>
+      <div id="campaignMapImagePreview">${mapModalImageUrl ? `<img src="${esc(mapModalImageUrl)}" alt="Selected map image" class="img-fluid rounded border" style="max-height:140px">` : ''}</div>
+    </div>
+    <button class="btn btn-gold w-100" data-testid="campaign-map-save" onclick="saveCampaignMap(${id ?? ''})"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>${id != null ? 'Save Map' : 'Create Map'}</button>
+  `);
+}
+
+export async function chooseCampaignMapImage(): Promise<void> {
+  let url: string;
+  try { url = await FilePicker.pick(); } catch { return; }
+  if (!url) return;
+  mapModalImageUrl = url;
+  const label = document.getElementById('campaignMapImageLabel');
+  if (label) label.textContent = url;
+  const preview = document.getElementById('campaignMapImagePreview');
+  if (preview) preview.innerHTML = `<img src="${esc(url)}" alt="Selected map image" class="img-fluid rounded border" style="max-height:140px">`;
+}
+
+export async function saveCampaignMap(id?: number): Promise<void> {
+  const name = ((document.getElementById('campaignMapName') as HTMLInputElement | null)?.value || '').trim();
+  if (!name) { toast('Map name is required', true); return; }
+  const gridSize = Number((document.getElementById('campaignMapGridSize') as HTMLInputElement | null)?.value || MAP_DEFAULT_GRID_SIZE) || MAP_DEFAULT_GRID_SIZE;
+  const gridUnits = ((document.getElementById('campaignMapGridUnits') as HTMLInputElement | null)?.value || '').trim() || MAP_DEFAULT_GRID_UNITS;
+  try {
+    if (id != null) {
+      const existing = campaignMapsCache.find((m: any) => Number(m.id) === Number(id)) || {};
+      await api('PUT', `/api/maps/${id}`, {
+        ...existing,
+        name,
+        image_url: mapModalImageUrl,
+        grid_size: gridSize,
+        grid_units: gridUnits,
+        width: Number(existing.width) || MAP_DEFAULT_WIDTH,
+        height: Number(existing.height) || MAP_DEFAULT_HEIGHT,
+        is_active: !!existing.is_active,
+        fog_of_war: existing.fog_of_war ?? '[]',
+      });
+    } else {
+      const cid = await activeCampaignId();
+      if (!cid) { toast('Select a campaign first', true); return; }
+      await api('POST', `/api/campaigns/${cid}/maps`, {
+        name,
+        image_url: mapModalImageUrl,
+        grid_size: gridSize,
+        grid_units: gridUnits,
+        width: MAP_DEFAULT_WIDTH,
+        height: MAP_DEFAULT_HEIGHT,
+      });
+    }
+    hideModal();
+    toast(id != null ? 'Map updated' : 'Map created');
+    await renderPartyLocations();
+  } catch (e: any) { toast(e?.message || 'Failed to save map', true); }
+}
+
+export async function activateCampaignMap(mapId: number): Promise<void> {
+  const cid = await activeCampaignId();
+  if (!cid) { toast('Select a campaign first', true); return; }
+  try {
+    await api('POST', `/api/campaigns/${cid}/maps/${mapId}/activate`);
+    toast('Map activated');
+    await renderPartyLocations();
+  } catch (e: any) { toast(e?.message || 'Failed to activate map', true); }
+}
+
+export async function deleteCampaignMap(id: number): Promise<void> {
+  if (typeof confirm === 'function' && !confirm('Delete this map?')) return;
+  try {
+    await api('DELETE', `/api/maps/${id}`);
+    toast('Map deleted');
+    await renderPartyLocations();
+  } catch (e: any) { toast(e?.message || 'Failed to delete map', true); }
+}
+
+function mapManagerBody(): string {
+  const st = mapManagerState;
+  if (!st) return '';
+  const map = st.map;
+  const width = Number(map.width) || MAP_DEFAULT_WIDTH;
+  const height = Number(map.height) || MAP_DEFAULT_HEIGHT;
+  const img = map.image_url
+    ? `<img src="${esc(map.image_url)}" alt="${esc(map.name || 'Map')}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none">`
+    : '';
+  const pinsMarkers = st.pins.map((p: any) => {
+    const left = width ? (Number(p.x) / width) * 100 : 0;
+    const top = height ? (Number(p.y) / height) * 100 : 0;
+    return `<div class="campaign-map-pin-marker" data-pin-id="${Number(p.id)}" style="position:absolute;left:${left}%;top:${top}%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;background:${esc(p.color || '#b8963e')};color:#111;border:1px solid #000;border-radius:10px;padding:1px 5px;font-size:11px;white-space:nowrap"><i class="fa-solid ${esc(p.icon || 'fa-map-pin')}" aria-hidden="true"></i> ${esc(p.name || 'Pin')}${p.is_hidden ? ' (hidden)' : ''}</div>`;
+  }).join('');
+  const rows = st.fog.length || FOG_ROWS;
+  const cols = (st.fog[0] && st.fog[0].length) || FOG_COLS;
+  let fogCells = '';
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const fogged = st.fog[r]?.[c] === 1;
+      fogCells += `<div class="campaign-map-fog-cell" data-testid="campaign-map-fog-cell" data-fog-row="${r}" data-fog-col="${c}" style="background:${fogged ? 'rgba(15,12,8,0.85)' : 'transparent'};border:1px solid rgba(255,255,255,0.12)"></div>`;
+    }
+  }
+  const pickLeft = st.pick ? (st.pick.x / width) * 100 : 0;
+  const pickTop = st.pick ? (st.pick.y / height) * 100 : 0;
+  const pinList = st.pins.length
+    ? st.pins.map((p: any) => `<div class="d-flex justify-content-between align-items-center border rounded p-2 mb-1" data-testid="campaign-map-pin-item">
+        <div>
+          <div class="small fw-bold"><i class="fa-solid ${esc(p.icon || 'fa-map-pin')} me-1" aria-hidden="true"></i>${esc(p.name || 'Pin')}${p.type ? ` <span class="badge bg-secondary">${esc(p.type)}</span>` : ''}${p.is_hidden ? ' <span class="badge bg-warning text-dark">Hidden</span>' : ''}</div>
+          <div class="small text-muted">(${Math.round(Number(p.x) || 0)}, ${Math.round(Number(p.y) || 0)})</div>
+        </div>
+        <button class="btn btn-sm btn-outline-danger" data-testid="campaign-map-pin-delete" onclick="deleteCampaignMapPin(${Number(p.id)})" aria-label="Delete pin ${esc(p.name || '')}" title="Delete pin"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+      </div>`).join('')
+    : '<p class="text-muted small mb-0">No pins on this map yet.</p>';
+  return `<div class="campaign-map-manager" data-testid="campaign-map-manager">
+    <div class="small text-muted mb-2">${esc(map.name || 'Map')} · ${width}×${height}</div>
+    <div id="campaignMapManagerCanvas" data-testid="campaign-map-manager-canvas"
+         onclick="campaignMapManagerCanvasClick(event)"
+         style="position:relative;width:100%;aspect-ratio:${width}/${height};background:#1b1712;border:1px solid var(--border-light);border-radius:8px;overflow:hidden;cursor:crosshair;margin-bottom:1rem">
+      ${img}
+      <div class="campaign-map-fog-grid" style="position:absolute;inset:0;display:grid;grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);z-index:3">
+        ${fogCells}
+      </div>
+      ${pinsMarkers}
+      <div id="campaignMapPickMarker" style="position:absolute;left:${pickLeft}%;top:${pickTop}%;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;background:#e0b84a;border:2px solid #000;z-index:5;pointer-events:none;display:${st.pick ? 'block' : 'none'}"></div>
+    </div>
+    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
+      <div class="small text-muted" id="campaignMapPickCoords">${st.pick ? `Selected: (${st.pick.x}, ${st.pick.y})` : 'Click the map to choose a pin position (defaults to centre).'}</div>
+      <button class="btn btn-sm btn-gold" data-testid="campaign-map-fog-save" onclick="saveCampaignMapFog()"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Save Fog</button>
+    </div>
+    <h6 class="text-gold small">Pins</h6>
+    <div class="campaign-map-pin-list mb-3">${pinList}</div>
+    <div class="card"><div class="card-body">
+      <h6 class="text-gold small">Add Pin</h6>
+      <div class="row g-2 mb-2">
+        <div class="col-md-6"><label class="form-label" for="campaignMapPinName">Name</label>
+          <input id="campaignMapPinName" class="form-control form-control-sm"></div>
+        <div class="col-md-6"><label class="form-label" for="campaignMapPinType">Type</label>
+          <input id="campaignMapPinType" class="form-control form-control-sm" placeholder="city, dungeon..."></div>
+      </div>
+      <div class="form-check mb-2">
+        <input id="campaignMapPinHidden" class="form-check-input" type="checkbox">
+        <label class="form-check-label small" for="campaignMapPinHidden">Hidden from players</label>
+      </div>
+      <button class="btn btn-sm btn-gold" data-testid="campaign-map-pin-add" onclick="addCampaignMapPin()"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Add Pin</button>
+    </div></div>
+  </div>`;
+}
+
+function refreshMapManagerModal(): void {
+  const root = document.getElementById('campaignMapManagerRoot');
+  if (root) root.innerHTML = mapManagerBody();
+  else if (mapManagerState) showModal(`Map Manager — ${mapManagerState.map.name || 'Map'}`, `<div id="campaignMapManagerRoot">${mapManagerBody()}</div>`);
+}
+
+export async function openCampaignMapManager(mapId: number): Promise<void> {
+  const id = Number(mapId);
+  let map = campaignMapsCache.find((m: any) => Number(m.id) === id);
+  if (!map) {
+    const cid = await activeCampaignId();
+    if (cid) {
+      try {
+        const maps = await api('GET', `/api/campaigns/${cid}/maps`);
+        if (Array.isArray(maps)) { campaignMapsCache = maps; map = maps.find((m: any) => Number(m.id) === id); }
+      } catch { /* fall through */ }
+    }
+  }
+  if (!map) { toast('Map not found', true); return; }
+  let pins: any[] = [];
+  try {
+    const res = await api('GET', `/api/maps/${id}/pins`);
+    pins = Array.isArray(res) ? res : [];
+  } catch { pins = []; }
+  mapManagerState = { map, pins, fog: normalizeFog(map.fog_of_war), pick: null };
+  showModal(`Map Manager — ${map.name || 'Map'}`, `<div id="campaignMapManagerRoot">${mapManagerBody()}</div>`);
+}
+
+export function campaignMapManagerCanvasClick(ev: MouseEvent): void {
+  if (!mapManagerState) return;
+  const canvas = document.getElementById('campaignMapManagerCanvas');
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const width = Number(mapManagerState.map.width) || MAP_DEFAULT_WIDTH;
+  const height = Number(mapManagerState.map.height) || MAP_DEFAULT_HEIGHT;
+  const fracX = rect.width ? Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width)) : 0.5;
+  const fracY = rect.height ? Math.min(1, Math.max(0, (ev.clientY - rect.top) / rect.height)) : 0.5;
+  mapManagerState.pick = { x: Math.round(fracX * width), y: Math.round(fracY * height) };
+  const target = ev.target as HTMLElement | null;
+  const cell = target?.closest?.('[data-fog-row][data-fog-col]') as HTMLElement | null;
+  if (cell) {
+    const r = Number(cell.dataset.fogRow);
+    const c = Number(cell.dataset.fogCol);
+    if (mapManagerState.fog[r] && typeof mapManagerState.fog[r][c] === 'number') {
+      mapManagerState.fog[r][c] = mapManagerState.fog[r][c] ? 0 : 1;
+      cell.style.background = mapManagerState.fog[r][c] === 1 ? 'rgba(15,12,8,0.85)' : 'transparent';
+    }
+  }
+  const marker = document.getElementById('campaignMapPickMarker');
+  if (marker) {
+    marker.style.left = `${fracX * 100}%`;
+    marker.style.top = `${fracY * 100}%`;
+    marker.style.display = 'block';
+  }
+  const coords = document.getElementById('campaignMapPickCoords');
+  if (coords) coords.textContent = `Selected: (${mapManagerState.pick.x}, ${mapManagerState.pick.y})`;
+}
+
+export async function addCampaignMapPin(): Promise<void> {
+  if (!mapManagerState) return;
+  const map = mapManagerState.map;
+  const name = ((document.getElementById('campaignMapPinName') as HTMLInputElement | null)?.value || '').trim();
+  if (!name) { toast('Pin name is required', true); return; }
+  const type = ((document.getElementById('campaignMapPinType') as HTMLInputElement | null)?.value || '').trim();
+  const isHidden = !!((document.getElementById('campaignMapPinHidden') as HTMLInputElement | null)?.checked);
+  const width = Number(map.width) || MAP_DEFAULT_WIDTH;
+  const height = Number(map.height) || MAP_DEFAULT_HEIGHT;
+  const pos = mapManagerState.pick || { x: Math.round(width / 2), y: Math.round(height / 2) };
+  try {
+    await api('POST', `/api/maps/${map.id}/pins`, {
+      name, type, x: pos.x, y: pos.y, icon: 'fa-map-pin', color: '#b8963e',
+      is_hidden: isHidden, sort_order: 0, snap_to_grid: false,
+    });
+    try {
+      const res = await api('GET', `/api/maps/${map.id}/pins`);
+      if (Array.isArray(res)) mapManagerState.pins = res;
+    } catch { /* keep existing pins */ }
+    mapManagerState.pick = null;
+    toast('Pin added');
+    refreshMapManagerModal();
+  } catch (e: any) { toast(e?.message || 'Failed to add pin', true); }
+}
+
+export async function deleteCampaignMapPin(pinId: number): Promise<void> {
+  if (!mapManagerState) return;
+  if (typeof confirm === 'function' && !confirm('Delete this pin?')) return;
+  const map = mapManagerState.map;
+  try {
+    await api('DELETE', `/api/map-pins/${pinId}`);
+    try {
+      const res = await api('GET', `/api/maps/${map.id}/pins`);
+      if (Array.isArray(res)) mapManagerState.pins = res;
+    } catch {
+      mapManagerState.pins = mapManagerState.pins.filter((p: any) => Number(p.id) !== Number(pinId));
+    }
+    toast('Pin deleted');
+    refreshMapManagerModal();
+  } catch (e: any) { toast(e?.message || 'Failed to delete pin', true); }
+}
+
+export async function saveCampaignMapFog(): Promise<void> {
+  if (!mapManagerState) return;
+  const map = mapManagerState.map;
+  const json = JSON.stringify(mapManagerState.fog);
+  try {
+    await api('PUT', `/api/maps/${map.id}/fog`, { fog_of_war: json });
+    map.fog_of_war = json;
+    const cached = campaignMapsCache.find((m: any) => Number(m.id) === Number(map.id));
+    if (cached) cached.fog_of_war = json;
+    toast('Fog of war saved');
+    await renderPartyLocations();
+  } catch (e: any) { toast(e?.message || 'Failed to save fog', true); }
+}
+
 export async function renderPartyLocations(): Promise<void> {
   const content = document.getElementById('partyContent');
   if (!content) return;
@@ -536,6 +925,7 @@ export async function renderPartyLocations(): Promise<void> {
     } catch { campaignMaps = []; }
   }
   campaignLocationsCache = campaignLocations;
+  campaignMapsCache = campaignMaps;
   const campaignMap = cid ? findWorldMap(campaignMaps) : null;
   const campaignMapImage = campaignMap?.image_url || '';
   const rows = await fetchForMembers('locations');
@@ -574,7 +964,10 @@ export async function renderPartyLocations(): Promise<void> {
   const mapPanel = `<section class="campaign-map-panel mb-4" data-testid="campaign-map-panel">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
       <h6 class="text-gold mb-0"><i class="fa-solid fa-map me-1" aria-hidden="true"></i>Campaign Map</h6>
-      ${cid ? `<button class="btn btn-sm btn-gold" data-testid="campaign-map-upload" onclick="uploadCampaignMap()"><i class="fa-solid fa-upload me-1" aria-hidden="true"></i>${campaignMapImage ? 'Change map' : 'Upload map'}</button>` : ''}
+      ${cid ? `<div class="d-flex flex-wrap gap-1">
+        <button class="btn btn-sm btn-outline-gold" data-testid="campaign-map-create" onclick="showCampaignMapModal()"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>New Map</button>
+        <button class="btn btn-sm btn-gold" data-testid="campaign-map-upload" onclick="uploadCampaignMap()"><i class="fa-solid fa-upload me-1" aria-hidden="true"></i>${campaignMapImage ? 'Change map' : 'Upload map'}</button>
+      </div>` : ''}
     </div>
     ${!cid
       ? '<p class="text-muted small mb-0">Select a campaign to upload a map.</p>'
@@ -582,6 +975,7 @@ export async function renderPartyLocations(): Promise<void> {
         ? `<div class="small text-muted mb-2">${esc(campaignMap?.name || WORLD_MAP_NAME)}</div>
            <img data-testid="campaign-map-preview" src="${esc(campaignMapImage)}" alt="Campaign map" class="img-fluid rounded border" style="max-height:300px;object-fit:contain">`
         : '<p class="text-muted small mb-0">No map uploaded yet.</p>'}
+    ${renderCampaignMapLibrary(cid, campaignMaps)}
   </section>`;
   const travelBoard = `<section class="campaign-travel-board mb-4" data-testid="campaign-travel-board">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
@@ -717,19 +1111,215 @@ export async function setCampaignLocationCurrent(id: number): Promise<void> {
 
 // ─── NPCs / Sessions ───
 
+function campaignNpcDisplay(n: any): any {
+  const personal = personalNpcCache.find((p: any) => Number(p.id) === Number(n.npc_id));
+  return {
+    ...n,
+    npc_name: n.npc_name || personal?.name || n.name || 'Unnamed',
+    npc_race: n.npc_race || personal?.race || '',
+    npc_class: n.npc_class || personal?.class || '',
+    npc_race_color: n.npc_race_color || personal?.race_color || '',
+    description: personal?.description || n.description || '',
+  };
+}
+
+function renderCampaignNpcHubList(cid: number | null, npcs: any[], q: string): string {
+  if (!cid) return '<p class="text-muted small mb-0">Select a campaign to manage campaign NPCs.</p>';
+  const items = (npcs || []).map(campaignNpcDisplay);
+  const filtered = q
+    ? items.filter((n) => [n.npc_name, n.npc_race, n.npc_class, n.role, n.notes, n.description]
+        .some((v) => String(v || '').toLowerCase().includes(q)))
+    : items;
+  if (!items.length) return '<p class="text-muted small mb-0">No campaign NPCs yet. Create or link one to get started.</p>';
+  if (!filtered.length) return '<p class="text-muted small mb-0">No campaign NPCs match your search.</p>';
+  return filtered.map((n) => {
+    const raceClass = n.npc_race_color ? '' : ' bg-secondary';
+    const raceStyle = n.npc_race_color ? ` style="background:${esc(String(n.npc_race_color))};color:#111"` : '';
+    return `<div class="campaign-npc-card border rounded p-2 mb-2" data-testid="campaign-npc-item">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="fw-bold"><i class="fa-solid fa-user me-1 text-muted" aria-hidden="true"></i>${esc(n.npc_name)}</div>
+          <div class="mt-1 d-flex flex-wrap gap-1">
+            ${n.npc_race ? `<span class="badge${raceClass}"${raceStyle}>${esc(n.npc_race)}</span>` : ''}
+            ${n.npc_class ? `<span class="badge bg-secondary">${esc(n.npc_class)}</span>` : ''}
+            ${n.role ? `<span class="badge badge-gold">${esc(n.role)}</span>` : ''}
+          </div>
+        </div>
+        <div class="d-flex gap-1">
+          <button class="btn btn-sm btn-outline-primary" data-testid="campaign-npc-edit" onclick="showCampaignNpcEditModal(${Number(n.id)})" aria-label="Edit campaign NPC ${esc(n.npc_name)}" title="Edit NPC"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+          <button class="btn btn-sm btn-outline-danger" data-testid="campaign-npc-unlink" onclick="unlinkCampaignNpc(${Number(n.id)})" aria-label="Unlink campaign NPC ${esc(n.npc_name)}" title="Unlink NPC"><i class="fa-solid fa-link-slash" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      ${n.description ? `<div class="small text-muted mt-1">${esc(n.description)}</div>` : ''}
+      ${n.notes ? `<div class="small text-muted mt-1"><strong>Notes:</strong> ${esc(n.notes)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
 export async function renderPartyNPCs(): Promise<void> {
   const content = document.getElementById('partyContent');
   if (!content) return;
+  const cid = await activeCampaignId();
+  let campaignNpcs: any[] = [];
+  let personalNpcs: any[] = [];
+  if (cid) {
+    try {
+      const res = await api('GET', `/api/campaigns/${cid}/npcs`);
+      campaignNpcs = Array.isArray(res) ? res : [];
+    } catch { campaignNpcs = []; }
+  }
+  try {
+    const res = await api('GET', '/api/npcs');
+    personalNpcs = Array.isArray(res) ? res : [];
+  } catch { personalNpcs = []; }
+  campaignNpcCache = campaignNpcs;
+  personalNpcCache = personalNpcs;
   const rows = await fetchForMembers('npcs');
   const all: any[] = [];
   rows.forEach((r) => r.items.forEach((n) => all.push({ ...n, charName: r.member.name })));
   content.innerHTML =
-    `<div class="d-flex justify-content-between align-items-center mb-2"><h5 class="mb-0">Campaign NPCs</h5><input id="partyNpcFilter" class="form-control form-control-sm" style="max-width:220px" placeholder="Search NPCs..."></div><div id="partyNpcList">${renderNpcList(all, '')}</div>`;
+    `<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+      <h5 class="mb-0">Campaign NPCs</h5>
+      <input id="partyNpcFilter" data-testid="campaign-npc-filter" class="form-control form-control-sm" style="max-width:220px" placeholder="Search NPCs..." aria-label="Search NPCs">
+    </div>
+    <section class="campaign-npc-hub mb-4" data-testid="campaign-npc-hub">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <h6 class="text-gold mb-0"><i class="fa-solid fa-users me-1" aria-hidden="true"></i>Campaign NPCs</h6>
+        ${cid ? `<div class="d-flex gap-1">
+          <button class="btn btn-sm btn-gold" data-testid="campaign-npc-add" onclick="showCampaignNpcCreateModal()"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>New NPC</button>
+          <button class="btn btn-sm btn-outline-gold" data-testid="campaign-npc-link" onclick="showCampaignNpcLinkModal()"><i class="fa-solid fa-link me-1" aria-hidden="true"></i>Link Existing</button>
+        </div>` : ''}
+      </div>
+      <div id="campaignNpcHubList">${renderCampaignNpcHubList(cid, campaignNpcs, '')}</div>
+    </section>
+    <section class="campaign-character-npcs">
+      <h6 class="text-gold mb-2"><i class="fa-solid fa-user-group me-1" aria-hidden="true"></i>Character Relationships</h6>
+      <div id="partyNpcList">${renderNpcList(all, '')}</div>
+    </section>`;
   const input = document.getElementById('partyNpcFilter') as HTMLInputElement | null;
   if (input) input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    const hub = document.getElementById('campaignNpcHubList');
+    if (hub) hub.innerHTML = renderCampaignNpcHubList(cid, campaignNpcs, q);
     const list = document.getElementById('partyNpcList');
-    if (list) list.innerHTML = renderNpcList(all, input.value.trim().toLowerCase());
+    if (list) list.innerHTML = renderNpcList(all, q);
   });
+}
+
+export function showCampaignNpcCreateModal(): void {
+  showModal('New Campaign NPC', `
+    <div class="mb-3"><label class="form-label" for="campaignNpcName">Name</label>
+      <input id="campaignNpcName" class="form-control" required></div>
+    <div class="row g-2 mb-3">
+      <div class="col-6"><label class="form-label" for="campaignNpcRace">Race</label>
+        <input id="campaignNpcRace" class="form-control"></div>
+      <div class="col-6"><label class="form-label" for="campaignNpcClass">Class</label>
+        <input id="campaignNpcClass" class="form-control"></div>
+    </div>
+    <div class="mb-3"><label class="form-label" for="campaignNpcDescription">Description</label>
+      <textarea id="campaignNpcDescription" class="form-control" rows="2"></textarea></div>
+    <div class="mb-3"><label class="form-label" for="campaignNpcRole">Role</label>
+      <input id="campaignNpcRole" class="form-control" placeholder="ally, rival, merchant..."></div>
+    <div class="mb-3"><label class="form-label" for="campaignNpcNotes">Notes</label>
+      <textarea id="campaignNpcNotes" class="form-control" rows="2"></textarea></div>
+    <button class="btn btn-gold w-100" data-testid="campaign-npc-save" onclick="saveCampaignNpcCreate()"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Create NPC</button>
+  `);
+}
+
+export async function saveCampaignNpcCreate(): Promise<void> {
+  const cid = await activeCampaignId();
+  if (!cid) { toast('Select a campaign first', true); return; }
+  const name = ((document.getElementById('campaignNpcName') as HTMLInputElement | null)?.value || '').trim();
+  if (!name) { toast('NPC name is required', true); return; }
+  const race = (document.getElementById('campaignNpcRace') as HTMLInputElement | null)?.value || '';
+  const npcClass = (document.getElementById('campaignNpcClass') as HTMLInputElement | null)?.value || '';
+  const description = (document.getElementById('campaignNpcDescription') as HTMLTextAreaElement | null)?.value || '';
+  const role = (document.getElementById('campaignNpcRole') as HTMLInputElement | null)?.value || '';
+  const notes = (document.getElementById('campaignNpcNotes') as HTMLTextAreaElement | null)?.value || '';
+  try {
+    await api('POST', `/api/campaigns/${cid}/npcs/create-and-link`, {
+      name, race, class: npcClass, description, role, notes,
+    });
+    hideModal();
+    toast('Campaign NPC created');
+    await renderPartyNPCs();
+  } catch (e: any) { toast(e?.message || 'Failed to create NPC', true); }
+}
+
+export async function showCampaignNpcLinkModal(): Promise<void> {
+  const cid = await activeCampaignId();
+  if (!cid) { toast('Select a campaign first', true); return; }
+  try {
+    const res = await api('GET', '/api/npcs');
+    if (Array.isArray(res)) personalNpcCache = res;
+  } catch { /* use cached personal NPCs */ }
+  const linked = new Set(campaignNpcCache.map((n: any) => Number(n.npc_id)));
+  const available = personalNpcCache.filter((p: any) => !linked.has(Number(p.id)));
+  const options = available.map((p: any) => {
+    const meta = [p.race, p.class].filter(Boolean).join(' / ');
+    return `<option value="${Number(p.id)}">${esc(p.name || 'Unnamed')}${meta ? ` (${esc(meta)})` : ''}</option>`;
+  }).join('');
+  showModal('Link Existing NPC', `
+    <div class="mb-3"><label class="form-label" for="campaignNpcLinkSelect">Personal NPC</label>
+      <select id="campaignNpcLinkSelect" class="form-select" ${available.length ? '' : 'disabled'}>
+        ${options || '<option value="">No unlinked personal NPCs</option>'}
+      </select>
+      ${available.length ? '' : '<div class="form-text">Create a personal NPC first, or use New NPC.</div>'}
+    </div>
+    <div class="mb-3"><label class="form-label" for="campaignNpcLinkRole">Role</label>
+      <input id="campaignNpcLinkRole" class="form-control" placeholder="ally, rival, merchant..."></div>
+    <div class="mb-3"><label class="form-label" for="campaignNpcLinkNotes">Notes</label>
+      <textarea id="campaignNpcLinkNotes" class="form-control" rows="2"></textarea></div>
+    <button class="btn btn-gold w-100" data-testid="campaign-npc-save" onclick="saveCampaignNpcLink()"><i class="fa-solid fa-link me-1" aria-hidden="true"></i>Link NPC</button>
+  `);
+}
+
+export async function saveCampaignNpcLink(): Promise<void> {
+  const cid = await activeCampaignId();
+  if (!cid) { toast('Select a campaign first', true); return; }
+  const npcId = Number((document.getElementById('campaignNpcLinkSelect') as HTMLSelectElement | null)?.value || 0);
+  if (!npcId) { toast('Choose an NPC to link', true); return; }
+  const role = (document.getElementById('campaignNpcLinkRole') as HTMLInputElement | null)?.value || '';
+  const notes = (document.getElementById('campaignNpcLinkNotes') as HTMLTextAreaElement | null)?.value || '';
+  try {
+    await api('POST', `/api/campaigns/${cid}/npcs`, { npc_id: npcId, role, notes });
+    hideModal();
+    toast('NPC linked');
+    await renderPartyNPCs();
+  } catch (e: any) { toast(e?.message || 'Failed to link NPC', true); }
+}
+
+export function showCampaignNpcEditModal(id: number): void {
+  const existing = campaignNpcCache.find((n: any) => Number(n.id) === Number(id));
+  const display = existing ? campaignNpcDisplay(existing) : null;
+  showModal('Edit Campaign NPC', `
+    ${display ? `<div class="mb-2 fw-bold">${esc(display.npc_name)}</div>` : ''}
+    <div class="mb-3"><label class="form-label" for="campaignNpcEditRole">Role</label>
+      <input id="campaignNpcEditRole" class="form-control" value="${esc(existing?.role || '')}"></div>
+    <div class="mb-3"><label class="form-label" for="campaignNpcEditNotes">Notes</label>
+      <textarea id="campaignNpcEditNotes" class="form-control" rows="3">${esc(existing?.notes || '')}</textarea></div>
+    <button class="btn btn-gold w-100" data-testid="campaign-npc-save" onclick="saveCampaignNpcEdit(${Number(id)})"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Save NPC</button>
+  `);
+}
+
+export async function saveCampaignNpcEdit(id: number): Promise<void> {
+  const role = (document.getElementById('campaignNpcEditRole') as HTMLInputElement | null)?.value || '';
+  const notes = (document.getElementById('campaignNpcEditNotes') as HTMLTextAreaElement | null)?.value || '';
+  try {
+    await api('PUT', `/api/campaign-npcs/${id}`, { role, notes });
+    hideModal();
+    toast('Campaign NPC updated');
+    await renderPartyNPCs();
+  } catch (e: any) { toast(e?.message || 'Failed to update NPC', true); }
+}
+
+export async function unlinkCampaignNpc(id: number): Promise<void> {
+  if (typeof confirm === 'function' && !confirm('Unlink this NPC from the campaign?')) return;
+  try {
+    await api('DELETE', `/api/campaign-npcs/${id}`);
+    toast('NPC unlinked');
+    await renderPartyNPCs();
+  } catch (e: any) { toast(e?.message || 'Failed to unlink NPC', true); }
 }
 
 function renderNpcList(all: any[], q: string): string {
@@ -775,10 +1365,25 @@ function sharedQuestItem(q: any): string {
   const status = String(q.status || 'open');
   const options = SHARED_QUEST_STATUSES.map((s) =>
     `<option value="${s.value}" ${s.value === status ? 'selected' : ''}>${s.label}</option>`).join('');
-  return `<li class="mb-2 p-2 border rounded campaign-quest-item" data-testid="shared-quest-item">
+  const objectives = parseObjectives(q.objectives);
+  const doneCount = objectives.filter((o) => o.done).length;
+  const rewards = String(q.rewards || '');
+  const dueDate = String(q.due_date || '');
+  const overdue = !!dueDate && dueDate < todayIso();
+  const npcNames = linkedNpcNames(q);
+  const locNames = linkedLocationNames(q);
+  return `<li class="mb-2 p-2 border rounded campaign-quest-item ${overdue ? 'campaign-quest-overdue' : ''}" data-testid="shared-quest-item">
     <div class="fw-bold"><i class="fa-solid fa-scroll me-1 text-muted" aria-hidden="true"></i>${esc(q.name || 'Quest')}</div>
     ${q.description ? `<div class="small text-muted">${esc(q.description)}</div>` : ''}
     ${q.notes ? `<div class="small fst-italic mt-1">${esc(q.notes)}</div>` : ''}
+    ${(objectives.length || rewards || dueDate || npcNames.length || locNames.length)
+      ? `<div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+          ${objectives.length ? `<span class="badge ${doneCount === objectives.length ? 'bg-success' : 'bg-secondary'}">${doneCount}/${objectives.length} objectives</span>` : ''}
+          ${rewards ? `<span class="badge badge-gold" title="Rewards"><i class="fa-solid fa-coins me-1" aria-hidden="true"></i>${esc(rewards)}</span>` : ''}
+          ${dueDate ? `<span class="badge ${overdue ? 'bg-danger' : 'bg-secondary'}">${overdue ? 'Overdue' : 'Due'} ${esc(dueDate)}</span>` : ''}
+        </div>` : ''}
+    ${npcNames.length ? `<div class="small text-muted mt-1"><i class="fa-solid fa-user me-1" aria-hidden="true"></i>${esc(npcNames.join(', '))}</div>` : ''}
+    ${locNames.length ? `<div class="small text-muted mt-1"><i class="fa-solid fa-location-dot me-1" aria-hidden="true"></i>${esc(locNames.join(', '))}</div>` : ''}
     <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
       <select class="form-select form-select-sm" style="max-width:160px" aria-label="Quest status" onchange="updateSharedQuestStatus(${q.id}, this.value)">${options}</select>
       <button class="btn btn-sm btn-outline-primary" onclick="showSharedQuestModal(${q.id})" aria-label="Edit shared quest ${esc(q.name || '')}" title="Edit quest"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
@@ -787,39 +1392,51 @@ function sharedQuestItem(q: any): string {
   </li>`;
 }
 
+function sharedQuestMatchesQuery(q: any, query: string): boolean {
+  if (!query) return true;
+  const hay = [q.name, q.description, q.notes, q.rewards, ...linkedNpcNames(q), ...linkedLocationNames(q)]
+    .map((v) => String(v || '').toLowerCase())
+    .join(' ');
+  return hay.includes(query);
+}
+
+function renderSharedQuestBoardBody(cid: number | null, shared: any[], query: string): string {
+  const q = query.trim().toLowerCase();
+  if (!cid) return '<p class="text-muted small mb-0">Select a campaign to use the shared quest board.</p>';
+  const visible = q ? shared.filter((quest) => sharedQuestMatchesQuery(quest, q)) : shared;
+  if (!shared.length) return '<div class="border rounded p-3 text-center text-muted small">No shared quests yet. Add one to rally the party.</div>';
+  if (!visible.length) return '<div class="border rounded p-3 text-center text-muted small">No shared quests match your search.</div>';
+  return SHARED_QUEST_STATUSES.map((status) => {
+    const items = visible.filter((quest) => {
+      const s = String(quest.status || 'open');
+      const known = SHARED_QUEST_STATUSES.some((x) => x.value === s);
+      return (known ? s : 'open') === status.value;
+    });
+    return `<div class="mb-3 campaign-quest-group">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <h6 class="text-gold mb-0">${status.label}</h6>
+        <span class="badge bg-secondary">${items.length}</span>
+      </div>
+      ${items.length
+        ? `<ul class="list-unstyled mb-0">${items.map(sharedQuestItem).join('')}</ul>`
+        : '<p class="small text-muted mb-0">No quests in this status.</p>'}
+    </div>`;
+  }).join('');
+}
+
 function renderSharedQuestBoard(cid: number | null, shared: any[]): string {
-  let body: string;
-  if (!cid) {
-    body = '<p class="text-muted small mb-0">Select a campaign to use the shared quest board.</p>';
-  } else if (!shared.length) {
-    body = '<div class="border rounded p-3 text-center text-muted small">No shared quests yet. Add one to rally the party.</div>';
-  } else {
-    body = SHARED_QUEST_STATUSES.map((status) => {
-      const items = shared.filter((q) => {
-        const s = String(q.status || 'open');
-        const known = SHARED_QUEST_STATUSES.some((x) => x.value === s);
-        return (known ? s : 'open') === status.value;
-      });
-      return `<div class="mb-3 campaign-quest-group">
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <h6 class="text-gold mb-0">${status.label}</h6>
-          <span class="badge bg-secondary">${items.length}</span>
-        </div>
-        ${items.length
-          ? `<ul class="list-unstyled mb-0">${items.map(sharedQuestItem).join('')}</ul>`
-          : '<p class="small text-muted mb-0">No quests in this status.</p>'}
-      </div>`;
-    }).join('');
-  }
   return `<section class="campaign-quest-board mb-4" data-testid="campaign-quest-board">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
       <div>
         <h6 class="text-gold mb-0"><i class="fa-solid fa-list-check me-1" aria-hidden="true"></i>Campaign Quest Board</h6>
         <p class="small text-muted mb-0">Shared quests visible to the whole party.</p>
       </div>
-      ${cid ? `<button class="btn btn-sm btn-gold" data-testid="campaign-quest-add" onclick="showSharedQuestModal()"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>New Shared Quest</button>` : ''}
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <input id="campaignQuestFilter" data-testid="campaign-quest-filter" class="form-control form-control-sm" style="max-width:220px" placeholder="Search quests..." aria-label="Filter shared quests">
+        ${cid ? `<button class="btn btn-sm btn-gold" data-testid="campaign-quest-add" onclick="showSharedQuestModal()"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>New Shared Quest</button>` : ''}
+      </div>
     </div>
-    ${body}
+    <div id="campaignQuestBoardBody">${renderSharedQuestBoardBody(cid, shared, '')}</div>
   </section>`;
 }
 
@@ -829,10 +1446,14 @@ export async function renderPartyQuests(): Promise<void> {
   const cid = await activeCampaignId();
   let shared: any[] = [];
   if (cid) {
-    try {
-      const res = await api('GET', `/api/campaigns/${cid}/quests`);
-      shared = Array.isArray(res) ? res : [];
-    } catch { shared = []; }
+    const [questsRes, npcsRes, locsRes] = await Promise.all([
+      api('GET', `/api/campaigns/${cid}/quests`).catch(() => []),
+      api('GET', `/api/campaigns/${cid}/npcs`).catch(() => []),
+      api('GET', '/api/locations').catch(() => []),
+    ]);
+    shared = Array.isArray(questsRes) ? questsRes : [];
+    campaignNpcCache = Array.isArray(npcsRes) ? npcsRes : [];
+    worldLocationsCache = Array.isArray(locsRes) ? locsRes : [];
   }
   sharedQuestCache = shared;
   const rows = await fetchForMembers('quests');
@@ -867,11 +1488,107 @@ export async function renderPartyQuests(): Promise<void> {
     `<h5 class="mb-2">Campaign Quests</h5>` +
     renderSharedQuestBoard(cid, shared) +
     `<section class="campaign-character-quests"><h6 class="text-gold mt-3"><i class="fa-solid fa-users me-1" aria-hidden="true"></i>Character Quests</h6>${charQuestsHtml}</section>`;
+  const filterInput = document.getElementById('campaignQuestFilter') as HTMLInputElement | null;
+  if (filterInput) filterInput.addEventListener('input', () => {
+    const body = document.getElementById('campaignQuestBoardBody');
+    if (body) body.innerHTML = renderSharedQuestBoardBody(cid, shared, filterInput.value);
+  });
+}
+
+function linkSelectOptions(items: Array<{ id: number; label: string }>, selectedIds: number[]): string {
+  const selected = new Set(selectedIds);
+  const seen = new Set<number>();
+  const options: string[] = [];
+  for (const item of items) {
+    if (!Number.isFinite(item.id) || seen.has(item.id)) continue;
+    seen.add(item.id);
+    options.push(`<option value="${item.id}" ${selected.has(item.id) ? 'selected' : ''}>${esc(item.label)}</option>`);
+  }
+  for (const id of selectedIds) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    options.push(`<option value="${id}" selected>#${id}</option>`);
+  }
+  return options.join('');
+}
+
+function selectedNumericValues(select: HTMLSelectElement | null): number[] {
+  if (!select) return [];
+  return Array.from(select.options)
+    .filter((o) => o.selected)
+    .map((o) => Number(o.value))
+    .filter((n) => Number.isFinite(n) && n > 0);
+}
+
+function syncSharedQuestObjectivesFromDom(): void {
+  const rows = document.querySelectorAll('#sharedQuestObjectivesList .shared-quest-objective-row');
+  if (!rows.length) return;
+  const next: Array<{ text: string; done: boolean }> = [];
+  rows.forEach((row) => {
+    const textEl = row.querySelector('input[type="text"]') as HTMLInputElement | null;
+    const checkEl = row.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
+    next.push({ text: textEl?.value ?? '', done: !!checkEl?.checked });
+  });
+  sharedQuestObjectivesDraft = next;
+}
+
+function renderSharedQuestObjectives(): void {
+  const list = document.getElementById('sharedQuestObjectivesList');
+  if (!list) return;
+  if (!sharedQuestObjectivesDraft.length) {
+    list.innerHTML = '<p class="small text-muted mb-0">No objectives yet.</p>';
+    return;
+  }
+  list.innerHTML = sharedQuestObjectivesDraft.map((o, i) => `
+    <div class="d-flex align-items-center gap-2 mb-1 shared-quest-objective-row" data-objective-index="${i}">
+      <input type="checkbox" class="form-check-input mt-0" ${o.done ? 'checked' : ''} onchange="setSharedQuestObjectiveDone(${i}, this.checked)" aria-label="Objective ${i + 1} done">
+      <input type="text" class="form-control form-control-sm" value="${esc(o.text)}" oninput="setSharedQuestObjectiveText(${i}, this.value)" aria-label="Objective ${i + 1} text">
+      <button class="btn btn-sm btn-outline-danger" type="button" onclick="removeSharedQuestObjective(${i})" aria-label="Remove objective ${i + 1}" title="Remove objective"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </div>`).join('');
+}
+
+export function addSharedQuestObjective(): void {
+  syncSharedQuestObjectivesFromDom();
+  const input = document.getElementById('sharedQuestNewObjective') as HTMLInputElement | null;
+  const text = (input?.value || '').trim();
+  if (!text) return;
+  sharedQuestObjectivesDraft.push({ text, done: false });
+  if (input) input.value = '';
+  renderSharedQuestObjectives();
+}
+
+export function removeSharedQuestObjective(index: number): void {
+  syncSharedQuestObjectivesFromDom();
+  if (index >= 0 && index < sharedQuestObjectivesDraft.length) {
+    sharedQuestObjectivesDraft.splice(index, 1);
+  }
+  renderSharedQuestObjectives();
+}
+
+export function setSharedQuestObjectiveDone(index: number, done: boolean): void {
+  syncSharedQuestObjectivesFromDom();
+  if (sharedQuestObjectivesDraft[index]) sharedQuestObjectivesDraft[index].done = !!done;
+}
+
+export function setSharedQuestObjectiveText(index: number, text: string): void {
+  syncSharedQuestObjectivesFromDom();
+  if (sharedQuestObjectivesDraft[index]) sharedQuestObjectivesDraft[index].text = text;
 }
 
 export function showSharedQuestModal(id?: number): void {
   const existing = id != null ? sharedQuestCache.find((q: any) => Number(q.id) === Number(id)) : null;
   const status = String(existing?.status || 'open');
+  sharedQuestObjectivesDraft = parseObjectives(existing?.objectives).map((o) => ({ ...o }));
+  const linkedNpcIds = parseIdList(existing?.linked_npc_ids);
+  const linkedLocationIds = parseIdList(existing?.linked_location_ids);
+  const npcItems = campaignNpcCache.map((n: any) => ({
+    id: Number(n?.npc_id != null ? n.npc_id : n?.id),
+    label: String(n?.npc_name || n?.name || 'Unnamed'),
+  }));
+  const locationItems = worldLocationsCache.map((l: any) => ({
+    id: Number(l?.id),
+    label: String(l?.name || 'Unnamed'),
+  }));
   showModal(id != null ? 'Edit Shared Quest' : 'New Shared Quest', `
     <div class="mb-3"><label class="form-label" for="sharedQuestName">Name</label>
       <input id="sharedQuestName" class="form-control" value="${esc(existing?.name || '')}"></div>
@@ -882,8 +1599,24 @@ export function showSharedQuestModal(id?: number): void {
         `<option value="${s.value}" ${s.value === status ? 'selected' : ''}>${s.label}</option>`).join('')}</select></div>
     <div class="mb-3"><label class="form-label" for="sharedQuestNotes">Notes</label>
       <textarea id="sharedQuestNotes" class="form-control" rows="2">${esc(existing?.notes || '')}</textarea></div>
+    <div class="mb-3"><label class="form-label" for="sharedQuestRewards">Rewards</label>
+      <textarea id="sharedQuestRewards" class="form-control" rows="2">${esc(existing?.rewards || '')}</textarea></div>
+    <div class="mb-3"><label class="form-label" for="sharedQuestDueDate">Due date</label>
+      <input id="sharedQuestDueDate" type="date" class="form-control" value="${esc(existing?.due_date || '')}"></div>
+    <div class="mb-3"><label class="form-label">Objectives</label>
+      <div id="sharedQuestObjectivesList" class="mb-2"></div>
+      <div class="input-group input-group-sm">
+        <input id="sharedQuestNewObjective" class="form-control" placeholder="Add an objective..." aria-label="New objective">
+        <button class="btn btn-outline-gold" type="button" id="sharedQuestObjectiveAdd" onclick="addSharedQuestObjective()" aria-label="Add objective"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+      </div>
+    </div>
+    <div class="mb-3"><label class="form-label" for="sharedQuestNpcLinks">Linked NPCs</label>
+      <select id="sharedQuestNpcLinks" class="form-select" multiple size="4">${linkSelectOptions(npcItems, linkedNpcIds)}</select></div>
+    <div class="mb-3"><label class="form-label" for="sharedQuestLocationLinks">Linked Locations</label>
+      <select id="sharedQuestLocationLinks" class="form-select" multiple size="4">${linkSelectOptions(locationItems, linkedLocationIds)}</select></div>
     <button class="btn btn-gold w-100" data-testid="shared-quest-save" onclick="saveSharedQuest(${id ?? ''})"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>${id != null ? 'Save' : 'Add Quest'}</button>
   `);
+  renderSharedQuestObjectives();
 }
 
 export async function saveSharedQuest(id?: number): Promise<void> {
@@ -892,13 +1625,29 @@ export async function saveSharedQuest(id?: number): Promise<void> {
   const description = (document.getElementById('sharedQuestDescription') as HTMLTextAreaElement | null)?.value || '';
   const status = (document.getElementById('sharedQuestStatus') as HTMLSelectElement | null)?.value || 'open';
   const notes = (document.getElementById('sharedQuestNotes') as HTMLTextAreaElement | null)?.value || '';
+  const rewards = (document.getElementById('sharedQuestRewards') as HTMLTextAreaElement | null)?.value || '';
+  const dueDate = (document.getElementById('sharedQuestDueDate') as HTMLInputElement | null)?.value || '';
+  syncSharedQuestObjectivesFromDom();
+  const objectives = sharedQuestObjectivesDraft
+    .map((o) => ({ text: String(o.text || '').trim(), done: !!o.done }))
+    .filter((o) => o.text !== '');
+  const npcIds = selectedNumericValues(document.getElementById('sharedQuestNpcLinks') as HTMLSelectElement | null);
+  const locationIds = selectedNumericValues(document.getElementById('sharedQuestLocationLinks') as HTMLSelectElement | null);
+  const payload = {
+    name, description, status, notes,
+    objectives: JSON.stringify(objectives),
+    rewards,
+    due_date: dueDate,
+    linked_npc_ids: JSON.stringify(npcIds),
+    linked_location_ids: JSON.stringify(locationIds),
+  };
   try {
     if (id != null) {
-      await api('PUT', `/api/campaign-quests/${id}`, { name, description, status, notes });
+      await api('PUT', `/api/campaign-quests/${id}`, payload);
     } else {
       const cid = await activeCampaignId();
       if (!cid) { toast('Select a campaign first', true); return; }
-      await api('POST', `/api/campaigns/${cid}/quests`, { name, description, status, notes });
+      await api('POST', `/api/campaigns/${cid}/quests`, payload);
     }
     hideModal();
     toast(id != null ? 'Quest updated' : 'Quest added');
@@ -1043,10 +1792,31 @@ expose('saveCampaignLocation', saveCampaignLocation);
 expose('deleteCampaignLocation', deleteCampaignLocation);
 expose('setCampaignLocationCurrent', setCampaignLocationCurrent);
 expose('renderPartyNPCs', renderPartyNPCs);
+expose('showCampaignNpcCreateModal', showCampaignNpcCreateModal);
+expose('saveCampaignNpcCreate', saveCampaignNpcCreate);
+expose('showCampaignNpcLinkModal', showCampaignNpcLinkModal);
+expose('saveCampaignNpcLink', saveCampaignNpcLink);
+expose('showCampaignNpcEditModal', showCampaignNpcEditModal);
+expose('saveCampaignNpcEdit', saveCampaignNpcEdit);
+expose('unlinkCampaignNpc', unlinkCampaignNpc);
+expose('showCampaignMapModal', showCampaignMapModal);
+expose('chooseCampaignMapImage', chooseCampaignMapImage);
+expose('saveCampaignMap', saveCampaignMap);
+expose('activateCampaignMap', activateCampaignMap);
+expose('deleteCampaignMap', deleteCampaignMap);
+expose('openCampaignMapManager', openCampaignMapManager);
+expose('campaignMapManagerCanvasClick', campaignMapManagerCanvasClick);
+expose('addCampaignMapPin', addCampaignMapPin);
+expose('deleteCampaignMapPin', deleteCampaignMapPin);
+expose('saveCampaignMapFog', saveCampaignMapFog);
 expose('renderPartySessions', renderPartySessions);
 expose('renderPartyQuests', renderPartyQuests);
 expose('showSharedQuestModal', showSharedQuestModal);
 expose('saveSharedQuest', saveSharedQuest);
+expose('addSharedQuestObjective', addSharedQuestObjective);
+expose('removeSharedQuestObjective', removeSharedQuestObjective);
+expose('setSharedQuestObjectiveDone', setSharedQuestObjectiveDone);
+expose('setSharedQuestObjectiveText', setSharedQuestObjectiveText);
 expose('updateSharedQuestStatus', updateSharedQuestStatus);
 expose('deleteSharedQuest', deleteSharedQuest);
 expose('renderPartyGraph', renderPartyGraph);
