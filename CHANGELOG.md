@@ -1,3 +1,10 @@
+# [3.15.0](https://github.com/martynvdijke/dnd/compare/v3.14.4...v3.15.0) (2026-12-22)
+
+
+### Features
+
+* **campaign:** add web workspace for NPCs, locations, maps and quests ([#305](https://github.com/martynvdijke/dnd/issues/305)) ([d398998](https://github.com/martynvdijke/dnd/commit/d39899874a7a129ca6044a1483a229119b3fb266))
+
 ## [3.14.4](https://github.com/martynvdijke/dnd/compare/v3.14.3...v3.14.4) (2026-12-22)
 
 
