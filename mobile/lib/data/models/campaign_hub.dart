@@ -5,8 +5,119 @@
 /// zero, or empty lists so an older server cannot crash the screen.
 library;
 
-String _str(dynamic v, [String fallback = '']) =>
-    v is String ? v : fallback;
+import 'dart:convert';
+
+const int defaultFogRows = 8;
+const int defaultFogCols = 12;
+
+String _str(dynamic v, [String fallback = '']) => v is String ? v : fallback;
+
+String _jsonStringField(dynamic v, [String fallback = '[]']) {
+  if (v is String) return v.trim().isEmpty ? fallback : v;
+  if (v is List) return jsonEncode(v);
+  return fallback;
+}
+
+List<dynamic> _decodeJsonArray(dynamic raw) {
+  dynamic value = raw;
+  if (value is String) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return const [];
+    try {
+      value = jsonDecode(trimmed);
+    } catch (_) {
+      return const [];
+    }
+  }
+  return value is List ? value : const [];
+}
+
+/// One checklist item on a shared campaign quest.
+class QuestObjective {
+  final String text;
+  final bool done;
+
+  const QuestObjective({this.text = '', this.done = false});
+
+  factory QuestObjective.fromJson(Map<String, dynamic> j) => QuestObjective(
+    text: _str(j['text']),
+    done: j['done'] == true || j['done'] == 1,
+  );
+
+  Map<String, dynamic> toJson() => {'text': text, 'done': done};
+
+  @override
+  bool operator ==(Object other) =>
+      other is QuestObjective && other.text == text && other.done == done;
+
+  @override
+  int get hashCode => Object.hash(text, done);
+}
+
+/// Parses a stored quest objectives value (JSON string or list) defensively.
+List<QuestObjective> parseObjectives(dynamic raw) {
+  final out = <QuestObjective>[];
+  for (final item in _decodeJsonArray(raw)) {
+    if (item is Map) {
+      out.add(QuestObjective.fromJson(Map<String, dynamic>.from(item)));
+    } else if (item is String) {
+      out.add(QuestObjective(text: item));
+    }
+  }
+  return out;
+}
+
+/// Parses a stored integer-id list (JSON string or list) defensively.
+List<int> parseIdList(dynamic raw) {
+  final out = <int>[];
+  for (final item in _decodeJsonArray(raw)) {
+    final n = item is num ? item.toInt() : int.tryParse('${item ?? ''}');
+    if (n != null) out.add(n);
+  }
+  return out;
+}
+
+String encodeObjectives(List<QuestObjective> items) =>
+    jsonEncode(items.map((e) => e.toJson()).toList());
+
+String encodeIdList(Iterable<int> ids) => jsonEncode(ids.toList());
+
+/// Parses a fog-of-war grid stored as a JSON string or nested list.
+List<List<int>> parseFogGrid(dynamic raw) {
+  final value = _decodeJsonArray(raw);
+  if (value.isEmpty) return const [];
+  return value
+      .map((row) {
+        if (row is! List) return const <int>[];
+        return row.map((cell) {
+          final n = cell is num
+              ? cell.toInt()
+              : cell is bool
+              ? (cell ? 1 : 0)
+              : int.tryParse('${cell ?? ''}');
+          return n == 1 ? 1 : 0;
+        }).toList();
+      })
+      .where((row) => row.isNotEmpty)
+      .toList();
+}
+
+/// Normalizes a fog grid into a fixed [rows] × [cols] 0/1 grid.
+List<List<int>> normalizeFogGrid(
+  dynamic raw, {
+  int rows = defaultFogRows,
+  int cols = defaultFogCols,
+}) {
+  final parsed = parseFogGrid(raw);
+  final grid = List.generate(rows, (_) => List<int>.filled(cols, 0));
+  for (var r = 0; r < rows && r < parsed.length; r++) {
+    final row = parsed[r];
+    for (var c = 0; c < cols && c < row.length; c++) {
+      grid[r][c] = row[c] == 1 ? 1 : 0;
+    }
+  }
+  return grid;
+}
 
 int _int(dynamic v, [int fallback = 0]) {
   if (v is num) return v.toInt();
@@ -100,10 +211,7 @@ class CampaignHubStats {
     members: _int(j['members']),
     characters: _int(j['characters']),
     openQuests: _int(j['open_quests'], _int(j['openQuests'])),
-    visitedLocations: _int(
-      j['visited_locations'],
-      _int(j['visitedLocations']),
-    ),
+    visitedLocations: _int(j['visited_locations'], _int(j['visitedLocations'])),
     openNotes: _int(j['open_notes'], _int(j['openNotes'])),
   );
 
@@ -272,6 +380,88 @@ class CampaignLocation {
   ]);
 }
 
+class CampaignNpc {
+  final int id;
+  final int campaignId;
+  final int npcId;
+  final String role;
+  final String notes;
+  final String createdAt;
+  final String npcName;
+  final String npcRace;
+  final String npcRaceColor;
+  final String npcClass;
+
+  const CampaignNpc({
+    this.id = 0,
+    this.campaignId = 0,
+    this.npcId = 0,
+    this.role = '',
+    this.notes = '',
+    this.createdAt = '',
+    this.npcName = '',
+    this.npcRace = '',
+    this.npcRaceColor = '',
+    this.npcClass = '',
+  });
+
+  factory CampaignNpc.fromJson(Map<String, dynamic> j) => CampaignNpc(
+    id: _int(j['id']),
+    campaignId: _int(j['campaign_id'], _int(j['campaignId'])),
+    npcId: _int(j['npc_id'], _int(j['npcId'])),
+    role: _str(j['role']),
+    notes: _str(j['notes']),
+    createdAt: _str(j['created_at'], _str(j['createdAt'])),
+    npcName: _str(j['npc_name'], _str(j['npcName'])),
+    npcRace: _str(j['npc_race'], _str(j['npcRace'])),
+    npcRaceColor: _str(j['npc_race_color'], _str(j['npcRaceColor'])),
+    npcClass: _str(j['npc_class'], _str(j['npcClass'])),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'campaign_id': campaignId,
+    'npc_id': npcId,
+    'role': role,
+    'notes': notes,
+    'created_at': createdAt,
+    'npc_name': npcName,
+    'npc_race': npcRace,
+    'npc_race_color': npcRaceColor,
+    'npc_class': npcClass,
+  };
+
+  String get displayName => npcName.isNotEmpty ? npcName : 'NPC #$npcId';
+
+  @override
+  bool operator ==(Object other) =>
+      other is CampaignNpc &&
+      other.id == id &&
+      other.campaignId == campaignId &&
+      other.npcId == npcId &&
+      other.role == role &&
+      other.notes == notes &&
+      other.createdAt == createdAt &&
+      other.npcName == npcName &&
+      other.npcRace == npcRace &&
+      other.npcRaceColor == npcRaceColor &&
+      other.npcClass == npcClass;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    campaignId,
+    npcId,
+    role,
+    notes,
+    createdAt,
+    npcName,
+    npcRace,
+    npcRaceColor,
+    npcClass,
+  );
+}
+
 class CampaignQuest {
   final int id;
   final int campaignId;
@@ -279,6 +469,11 @@ class CampaignQuest {
   final String description;
   final String status;
   final String notes;
+  final String objectives;
+  final String rewards;
+  final String dueDate;
+  final String linkedNpcIds;
+  final String linkedLocationIds;
   final String createdAt;
   final String updatedAt;
 
@@ -289,6 +484,11 @@ class CampaignQuest {
     this.description = '',
     this.status = 'open',
     this.notes = '',
+    this.objectives = '[]',
+    this.rewards = '',
+    this.dueDate = '',
+    this.linkedNpcIds = '[]',
+    this.linkedLocationIds = '[]',
     this.createdAt = '',
     this.updatedAt = '',
   });
@@ -300,9 +500,26 @@ class CampaignQuest {
     description: _str(j['description']),
     status: _str(j['status'], 'open'),
     notes: _str(j['notes']),
+    objectives: _jsonStringField(j['objectives']),
+    rewards: _str(j['rewards']),
+    dueDate: _str(j['due_date'], _str(j['dueDate'])),
+    linkedNpcIds: _jsonStringField(j['linked_npc_ids'] ?? j['linkedNpcIds']),
+    linkedLocationIds: _jsonStringField(
+      j['linked_location_ids'] ?? j['linkedLocationIds'],
+    ),
     createdAt: _str(j['created_at'], _str(j['createdAt'])),
     updatedAt: _str(j['updated_at'], _str(j['updatedAt'])),
   );
+
+  List<QuestObjective> get objectiveItems => parseObjectives(objectives);
+  List<int> get linkedNpcIdList => parseIdList(linkedNpcIds);
+  List<int> get linkedLocationIdList => parseIdList(linkedLocationIds);
+
+  int get objectivesDone =>
+      objectiveItems.where((o) => o.done && o.text.trim().isNotEmpty).length;
+
+  int get objectivesTotal =>
+      objectiveItems.where((o) => o.text.trim().isNotEmpty).length;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -311,6 +528,11 @@ class CampaignQuest {
     'description': description,
     'status': status,
     'notes': notes,
+    'objectives': objectives,
+    'rewards': rewards,
+    'due_date': dueDate,
+    'linked_npc_ids': linkedNpcIds,
+    'linked_location_ids': linkedLocationIds,
     'created_at': createdAt,
     'updated_at': updatedAt,
   };
@@ -324,6 +546,11 @@ class CampaignQuest {
       other.description == description &&
       other.status == status &&
       other.notes == notes &&
+      other.objectives == objectives &&
+      other.rewards == rewards &&
+      other.dueDate == dueDate &&
+      other.linkedNpcIds == linkedNpcIds &&
+      other.linkedLocationIds == linkedLocationIds &&
       other.createdAt == createdAt &&
       other.updatedAt == updatedAt;
 
@@ -335,6 +562,11 @@ class CampaignQuest {
     description,
     status,
     notes,
+    objectives,
+    rewards,
+    dueDate,
+    linkedNpcIds,
+    linkedLocationIds,
     createdAt,
     updatedAt,
   );
@@ -424,6 +656,226 @@ class CampaignNote {
     createdAt,
     updatedAt,
   );
+}
+
+class CampaignMap {
+  final int id;
+  final int campaignId;
+  final String name;
+  final String imageUrl;
+  final int width;
+  final int height;
+  final int gridSize;
+  final String gridUnits;
+  final bool isActive;
+  final String fogOfWar;
+
+  const CampaignMap({
+    this.id = 0,
+    this.campaignId = 0,
+    this.name = '',
+    this.imageUrl = '',
+    this.width = 800,
+    this.height = 600,
+    this.gridSize = 50,
+    this.gridUnits = 'ft',
+    this.isActive = false,
+    this.fogOfWar = '[]',
+  });
+
+  factory CampaignMap.fromJson(Map<String, dynamic> j) => CampaignMap(
+    id: _int(j['id']),
+    campaignId: _int(j['campaign_id'], _int(j['campaignId'])),
+    name: _str(j['name']),
+    imageUrl: _str(j['image_url'], _str(j['imageUrl'])),
+    width: _int(j['width'], 800),
+    height: _int(j['height'], 600),
+    gridSize: _int(j['grid_size'], _int(j['gridSize'], 50)),
+    gridUnits: _str(j['grid_units'], _str(j['gridUnits'], 'ft')),
+    isActive: j['is_active'] == true || j['isActive'] == true,
+    fogOfWar: _jsonStringField(j['fog_of_war'] ?? j['fogOfWar']),
+  );
+
+  List<List<int>> get fogGrid => parseFogGrid(fogOfWar);
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'campaign_id': campaignId,
+    'name': name,
+    'image_url': imageUrl,
+    'width': width,
+    'height': height,
+    'grid_size': gridSize,
+    'grid_units': gridUnits,
+    'is_active': isActive,
+    'fog_of_war': fogOfWar,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is CampaignMap &&
+      other.id == id &&
+      other.campaignId == campaignId &&
+      other.name == name &&
+      other.imageUrl == imageUrl &&
+      other.width == width &&
+      other.height == height &&
+      other.gridSize == gridSize &&
+      other.gridUnits == gridUnits &&
+      other.isActive == isActive &&
+      other.fogOfWar == fogOfWar;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    campaignId,
+    name,
+    imageUrl,
+    width,
+    height,
+    gridSize,
+    gridUnits,
+    isActive,
+    fogOfWar,
+  );
+}
+
+class MapPin {
+  final int id;
+  final int mapId;
+  final String name;
+  final String type;
+  final double x;
+  final double y;
+  final String icon;
+  final String color;
+  final String description;
+  final String linkedEntityType;
+  final int? linkedEntityId;
+  final bool isHidden;
+  final int sortOrder;
+  final bool snapToGrid;
+
+  const MapPin({
+    this.id = 0,
+    this.mapId = 0,
+    this.name = '',
+    this.type = '',
+    this.x = 0,
+    this.y = 0,
+    this.icon = '',
+    this.color = '',
+    this.description = '',
+    this.linkedEntityType = '',
+    this.linkedEntityId,
+    this.isHidden = false,
+    this.sortOrder = 0,
+    this.snapToGrid = false,
+  });
+
+  factory MapPin.fromJson(Map<String, dynamic> j) => MapPin(
+    id: _int(j['id']),
+    mapId: _int(j['map_id'], _int(j['mapId'])),
+    name: _str(j['name']),
+    type: _str(j['type']),
+    x: _doubleOrNull(j['x']) ?? 0,
+    y: _doubleOrNull(j['y']) ?? 0,
+    icon: _str(j['icon']),
+    color: _str(j['color']),
+    description: _str(j['description']),
+    linkedEntityType: _str(
+      j['linked_entity_type'],
+      _str(j['linkedEntityType']),
+    ),
+    linkedEntityId:
+        _intOrNull(j['linked_entity_id']) ?? _intOrNull(j['linkedEntityId']),
+    isHidden: j['is_hidden'] == true || j['isHidden'] == true,
+    sortOrder: _int(j['sort_order'], _int(j['sortOrder'])),
+    snapToGrid: j['snap_to_grid'] == true || j['snapToGrid'] == true,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'map_id': mapId,
+    'name': name,
+    'type': type,
+    'x': x,
+    'y': y,
+    'icon': icon,
+    'color': color,
+    'description': description,
+    'linked_entity_type': linkedEntityType,
+    if (linkedEntityId != null) 'linked_entity_id': linkedEntityId,
+    'is_hidden': isHidden,
+    'sort_order': sortOrder,
+    'snap_to_grid': snapToGrid,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is MapPin &&
+      other.id == id &&
+      other.mapId == mapId &&
+      other.name == name &&
+      other.type == type &&
+      other.x == x &&
+      other.y == y &&
+      other.icon == icon &&
+      other.color == color &&
+      other.description == description &&
+      other.linkedEntityType == linkedEntityType &&
+      other.linkedEntityId == linkedEntityId &&
+      other.isHidden == isHidden &&
+      other.sortOrder == sortOrder &&
+      other.snapToGrid == snapToGrid;
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    mapId,
+    name,
+    type,
+    x,
+    y,
+    icon,
+    color,
+    description,
+    linkedEntityType,
+    linkedEntityId,
+    isHidden,
+    sortOrder,
+    snapToGrid,
+  ]);
+}
+
+class ActiveCampaignMap {
+  final CampaignMap? map;
+  final List<List<int>> fog;
+  final List<MapPin> pins;
+
+  const ActiveCampaignMap({
+    this.map,
+    this.fog = const [],
+    this.pins = const [],
+  });
+
+  factory ActiveCampaignMap.fromJson(Map<String, dynamic> j) {
+    final rawMap = j['map'];
+    final rawFog = j['fog'];
+    return ActiveCampaignMap(
+      map: rawMap is Map
+          ? CampaignMap.fromJson(Map<String, dynamic>.from(rawMap))
+          : null,
+      fog: parseFogGrid(rawFog),
+      pins: _parseList(j['pins'], MapPin.fromJson),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'map': map?.toJson(),
+    'fog': fog,
+    'pins': pins.map((e) => e.toJson()).toList(),
+  };
 }
 
 class CampaignHub {

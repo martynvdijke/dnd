@@ -239,8 +239,12 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
         final tokens = state.tokens;
         final meta = state.map;
         if (meta != null) {
-          _mapSize = Size(meta.width.toDouble(), meta.height.toDouble());
+          _mapSize = Size(
+            (meta.width > 0 ? meta.width : 800).toDouble(),
+            (meta.height > 0 ? meta.height : 600).toDouble(),
+          );
         }
+        final fogGrid = meta?.fogGrid ?? const <List<int>>[];
         if (meta == null && tokens.isEmpty) {
           return EmptyState(
             icon: Icons.map,
@@ -312,9 +316,10 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
                       width: _mapSize.width,
                       height: _mapSize.height,
                       child: Stack(
-                        children: tokens
-                            .map((t) => _tokenWidget(t, isDm, context))
-                            .toList(),
+                        children: [
+                          if (fogGrid.isNotEmpty) _fogOverlay(fogGrid),
+                          ...tokens.map((t) => _tokenWidget(t, isDm, context)),
+                        ],
                       ),
                     ),
                   ),
@@ -396,6 +401,40 @@ class _BattlemapScreenState extends ConsumerState<BattlemapScreen> {
           },
         );
       },
+    );
+  }
+
+  Widget _fogOverlay(List<List<int>> grid) {
+    var cols = 0;
+    for (final row in grid) {
+      if (row.length > cols) cols = row.length;
+    }
+    if (cols == 0) return const SizedBox.shrink();
+    final rows = grid.length;
+    final cellW = _mapSize.width / cols;
+    final cellH = _mapSize.height / rows;
+    final cells = <Widget>[];
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < grid[r].length; c++) {
+        if (grid[r][c] != 1) continue;
+        cells.add(
+          Positioned(
+            left: c * cellW,
+            top: r * cellH,
+            width: cellW,
+            height: cellH,
+            child: Container(
+              key: Key('battlemap-fog-cell-$r-$c'),
+              color: const Color(0xD90A0805),
+            ),
+          ),
+        );
+      }
+    }
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: Stack(key: const Key('battlemap-fog-overlay'), children: cells),
+      ),
     );
   }
 

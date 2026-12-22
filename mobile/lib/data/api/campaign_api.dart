@@ -66,7 +66,10 @@ class CampaignApi {
     int campaignId,
     Map<String, dynamic> body,
   ) async {
-    final r = await client.post('/api/campaigns/$campaignId/quests', data: body);
+    final r = await client.post(
+      '/api/campaigns/$campaignId/quests',
+      data: body,
+    );
     return CampaignQuest.fromJson(_asMap(r.data));
   }
 
@@ -130,15 +133,117 @@ class CampaignApi {
     return CampaignNote.fromJson(_asMap(r.data));
   }
 
-  Future<CampaignNote> updateNote(
-    int noteId,
-    Map<String, dynamic> body,
-  ) async {
+  Future<CampaignNote> updateNote(int noteId, Map<String, dynamic> body) async {
     final r = await client.put('/api/campaign-notes/$noteId', data: body);
     return CampaignNote.fromJson(_asMap(r.data));
   }
 
   Future<void> deleteNote(int id) async {
     await client.delete('/api/campaign-notes/$id');
+  }
+
+  // ── Campaign NPCs ───────────────────────────────────────────────────────
+
+  Future<List<CampaignNpc>> npcs(int campaignId) async {
+    final r = await client.get('/api/campaigns/$campaignId/npcs');
+    return _asList(r.data, 'npcs', CampaignNpc.fromJson);
+  }
+
+  Future<int> linkNpc(
+    int campaignId, {
+    required int npcId,
+    String role = '',
+    String notes = '',
+  }) async {
+    final r = await client.post(
+      '/api/campaigns/$campaignId/npcs',
+      data: {'npc_id': npcId, 'role': role, 'notes': notes},
+    );
+    final d = _asMap(r.data);
+    final id = d['id'];
+    return id is num ? id.toInt() : int.tryParse('${id ?? ''}') ?? 0;
+  }
+
+  Future<Map<String, dynamic>> createAndLinkNpc(
+    int campaignId,
+    Map<String, dynamic> body,
+  ) async {
+    final r = await client.post(
+      '/api/campaigns/$campaignId/npcs/create-and-link',
+      data: body,
+    );
+    return _asMap(r.data);
+  }
+
+  Future<void> updateCampaignNpc(
+    int id, {
+    required String role,
+    required String notes,
+  }) async {
+    await client.put(
+      '/api/campaign-npcs/$id',
+      data: {'role': role, 'notes': notes},
+    );
+  }
+
+  Future<void> unlinkCampaignNpc(int id) async {
+    await client.delete('/api/campaign-npcs/$id');
+  }
+
+  // ── Campaign maps, pins and fog ────────────────────────────────────────
+
+  Future<List<CampaignMap>> maps(int campaignId) async {
+    final r = await client.get('/api/campaigns/$campaignId/maps');
+    return _asList(r.data, 'maps', CampaignMap.fromJson);
+  }
+
+  Future<int> createMap(int campaignId, Map<String, dynamic> body) async {
+    final r = await client.post('/api/campaigns/$campaignId/maps', data: body);
+    final d = _asMap(r.data);
+    final id = d['id'];
+    return id is num ? id.toInt() : int.tryParse('${id ?? ''}') ?? 0;
+  }
+
+  Future<void> updateMap(int mapId, Map<String, dynamic> body) async {
+    await client.put('/api/maps/$mapId', data: body);
+  }
+
+  Future<void> deleteMap(int mapId) async {
+    await client.delete('/api/maps/$mapId');
+  }
+
+  Future<void> activateMap(int campaignId, int mapId) async {
+    await client.post('/api/campaigns/$campaignId/maps/$mapId/activate');
+  }
+
+  Future<void> updateFog(int mapId, String fogJson) async {
+    await client.put('/api/maps/$mapId/fog', data: {'fog_of_war': fogJson});
+  }
+
+  Future<List<MapPin>> mapPins(int mapId) async {
+    final r = await client.get('/api/maps/$mapId/pins');
+    return _asList(r.data, 'pins', MapPin.fromJson);
+  }
+
+  Future<int> createMapPin(int mapId, Map<String, dynamic> body) async {
+    final r = await client.post('/api/maps/$mapId/pins', data: body);
+    final d = _asMap(r.data);
+    final id = d['id'];
+    return id is num ? id.toInt() : int.tryParse('${id ?? ''}') ?? 0;
+  }
+
+  Future<void> updateMapPin(int pinId, Map<String, dynamic> body) async {
+    await client.put('/api/map-pins/$pinId', data: body);
+  }
+
+  Future<void> deleteMapPin(int pinId) async {
+    await client.delete('/api/map-pins/$pinId');
+  }
+
+  Future<ActiveCampaignMap?> activeMap(int campaignId) async {
+    final r = await client.get('/api/campaigns/$campaignId/maps/active');
+    final d = _asMap(r.data);
+    if (d.isEmpty || d['map'] is! Map) return null;
+    return ActiveCampaignMap.fromJson(d);
   }
 }

@@ -159,4 +159,34 @@ void main() {
       expect(true, isTrue);
     }
   });
+
+  testWidgets('renders fog-of-war overlays when map has fog', (tester) async {
+    final fake = FakeApi();
+    final store = InMemoryAuthStore();
+    await base(fake);
+    fake.onGet(
+      '/api/campaigns/1/battlemap',
+      (o) async => jsonBody(
+        battlemapJson(campaignId: 1, fogOfWar: '[[1,0],[0,1]]'),
+        200,
+      ),
+    );
+    await pumpScreen(
+      tester,
+      const BattlemapScreen(campaignId: 1),
+      fake: fake,
+      store: store,
+      authState: const AuthAuthenticated(
+        UserSession(id: 1, username: 'p', role: 'player'),
+        'http://localhost:6270',
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byKey(const Key('battlemap-fog-overlay')), findsOneWidget);
+    expect(find.byKey(const Key('battlemap-fog-cell-0-0')), findsOneWidget);
+    expect(find.byKey(const Key('battlemap-fog-cell-1-1')), findsOneWidget);
+    expect(find.byKey(const Key('battlemap-fog-cell-0-1')), findsNothing);
+  });
 }

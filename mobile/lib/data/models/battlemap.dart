@@ -1,3 +1,5 @@
+import 'campaign_hub.dart' show parseFogGrid;
+
 class BattlemapMeta {
   final int id;
   final String name;
@@ -7,6 +9,9 @@ class BattlemapMeta {
   final int gridSize;
   final String gridUnits;
   final dynamic walls;
+  final bool isActive;
+  final dynamic fogOfWar;
+
   const BattlemapMeta({
     required this.id,
     required this.name,
@@ -16,9 +21,12 @@ class BattlemapMeta {
     required this.gridSize,
     required this.gridUnits,
     this.walls,
+    this.isActive = false,
+    this.fogOfWar,
   });
+
   factory BattlemapMeta.fromJson(Map<String, dynamic> j) => BattlemapMeta(
-    id: (j['id'] as num).toInt(),
+    id: (j['id'] as num?)?.toInt() ?? 0,
     name: j['name'] as String? ?? '',
     imageUrl: j['image_url'] as String? ?? j['imageUrl'] as String? ?? '',
     width: (j['width'] as num?)?.toInt() ?? 0,
@@ -26,7 +34,25 @@ class BattlemapMeta {
     gridSize: (j['grid_size'] as num?)?.toInt() ?? 0,
     gridUnits: j['grid_units'] as String? ?? j['gridUnits'] as String? ?? 'ft',
     walls: j['walls'],
+    isActive:
+        j['is_active'] == true || j['isActive'] == true || j['is_active'] == 1,
+    fogOfWar: _safeFog(j['fog_of_war'] ?? j['fogOfWar']),
   );
+
+  static dynamic _safeFog(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is String) {
+      if (raw.trim().isEmpty) return null;
+      return parseFogGrid(raw).isEmpty ? null : raw;
+    }
+    if (raw is List) {
+      return parseFogGrid(raw).isEmpty ? null : raw;
+    }
+    return null;
+  }
+
+  List<List<int>> get fogGrid => parseFogGrid(fogOfWar);
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
@@ -36,6 +62,8 @@ class BattlemapMeta {
     'grid_size': gridSize,
     'grid_units': gridUnits,
     'walls': walls,
+    'is_active': isActive,
+    'fog_of_war': fogOfWar,
   };
   @override
   bool operator ==(Object other) =>
