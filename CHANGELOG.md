@@ -1,3 +1,10 @@
+# [3.16.0](https://github.com/martynvdijke/dnd/compare/v3.15.0...v3.16.0) (2026-12-22)
+
+
+### Features
+
+* **android:** add campaign NPC, map and quest workspace features ([#306](https://github.com/martynvdijke/dnd/issues/306)) ([62ae5f5](https://github.com/martynvdijke/dnd/commit/62ae5f5e3bc71233a68cad7feacf26afb4bb0571))
+
 # [3.15.0](https://github.com/martynvdijke/dnd/compare/v3.14.4...v3.15.0) (2026-12-22)
 
 
