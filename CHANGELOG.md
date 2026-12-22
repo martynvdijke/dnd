@@ -1,3 +1,10 @@
+## [3.14.4](https://github.com/martynvdijke/dnd/compare/v3.14.3...v3.14.4) (2026-12-22)
+
+
+### Bug Fixes
+
+* harden campaign map and NPC foundation ([#304](https://github.com/martynvdijke/dnd/issues/304)) ([e71ac96](https://github.com/martynvdijke/dnd/commit/e71ac9673df0dda29cc9096b59c86e5780d6cad4))
+
 ## [3.14.3](https://github.com/martynvdijke/dnd/compare/v3.14.2...v3.14.3) (2026-12-21)
 
 ## [3.14.2](https://github.com/martynvdijke/dnd/compare/v3.14.1...v3.14.2) (2026-12-21)
