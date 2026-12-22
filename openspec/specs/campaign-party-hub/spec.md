@@ -50,17 +50,22 @@ The Locations sub-tab SHALL also render a Campaign Map panel backed by the exist
 
 ### Requirement: Campaign NPCs view
 
-The NPCs sub-tab in the party view SHALL display all NPCs linked to campaign member characters. NPCs SHALL be listed grouped by character, with the ability to filter/search across all campaign NPCs. Each NPC entry SHALL show name, relationship, and a link to view details.
+The NPCs sub-tab in the party view SHALL display a campaign NPC hub backed by `GET/POST /api/campaigns/:id/npcs`, `PUT /api/campaign-npcs/:id`, `DELETE /api/campaign-npcs/:id`, and `POST /api/campaigns/:id/npcs/create-and-link`. The hub SHALL list campaign-linked NPCs with name, race, class, role and notes, support search, allow linking an existing personal NPC, create-and-link a new NPC, edit role/notes, and unlink. Below the hub, per-character NPC relationships SHALL remain listed grouped by character and searchable.
 
 #### Scenario: NPCs rendered from campaign members
 
 - **WHEN** the user selects the NPCs sub-tab
-- **THEN** it SHALL fetch NPCs for all characters in the current campaign and render them grouped by character
+- **THEN** the hub shows campaign-linked NPCs and the character relationship section shows NPCs for all campaign members grouped by character
 
 #### Scenario: Campaign-wide NPC search
 
 - **WHEN** the user types in a search box in the NPCs tab
-- **THEN** NPCs from all campaign members SHALL be filtered by name
+- **THEN** both the campaign NPC hub and character relationships SHALL filter to matching NPCs
+
+#### Scenario: DM manages campaign NPCs
+
+- **WHEN** the DM links, creates-and-links, edits role/notes, or unlinks a campaign NPC from the hub
+- **THEN** the corresponding campaign NPC API is called and the refreshed hub reflects the change
 
 ### Requirement: Campaign sessions view
 
@@ -109,12 +114,12 @@ The Hub sub-tab SHALL fetch `GET /api/campaigns/:id/hub` for the active campaign
 
 ### Requirement: Campaign shared quest board
 
-The Quests sub-tab SHALL include a campaign-scoped shared quest board backed by `GET/POST /api/campaigns/:id/quests` and `PUT/DELETE /api/campaign-quests/:id`. Members SHALL be able to create, edit, change status (`open`, `in_progress`, `done`, `failed`), and delete shared quests. Existing per-character quests SHALL remain visible below the shared board.
+The Quests sub-tab SHALL include a campaign-scoped shared quest board backed by `GET/POST /api/campaigns/:id/quests` and `PUT/DELETE /api/campaign-quests/:id`. Members SHALL be able to create, edit, change status (`open`, `in_progress`, `done`, `failed`), and delete shared quests. Quest cards SHALL display objective progress, rewards, due date and linked NPCs/locations, and support a search filter. Existing per-character quests SHALL remain visible below the shared board.
 
 #### Scenario: Member adds a shared campaign quest
 
 - **WHEN** a campaign member creates a shared quest from the Quests tab
-- **THEN** the quest SHALL be persisted for the campaign and displayed on the shared board for all members
+- **THEN** the quest SHALL be persisted for the campaign and displayed on the shared board for all members with tracker metadata when provided
 
 ### Requirement: Campaign travel locations
 

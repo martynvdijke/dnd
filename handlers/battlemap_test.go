@@ -107,3 +107,40 @@ func TestBattlemapTokens(t *testing.T) {
 		t.Fatalf("token rows after delete = %d, want 0", n)
 	}
 }
+
+func TestBattlemapMapFogMetadata(t *testing.T) {
+	testutil.NewDB(t)
+	defer testutil.CloseDB(t)
+	testutil.SeedUser(t, 1, "dmuser", "admin")
+	testutil.SeedCampaign(t, 1, "FogCamp", "The Party", 1)
+
+	r := testutil.NewRouter(func(auth *gin.RouterGroup) {
+		auth.POST("/campaigns/:id/maps", CreateCampaignMap)
+		auth.PUT("/maps/:id/fog", UpdateFogOfWar)
+		auth.GET("/campaigns/:id/battlemap", GetCampaignBattlemap)
+	})
+
+	w := testutil.PostJSON(t, r, "/api/campaigns/1/maps", map[string]any{"name": "Fog Map"})
+	testutil.AssertStatus(t, w, 201)
+
+	w = testutil.Get(t, r, "/api/campaigns/1/battlemap")
+	testutil.AssertStatus(t, w, 200)
+	var bm struct {
+		Map map[string]any `json:"map"`
+	}
+	testutil.ParseJSON(t, w, &bm)
+	if bm.Map["fog_of_war"] != "[]" {
+		t.Fatalf("default fog_of_war = %v, want []", bm.Map["fog_of_war"])
+	}
+
+	fog := "[[1,0],[0,1]]"
+	w = testutil.PutJSON(t, r, "/api/maps/1/fog", map[string]any{"fog_of_war": fog})
+	testutil.AssertStatus(t, w, 200)
+
+	w = testutil.Get(t, r, "/api/campaigns/1/battlemap")
+	testutil.AssertStatus(t, w, 200)
+	testutil.ParseJSON(t, w, &bm)
+	if bm.Map["fog_of_war"] != fog {
+		t.Fatalf("fog_of_war = %v, want %s", bm.Map["fog_of_war"], fog)
+	}
+}

@@ -21,6 +21,11 @@ func (CampaignQuest) Fields() []ent.Field {
 		field.String("description").Default(""),
 		field.String("status").Default("open"),
 		field.String("notes").Default(""),
+		field.String("objectives").Default("[]"),
+		field.String("rewards").Default(""),
+		field.String("due_date").Default(""),
+		field.String("linked_npc_ids").Default("[]"),
+		field.String("linked_location_ids").Default("[]"),
 		field.String("created_at").Default(""),
 		field.String("updated_at").Default(""),
 	}

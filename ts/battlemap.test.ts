@@ -102,6 +102,39 @@ describe('battlemap', () => {
     expect(mask!.getAttribute('fill-rule')).toBe('evenodd');
   });
 
+  it('renders dark fog overlay cells positioned from the stored fog grid', async () => {
+    apiMock.mockResolvedValueOnce({
+      map: { ...map, fog_of_war: JSON.stringify([[0, 1], [1, 0]]) },
+      tokens: [],
+    });
+    await showBattlemap();
+    const cells = document.querySelectorAll('.bm-fog-cell');
+    expect(cells.length).toBe(2);
+    const styles = Array.from(cells).map((c) => c.getAttribute('style') || '');
+    expect(styles[0]).toContain('left:50%');
+    expect(styles[0]).toContain('top:0%');
+    expect(styles[0]).toContain('width:50%');
+    expect(styles[0]).toContain('height:50%');
+    expect(styles[1]).toContain('left:0%');
+    expect(styles[1]).toContain('top:50%');
+  });
+
+  it('accepts fog as a nested array and ignores invalid fog values', async () => {
+    apiMock.mockResolvedValueOnce({
+      map: { ...map, fog_of_war: [[1, 0, 1]] },
+      tokens: [],
+    });
+    await showBattlemap();
+    expect(document.querySelectorAll('.bm-fog-cell').length).toBe(2);
+
+    apiMock.mockResolvedValueOnce({
+      map: { ...map, fog_of_war: 'not-json' },
+      tokens: [],
+    });
+    await showBattlemap();
+    expect(document.querySelectorAll('.bm-fog-cell').length).toBe(0);
+  });
+
   it('saves pending walls via the walls endpoint', async () => {
     apiMock.mockResolvedValueOnce({ map, tokens: [] });
     await showBattlemap();

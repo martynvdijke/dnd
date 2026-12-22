@@ -31,6 +31,7 @@ interface BattlemapData {
   map: {
     id: number; name: string; image_url: string; width: number; height: number;
     grid_size: number; grid_units: string; walls?: Segment[];
+    fog_of_war?: string | number[][];
   } | null;
   tokens: BattlemapToken[];
 }
@@ -55,6 +56,36 @@ function gridOverlay(map: BattlemapData['map']): string {
   const cols = Math.max(1, Math.round(w / g));
   const rows = Math.max(1, Math.round(h / g));
   return `<div style="position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right, rgba(255,255,255,.14) 1px, transparent 1px),linear-gradient(to bottom, rgba(255,255,255,.14) 1px, transparent 1px);background-size:${100 / cols}% ${100 / rows}%"></div>`;
+}
+
+/** Parse a stored Fog of War grid (JSON string or nested array) into 0/1 cells. */
+function parseFogGrid(raw?: string | number[][]): number[][] {
+  if (!raw) return [];
+  let val: any = raw;
+  if (typeof raw === 'string') {
+    try { val = JSON.parse(raw); } catch { return []; }
+  }
+  if (!Array.isArray(val) || !val.length) return [];
+  return val.map((row: any) => Array.isArray(row)
+    ? row.map((c: any) => (Number(c) === 1 || c === true ? 1 : 0))
+    : []);
+}
+
+/** Dark cell overlays matching the stored fog grid, positioned by percent. */
+function fogOverlay(map: BattlemapData['map']): string {
+  const grid = parseFogGrid(map?.fog_of_war);
+  if (!grid.length) return '';
+  const rows = grid.length;
+  const cols = Math.max(1, ...grid.map((r) => r.length));
+  const cells: string[] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < (grid[r]?.length || 0); c++) {
+      if (grid[r][c] !== 1) continue;
+      cells.push(`<div class="bm-fog-cell" style="position:absolute;left:${(c / cols) * 100}%;top:${(r / rows) * 100}%;width:${100 / cols}%;height:${100 / rows}%;background:rgba(10,8,5,0.84)"></div>`);
+    }
+  }
+  if (!cells.length) return '';
+  return `<div class="bm-fog-overlay" style="position:absolute;inset:0;pointer-events:none;z-index:1">${cells.join('')}</div>`;
 }
 
 function parseConditions(raw?: string): string[] {
@@ -151,6 +182,7 @@ function renderBoard(): void {
     <div id="battlemapBoard" data-testid="battlemap-board"
          style="position:relative;width:100%;aspect-ratio:${map?.width || 1000}/${map?.height || 800};${bg};border:1px solid var(--bs-border-color);border-radius:8px;overflow:hidden">
       ${map ? gridOverlay(map) : ''}
+      ${map ? fogOverlay(map) : ''}
       ${map ? overlaySvg(map, lastData.tokens) : ''}
       ${lastData.tokens.map(tokenHtml).join('')}
     </div>`;

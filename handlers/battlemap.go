@@ -109,18 +109,19 @@ func loadBattlemapTokens(campaignID int64) []battlemapToken {
 // surface, or nil when the campaign has no map yet.
 func campaignBattlemapMeta(campaignID int64) gin.H {
 	var id int64
-	var name, imageURL, gridUnits, walls string
+	var name, imageURL, gridUnits, walls, fogOfWar string
 	var width, height, gridSize int
 	err := db.DB.QueryRow(`
-		SELECT id, name, image_url, width, height, grid_size, COALESCE(grid_units,'ft'), COALESCE(walls,'[]')
+		SELECT id, name, image_url, width, height, grid_size, COALESCE(grid_units,'ft'), COALESCE(walls,'[]'), COALESCE(fog_of_war,'[]')
 		FROM campaign_maps WHERE campaign_id = ?
 		ORDER BY is_active DESC, id LIMIT 1`, campaignID).
-		Scan(&id, &name, &imageURL, &width, &height, &gridSize, &gridUnits, &walls)
+		Scan(&id, &name, &imageURL, &width, &height, &gridSize, &gridUnits, &walls, &fogOfWar)
 	if err != nil {
 		return nil
 	}
 	return gin.H{"id": id, "name": name, "image_url": imageURL, "width": width,
-		"height": height, "grid_size": gridSize, "grid_units": gridUnits, "walls": json.RawMessage(walls)}
+		"height": height, "grid_size": gridSize, "grid_units": gridUnits, "walls": json.RawMessage(walls),
+		"fog_of_war": fogOfWar}
 }
 
 // GetCampaignBattlemap returns the active map plus every token for the campaign.

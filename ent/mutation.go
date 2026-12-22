@@ -12102,21 +12102,26 @@ func (m *CampaignNoteMutation) ResetEdge(name string) error {
 // CampaignQuestMutation represents an operation that mutates the CampaignQuest nodes in the graph.
 type CampaignQuestMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *int64
-	name            *string
-	description     *string
-	status          *string
-	notes           *string
-	created_at      *string
-	updated_at      *string
-	clearedFields   map[string]struct{}
-	campaign        *int64
-	clearedcampaign bool
-	done            bool
-	oldValue        func(context.Context) (*CampaignQuest, error)
-	predicates      []predicate.CampaignQuest
+	op                  Op
+	typ                 string
+	id                  *int64
+	name                *string
+	description         *string
+	status              *string
+	notes               *string
+	objectives          *string
+	rewards             *string
+	due_date            *string
+	linked_npc_ids      *string
+	linked_location_ids *string
+	created_at          *string
+	updated_at          *string
+	clearedFields       map[string]struct{}
+	campaign            *int64
+	clearedcampaign     bool
+	done                bool
+	oldValue            func(context.Context) (*CampaignQuest, error)
+	predicates          []predicate.CampaignQuest
 }
 
 var _ ent.Mutation = (*CampaignQuestMutation)(nil)
@@ -12403,6 +12408,186 @@ func (m *CampaignQuestMutation) ResetNotes() {
 	m.notes = nil
 }
 
+// SetObjectives sets the "objectives" field.
+func (m *CampaignQuestMutation) SetObjectives(s string) {
+	m.objectives = &s
+}
+
+// Objectives returns the value of the "objectives" field in the mutation.
+func (m *CampaignQuestMutation) Objectives() (r string, exists bool) {
+	v := m.objectives
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObjectives returns the old "objectives" field's value of the CampaignQuest entity.
+// If the CampaignQuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignQuestMutation) OldObjectives(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObjectives is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObjectives requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObjectives: %w", err)
+	}
+	return oldValue.Objectives, nil
+}
+
+// ResetObjectives resets all changes to the "objectives" field.
+func (m *CampaignQuestMutation) ResetObjectives() {
+	m.objectives = nil
+}
+
+// SetRewards sets the "rewards" field.
+func (m *CampaignQuestMutation) SetRewards(s string) {
+	m.rewards = &s
+}
+
+// Rewards returns the value of the "rewards" field in the mutation.
+func (m *CampaignQuestMutation) Rewards() (r string, exists bool) {
+	v := m.rewards
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRewards returns the old "rewards" field's value of the CampaignQuest entity.
+// If the CampaignQuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignQuestMutation) OldRewards(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRewards is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRewards requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRewards: %w", err)
+	}
+	return oldValue.Rewards, nil
+}
+
+// ResetRewards resets all changes to the "rewards" field.
+func (m *CampaignQuestMutation) ResetRewards() {
+	m.rewards = nil
+}
+
+// SetDueDate sets the "due_date" field.
+func (m *CampaignQuestMutation) SetDueDate(s string) {
+	m.due_date = &s
+}
+
+// DueDate returns the value of the "due_date" field in the mutation.
+func (m *CampaignQuestMutation) DueDate() (r string, exists bool) {
+	v := m.due_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDueDate returns the old "due_date" field's value of the CampaignQuest entity.
+// If the CampaignQuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignQuestMutation) OldDueDate(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDueDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDueDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDueDate: %w", err)
+	}
+	return oldValue.DueDate, nil
+}
+
+// ResetDueDate resets all changes to the "due_date" field.
+func (m *CampaignQuestMutation) ResetDueDate() {
+	m.due_date = nil
+}
+
+// SetLinkedNpcIds sets the "linked_npc_ids" field.
+func (m *CampaignQuestMutation) SetLinkedNpcIds(s string) {
+	m.linked_npc_ids = &s
+}
+
+// LinkedNpcIds returns the value of the "linked_npc_ids" field in the mutation.
+func (m *CampaignQuestMutation) LinkedNpcIds() (r string, exists bool) {
+	v := m.linked_npc_ids
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLinkedNpcIds returns the old "linked_npc_ids" field's value of the CampaignQuest entity.
+// If the CampaignQuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignQuestMutation) OldLinkedNpcIds(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLinkedNpcIds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLinkedNpcIds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLinkedNpcIds: %w", err)
+	}
+	return oldValue.LinkedNpcIds, nil
+}
+
+// ResetLinkedNpcIds resets all changes to the "linked_npc_ids" field.
+func (m *CampaignQuestMutation) ResetLinkedNpcIds() {
+	m.linked_npc_ids = nil
+}
+
+// SetLinkedLocationIds sets the "linked_location_ids" field.
+func (m *CampaignQuestMutation) SetLinkedLocationIds(s string) {
+	m.linked_location_ids = &s
+}
+
+// LinkedLocationIds returns the value of the "linked_location_ids" field in the mutation.
+func (m *CampaignQuestMutation) LinkedLocationIds() (r string, exists bool) {
+	v := m.linked_location_ids
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLinkedLocationIds returns the old "linked_location_ids" field's value of the CampaignQuest entity.
+// If the CampaignQuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignQuestMutation) OldLinkedLocationIds(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLinkedLocationIds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLinkedLocationIds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLinkedLocationIds: %w", err)
+	}
+	return oldValue.LinkedLocationIds, nil
+}
+
+// ResetLinkedLocationIds resets all changes to the "linked_location_ids" field.
+func (m *CampaignQuestMutation) ResetLinkedLocationIds() {
+	m.linked_location_ids = nil
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *CampaignQuestMutation) SetCreatedAt(s string) {
 	m.created_at = &s
@@ -12536,7 +12721,7 @@ func (m *CampaignQuestMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CampaignQuestMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 12)
 	if m.campaign != nil {
 		fields = append(fields, campaignquest.FieldCampaignID)
 	}
@@ -12551,6 +12736,21 @@ func (m *CampaignQuestMutation) Fields() []string {
 	}
 	if m.notes != nil {
 		fields = append(fields, campaignquest.FieldNotes)
+	}
+	if m.objectives != nil {
+		fields = append(fields, campaignquest.FieldObjectives)
+	}
+	if m.rewards != nil {
+		fields = append(fields, campaignquest.FieldRewards)
+	}
+	if m.due_date != nil {
+		fields = append(fields, campaignquest.FieldDueDate)
+	}
+	if m.linked_npc_ids != nil {
+		fields = append(fields, campaignquest.FieldLinkedNpcIds)
+	}
+	if m.linked_location_ids != nil {
+		fields = append(fields, campaignquest.FieldLinkedLocationIds)
 	}
 	if m.created_at != nil {
 		fields = append(fields, campaignquest.FieldCreatedAt)
@@ -12576,6 +12776,16 @@ func (m *CampaignQuestMutation) Field(name string) (ent.Value, bool) {
 		return m.Status()
 	case campaignquest.FieldNotes:
 		return m.Notes()
+	case campaignquest.FieldObjectives:
+		return m.Objectives()
+	case campaignquest.FieldRewards:
+		return m.Rewards()
+	case campaignquest.FieldDueDate:
+		return m.DueDate()
+	case campaignquest.FieldLinkedNpcIds:
+		return m.LinkedNpcIds()
+	case campaignquest.FieldLinkedLocationIds:
+		return m.LinkedLocationIds()
 	case campaignquest.FieldCreatedAt:
 		return m.CreatedAt()
 	case campaignquest.FieldUpdatedAt:
@@ -12599,6 +12809,16 @@ func (m *CampaignQuestMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldStatus(ctx)
 	case campaignquest.FieldNotes:
 		return m.OldNotes(ctx)
+	case campaignquest.FieldObjectives:
+		return m.OldObjectives(ctx)
+	case campaignquest.FieldRewards:
+		return m.OldRewards(ctx)
+	case campaignquest.FieldDueDate:
+		return m.OldDueDate(ctx)
+	case campaignquest.FieldLinkedNpcIds:
+		return m.OldLinkedNpcIds(ctx)
+	case campaignquest.FieldLinkedLocationIds:
+		return m.OldLinkedLocationIds(ctx)
 	case campaignquest.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	case campaignquest.FieldUpdatedAt:
@@ -12646,6 +12866,41 @@ func (m *CampaignQuestMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetNotes(v)
+		return nil
+	case campaignquest.FieldObjectives:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObjectives(v)
+		return nil
+	case campaignquest.FieldRewards:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRewards(v)
+		return nil
+	case campaignquest.FieldDueDate:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDueDate(v)
+		return nil
+	case campaignquest.FieldLinkedNpcIds:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLinkedNpcIds(v)
+		return nil
+	case campaignquest.FieldLinkedLocationIds:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLinkedLocationIds(v)
 		return nil
 	case campaignquest.FieldCreatedAt:
 		v, ok := value.(string)
@@ -12727,6 +12982,21 @@ func (m *CampaignQuestMutation) ResetField(name string) error {
 		return nil
 	case campaignquest.FieldNotes:
 		m.ResetNotes()
+		return nil
+	case campaignquest.FieldObjectives:
+		m.ResetObjectives()
+		return nil
+	case campaignquest.FieldRewards:
+		m.ResetRewards()
+		return nil
+	case campaignquest.FieldDueDate:
+		m.ResetDueDate()
+		return nil
+	case campaignquest.FieldLinkedNpcIds:
+		m.ResetLinkedNpcIds()
+		return nil
+	case campaignquest.FieldLinkedLocationIds:
+		m.ResetLinkedLocationIds()
 		return nil
 	case campaignquest.FieldCreatedAt:
 		m.ResetCreatedAt()
