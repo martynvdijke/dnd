@@ -14,6 +14,7 @@ import (
 	"villum/ent/campaignmappin"
 	"villum/ent/campaignmember"
 	"villum/ent/campaignnote"
+	"villum/ent/campaignnpc"
 	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
@@ -214,16 +215,24 @@ func init() {
 	campaignmapDescGridSize := campaignmapFields[6].Descriptor()
 	// campaignmap.DefaultGridSize holds the default value on creation for the grid_size field.
 	campaignmap.DefaultGridSize = campaignmapDescGridSize.Default.(int)
+	// campaignmapDescGridUnits is the schema descriptor for grid_units field.
+	campaignmapDescGridUnits := campaignmapFields[7].Descriptor()
+	// campaignmap.DefaultGridUnits holds the default value on creation for the grid_units field.
+	campaignmap.DefaultGridUnits = campaignmapDescGridUnits.Default.(string)
+	// campaignmapDescWalls is the schema descriptor for walls field.
+	campaignmapDescWalls := campaignmapFields[8].Descriptor()
+	// campaignmap.DefaultWalls holds the default value on creation for the walls field.
+	campaignmap.DefaultWalls = campaignmapDescWalls.Default.(string)
 	// campaignmapDescIsActive is the schema descriptor for is_active field.
-	campaignmapDescIsActive := campaignmapFields[7].Descriptor()
+	campaignmapDescIsActive := campaignmapFields[9].Descriptor()
 	// campaignmap.DefaultIsActive holds the default value on creation for the is_active field.
 	campaignmap.DefaultIsActive = campaignmapDescIsActive.Default.(bool)
 	// campaignmapDescFogOfWar is the schema descriptor for fog_of_war field.
-	campaignmapDescFogOfWar := campaignmapFields[8].Descriptor()
+	campaignmapDescFogOfWar := campaignmapFields[10].Descriptor()
 	// campaignmap.DefaultFogOfWar holds the default value on creation for the fog_of_war field.
 	campaignmap.DefaultFogOfWar = campaignmapDescFogOfWar.Default.(string)
 	// campaignmapDescCreatedAt is the schema descriptor for created_at field.
-	campaignmapDescCreatedAt := campaignmapFields[9].Descriptor()
+	campaignmapDescCreatedAt := campaignmapFields[11].Descriptor()
 	// campaignmap.DefaultCreatedAt holds the default value on creation for the created_at field.
 	campaignmap.DefaultCreatedAt = campaignmapDescCreatedAt.Default.(string)
 	campaignmappinFields := schema.CampaignMapPin{}.Fields()
@@ -260,12 +269,16 @@ func init() {
 	campaignmappinDescIsHidden := campaignmappinFields[11].Descriptor()
 	// campaignmappin.DefaultIsHidden holds the default value on creation for the is_hidden field.
 	campaignmappin.DefaultIsHidden = campaignmappinDescIsHidden.Default.(bool)
+	// campaignmappinDescSnapToGrid is the schema descriptor for snap_to_grid field.
+	campaignmappinDescSnapToGrid := campaignmappinFields[12].Descriptor()
+	// campaignmappin.DefaultSnapToGrid holds the default value on creation for the snap_to_grid field.
+	campaignmappin.DefaultSnapToGrid = campaignmappinDescSnapToGrid.Default.(bool)
 	// campaignmappinDescSortOrder is the schema descriptor for sort_order field.
-	campaignmappinDescSortOrder := campaignmappinFields[12].Descriptor()
+	campaignmappinDescSortOrder := campaignmappinFields[13].Descriptor()
 	// campaignmappin.DefaultSortOrder holds the default value on creation for the sort_order field.
 	campaignmappin.DefaultSortOrder = campaignmappinDescSortOrder.Default.(int)
 	// campaignmappinDescCreatedAt is the schema descriptor for created_at field.
-	campaignmappinDescCreatedAt := campaignmappinFields[13].Descriptor()
+	campaignmappinDescCreatedAt := campaignmappinFields[14].Descriptor()
 	// campaignmappin.DefaultCreatedAt holds the default value on creation for the created_at field.
 	campaignmappin.DefaultCreatedAt = campaignmappinDescCreatedAt.Default.(string)
 	campaignmemberFields := schema.CampaignMember{}.Fields()
@@ -274,6 +287,20 @@ func init() {
 	campaignmemberDescRole := campaignmemberFields[3].Descriptor()
 	// campaignmember.DefaultRole holds the default value on creation for the role field.
 	campaignmember.DefaultRole = campaignmemberDescRole.Default.(string)
+	campaignnpcFields := schema.CampaignNPC{}.Fields()
+	_ = campaignnpcFields
+	// campaignnpcDescRole is the schema descriptor for role field.
+	campaignnpcDescRole := campaignnpcFields[3].Descriptor()
+	// campaignnpc.DefaultRole holds the default value on creation for the role field.
+	campaignnpc.DefaultRole = campaignnpcDescRole.Default.(string)
+	// campaignnpcDescNotes is the schema descriptor for notes field.
+	campaignnpcDescNotes := campaignnpcFields[4].Descriptor()
+	// campaignnpc.DefaultNotes holds the default value on creation for the notes field.
+	campaignnpc.DefaultNotes = campaignnpcDescNotes.Default.(string)
+	// campaignnpcDescCreatedAt is the schema descriptor for created_at field.
+	campaignnpcDescCreatedAt := campaignnpcFields[5].Descriptor()
+	// campaignnpc.DefaultCreatedAt holds the default value on creation for the created_at field.
+	campaignnpc.DefaultCreatedAt = campaignnpcDescCreatedAt.Default.(string)
 	campaignnoteFields := schema.CampaignNote{}.Fields()
 	_ = campaignnoteFields
 	// campaignnoteDescContent is the schema descriptor for content field.

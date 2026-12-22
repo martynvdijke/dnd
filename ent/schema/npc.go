@@ -54,6 +54,7 @@ func (NPC) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("user", User.Type).Ref("npcs").Field("user_id").Unique().Required(),
 		edge.To("character_npcs", CharacterNPC.Type),
+		edge.To("campaign_npcs", CampaignNPC.Type),
 	}
 }
 

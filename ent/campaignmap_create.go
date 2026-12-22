@@ -91,6 +91,34 @@ func (_c *CampaignMapCreate) SetNillableGridSize(v *int) *CampaignMapCreate {
 	return _c
 }
 
+// SetGridUnits sets the "grid_units" field.
+func (_c *CampaignMapCreate) SetGridUnits(v string) *CampaignMapCreate {
+	_c.mutation.SetGridUnits(v)
+	return _c
+}
+
+// SetNillableGridUnits sets the "grid_units" field if the given value is not nil.
+func (_c *CampaignMapCreate) SetNillableGridUnits(v *string) *CampaignMapCreate {
+	if v != nil {
+		_c.SetGridUnits(*v)
+	}
+	return _c
+}
+
+// SetWalls sets the "walls" field.
+func (_c *CampaignMapCreate) SetWalls(v string) *CampaignMapCreate {
+	_c.mutation.SetWalls(v)
+	return _c
+}
+
+// SetNillableWalls sets the "walls" field if the given value is not nil.
+func (_c *CampaignMapCreate) SetNillableWalls(v *string) *CampaignMapCreate {
+	if v != nil {
+		_c.SetWalls(*v)
+	}
+	return _c
+}
+
 // SetIsActive sets the "is_active" field.
 func (_c *CampaignMapCreate) SetIsActive(v bool) *CampaignMapCreate {
 	_c.mutation.SetIsActive(v)
@@ -210,6 +238,14 @@ func (_c *CampaignMapCreate) defaults() {
 		v := campaignmap.DefaultGridSize
 		_c.mutation.SetGridSize(v)
 	}
+	if _, ok := _c.mutation.GridUnits(); !ok {
+		v := campaignmap.DefaultGridUnits
+		_c.mutation.SetGridUnits(v)
+	}
+	if _, ok := _c.mutation.Walls(); !ok {
+		v := campaignmap.DefaultWalls
+		_c.mutation.SetWalls(v)
+	}
 	if _, ok := _c.mutation.IsActive(); !ok {
 		v := campaignmap.DefaultIsActive
 		_c.mutation.SetIsActive(v)
@@ -243,6 +279,12 @@ func (_c *CampaignMapCreate) check() error {
 	}
 	if _, ok := _c.mutation.GridSize(); !ok {
 		return &ValidationError{Name: "grid_size", err: errors.New(`ent: missing required field "CampaignMap.grid_size"`)}
+	}
+	if _, ok := _c.mutation.GridUnits(); !ok {
+		return &ValidationError{Name: "grid_units", err: errors.New(`ent: missing required field "CampaignMap.grid_units"`)}
+	}
+	if _, ok := _c.mutation.Walls(); !ok {
+		return &ValidationError{Name: "walls", err: errors.New(`ent: missing required field "CampaignMap.walls"`)}
 	}
 	if _, ok := _c.mutation.IsActive(); !ok {
 		return &ValidationError{Name: "is_active", err: errors.New(`ent: missing required field "CampaignMap.is_active"`)}
@@ -308,6 +350,14 @@ func (_c *CampaignMapCreate) createSpec() (*CampaignMap, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.GridSize(); ok {
 		_spec.SetField(campaignmap.FieldGridSize, field.TypeInt, value)
 		_node.GridSize = value
+	}
+	if value, ok := _c.mutation.GridUnits(); ok {
+		_spec.SetField(campaignmap.FieldGridUnits, field.TypeString, value)
+		_node.GridUnits = value
+	}
+	if value, ok := _c.mutation.Walls(); ok {
+		_spec.SetField(campaignmap.FieldWalls, field.TypeString, value)
+		_node.Walls = value
 	}
 	if value, ok := _c.mutation.IsActive(); ok {
 		_spec.SetField(campaignmap.FieldIsActive, field.TypeBool, value)
@@ -493,6 +543,30 @@ func (u *CampaignMapUpsert) UpdateGridSize() *CampaignMapUpsert {
 // AddGridSize adds v to the "grid_size" field.
 func (u *CampaignMapUpsert) AddGridSize(v int) *CampaignMapUpsert {
 	u.Add(campaignmap.FieldGridSize, v)
+	return u
+}
+
+// SetGridUnits sets the "grid_units" field.
+func (u *CampaignMapUpsert) SetGridUnits(v string) *CampaignMapUpsert {
+	u.Set(campaignmap.FieldGridUnits, v)
+	return u
+}
+
+// UpdateGridUnits sets the "grid_units" field to the value that was provided on create.
+func (u *CampaignMapUpsert) UpdateGridUnits() *CampaignMapUpsert {
+	u.SetExcluded(campaignmap.FieldGridUnits)
+	return u
+}
+
+// SetWalls sets the "walls" field.
+func (u *CampaignMapUpsert) SetWalls(v string) *CampaignMapUpsert {
+	u.Set(campaignmap.FieldWalls, v)
+	return u
+}
+
+// UpdateWalls sets the "walls" field to the value that was provided on create.
+func (u *CampaignMapUpsert) UpdateWalls() *CampaignMapUpsert {
+	u.SetExcluded(campaignmap.FieldWalls)
 	return u
 }
 
@@ -682,6 +756,34 @@ func (u *CampaignMapUpsertOne) AddGridSize(v int) *CampaignMapUpsertOne {
 func (u *CampaignMapUpsertOne) UpdateGridSize() *CampaignMapUpsertOne {
 	return u.Update(func(s *CampaignMapUpsert) {
 		s.UpdateGridSize()
+	})
+}
+
+// SetGridUnits sets the "grid_units" field.
+func (u *CampaignMapUpsertOne) SetGridUnits(v string) *CampaignMapUpsertOne {
+	return u.Update(func(s *CampaignMapUpsert) {
+		s.SetGridUnits(v)
+	})
+}
+
+// UpdateGridUnits sets the "grid_units" field to the value that was provided on create.
+func (u *CampaignMapUpsertOne) UpdateGridUnits() *CampaignMapUpsertOne {
+	return u.Update(func(s *CampaignMapUpsert) {
+		s.UpdateGridUnits()
+	})
+}
+
+// SetWalls sets the "walls" field.
+func (u *CampaignMapUpsertOne) SetWalls(v string) *CampaignMapUpsertOne {
+	return u.Update(func(s *CampaignMapUpsert) {
+		s.SetWalls(v)
+	})
+}
+
+// UpdateWalls sets the "walls" field to the value that was provided on create.
+func (u *CampaignMapUpsertOne) UpdateWalls() *CampaignMapUpsertOne {
+	return u.Update(func(s *CampaignMapUpsert) {
+		s.UpdateWalls()
 	})
 }
 
@@ -1043,6 +1145,34 @@ func (u *CampaignMapUpsertBulk) AddGridSize(v int) *CampaignMapUpsertBulk {
 func (u *CampaignMapUpsertBulk) UpdateGridSize() *CampaignMapUpsertBulk {
 	return u.Update(func(s *CampaignMapUpsert) {
 		s.UpdateGridSize()
+	})
+}
+
+// SetGridUnits sets the "grid_units" field.
+func (u *CampaignMapUpsertBulk) SetGridUnits(v string) *CampaignMapUpsertBulk {
+	return u.Update(func(s *CampaignMapUpsert) {
+		s.SetGridUnits(v)
+	})
+}
+
+// UpdateGridUnits sets the "grid_units" field to the value that was provided on create.
+func (u *CampaignMapUpsertBulk) UpdateGridUnits() *CampaignMapUpsertBulk {
+	return u.Update(func(s *CampaignMapUpsert) {
+		s.UpdateGridUnits()
+	})
+}
+
+// SetWalls sets the "walls" field.
+func (u *CampaignMapUpsertBulk) SetWalls(v string) *CampaignMapUpsertBulk {
+	return u.Update(func(s *CampaignMapUpsert) {
+		s.SetWalls(v)
+	})
+}
+
+// UpdateWalls sets the "walls" field to the value that was provided on create.
+func (u *CampaignMapUpsertBulk) UpdateWalls() *CampaignMapUpsertBulk {
+	return u.Update(func(s *CampaignMapUpsert) {
+		s.UpdateWalls()
 	})
 }
 

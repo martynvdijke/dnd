@@ -160,6 +160,20 @@ func (_c *CampaignMapPinCreate) SetNillableIsHidden(v *bool) *CampaignMapPinCrea
 	return _c
 }
 
+// SetSnapToGrid sets the "snap_to_grid" field.
+func (_c *CampaignMapPinCreate) SetSnapToGrid(v bool) *CampaignMapPinCreate {
+	_c.mutation.SetSnapToGrid(v)
+	return _c
+}
+
+// SetNillableSnapToGrid sets the "snap_to_grid" field if the given value is not nil.
+func (_c *CampaignMapPinCreate) SetNillableSnapToGrid(v *bool) *CampaignMapPinCreate {
+	if v != nil {
+		_c.SetSnapToGrid(*v)
+	}
+	return _c
+}
+
 // SetSortOrder sets the "sort_order" field.
 func (_c *CampaignMapPinCreate) SetSortOrder(v int) *CampaignMapPinCreate {
 	_c.mutation.SetSortOrder(v)
@@ -266,6 +280,10 @@ func (_c *CampaignMapPinCreate) defaults() {
 		v := campaignmappin.DefaultIsHidden
 		_c.mutation.SetIsHidden(v)
 	}
+	if _, ok := _c.mutation.SnapToGrid(); !ok {
+		v := campaignmappin.DefaultSnapToGrid
+		_c.mutation.SetSnapToGrid(v)
+	}
 	if _, ok := _c.mutation.SortOrder(); !ok {
 		v := campaignmappin.DefaultSortOrder
 		_c.mutation.SetSortOrder(v)
@@ -307,6 +325,9 @@ func (_c *CampaignMapPinCreate) check() error {
 	}
 	if _, ok := _c.mutation.IsHidden(); !ok {
 		return &ValidationError{Name: "is_hidden", err: errors.New(`ent: missing required field "CampaignMapPin.is_hidden"`)}
+	}
+	if _, ok := _c.mutation.SnapToGrid(); !ok {
+		return &ValidationError{Name: "snap_to_grid", err: errors.New(`ent: missing required field "CampaignMapPin.snap_to_grid"`)}
 	}
 	if _, ok := _c.mutation.SortOrder(); !ok {
 		return &ValidationError{Name: "sort_order", err: errors.New(`ent: missing required field "CampaignMapPin.sort_order"`)}
@@ -389,6 +410,10 @@ func (_c *CampaignMapPinCreate) createSpec() (*CampaignMapPin, *sqlgraph.CreateS
 	if value, ok := _c.mutation.IsHidden(); ok {
 		_spec.SetField(campaignmappin.FieldIsHidden, field.TypeBool, value)
 		_node.IsHidden = value
+	}
+	if value, ok := _c.mutation.SnapToGrid(); ok {
+		_spec.SetField(campaignmappin.FieldSnapToGrid, field.TypeBool, value)
+		_node.SnapToGrid = value
 	}
 	if value, ok := _c.mutation.SortOrder(); ok {
 		_spec.SetField(campaignmappin.FieldSortOrder, field.TypeInt, value)
@@ -620,6 +645,18 @@ func (u *CampaignMapPinUpsert) SetIsHidden(v bool) *CampaignMapPinUpsert {
 // UpdateIsHidden sets the "is_hidden" field to the value that was provided on create.
 func (u *CampaignMapPinUpsert) UpdateIsHidden() *CampaignMapPinUpsert {
 	u.SetExcluded(campaignmappin.FieldIsHidden)
+	return u
+}
+
+// SetSnapToGrid sets the "snap_to_grid" field.
+func (u *CampaignMapPinUpsert) SetSnapToGrid(v bool) *CampaignMapPinUpsert {
+	u.Set(campaignmappin.FieldSnapToGrid, v)
+	return u
+}
+
+// UpdateSnapToGrid sets the "snap_to_grid" field to the value that was provided on create.
+func (u *CampaignMapPinUpsert) UpdateSnapToGrid() *CampaignMapPinUpsert {
+	u.SetExcluded(campaignmappin.FieldSnapToGrid)
 	return u
 }
 
@@ -880,6 +917,20 @@ func (u *CampaignMapPinUpsertOne) SetIsHidden(v bool) *CampaignMapPinUpsertOne {
 func (u *CampaignMapPinUpsertOne) UpdateIsHidden() *CampaignMapPinUpsertOne {
 	return u.Update(func(s *CampaignMapPinUpsert) {
 		s.UpdateIsHidden()
+	})
+}
+
+// SetSnapToGrid sets the "snap_to_grid" field.
+func (u *CampaignMapPinUpsertOne) SetSnapToGrid(v bool) *CampaignMapPinUpsertOne {
+	return u.Update(func(s *CampaignMapPinUpsert) {
+		s.SetSnapToGrid(v)
+	})
+}
+
+// UpdateSnapToGrid sets the "snap_to_grid" field to the value that was provided on create.
+func (u *CampaignMapPinUpsertOne) UpdateSnapToGrid() *CampaignMapPinUpsertOne {
+	return u.Update(func(s *CampaignMapPinUpsert) {
+		s.UpdateSnapToGrid()
 	})
 }
 
@@ -1311,6 +1362,20 @@ func (u *CampaignMapPinUpsertBulk) SetIsHidden(v bool) *CampaignMapPinUpsertBulk
 func (u *CampaignMapPinUpsertBulk) UpdateIsHidden() *CampaignMapPinUpsertBulk {
 	return u.Update(func(s *CampaignMapPinUpsert) {
 		s.UpdateIsHidden()
+	})
+}
+
+// SetSnapToGrid sets the "snap_to_grid" field.
+func (u *CampaignMapPinUpsertBulk) SetSnapToGrid(v bool) *CampaignMapPinUpsertBulk {
+	return u.Update(func(s *CampaignMapPinUpsert) {
+		s.SetSnapToGrid(v)
+	})
+}
+
+// UpdateSnapToGrid sets the "snap_to_grid" field to the value that was provided on create.
+func (u *CampaignMapPinUpsertBulk) UpdateSnapToGrid() *CampaignMapPinUpsertBulk {
+	return u.Update(func(s *CampaignMapPinUpsert) {
+		s.UpdateSnapToGrid()
 	})
 }
 

@@ -20,6 +20,7 @@ import (
 	"villum/ent/campaignmappin"
 	"villum/ent/campaignmember"
 	"villum/ent/campaignnote"
+	"villum/ent/campaignnpc"
 	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
@@ -105,6 +106,7 @@ const (
 	TypeCampaignMap               = "CampaignMap"
 	TypeCampaignMapPin            = "CampaignMapPin"
 	TypeCampaignMember            = "CampaignMember"
+	TypeCampaignNPC               = "CampaignNPC"
 	TypeCampaignNote              = "CampaignNote"
 	TypeCampaignQuest             = "CampaignQuest"
 	TypeCampaignRecap             = "CampaignRecap"
@@ -1978,6 +1980,9 @@ type CampaignMutation struct {
 	knowledge_entries          map[int64]struct{}
 	removedknowledge_entries   map[int64]struct{}
 	clearedknowledge_entries   bool
+	campaign_npcs              map[int64]struct{}
+	removedcampaign_npcs       map[int64]struct{}
+	clearedcampaign_npcs       bool
 	done                       bool
 	oldValue                   func(context.Context) (*Campaign, error)
 	predicates                 []predicate.Campaign
@@ -3302,6 +3307,60 @@ func (m *CampaignMutation) ResetKnowledgeEntries() {
 	m.removedknowledge_entries = nil
 }
 
+// AddCampaignNpcIDs adds the "campaign_npcs" edge to the CampaignNPC entity by ids.
+func (m *CampaignMutation) AddCampaignNpcIDs(ids ...int64) {
+	if m.campaign_npcs == nil {
+		m.campaign_npcs = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.campaign_npcs[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCampaignNpcs clears the "campaign_npcs" edge to the CampaignNPC entity.
+func (m *CampaignMutation) ClearCampaignNpcs() {
+	m.clearedcampaign_npcs = true
+}
+
+// CampaignNpcsCleared reports if the "campaign_npcs" edge to the CampaignNPC entity was cleared.
+func (m *CampaignMutation) CampaignNpcsCleared() bool {
+	return m.clearedcampaign_npcs
+}
+
+// RemoveCampaignNpcIDs removes the "campaign_npcs" edge to the CampaignNPC entity by IDs.
+func (m *CampaignMutation) RemoveCampaignNpcIDs(ids ...int64) {
+	if m.removedcampaign_npcs == nil {
+		m.removedcampaign_npcs = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.campaign_npcs, ids[i])
+		m.removedcampaign_npcs[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCampaignNpcs returns the removed IDs of the "campaign_npcs" edge to the CampaignNPC entity.
+func (m *CampaignMutation) RemovedCampaignNpcsIDs() (ids []int64) {
+	for id := range m.removedcampaign_npcs {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CampaignNpcsIDs returns the "campaign_npcs" edge IDs in the mutation.
+func (m *CampaignMutation) CampaignNpcsIDs() (ids []int64) {
+	for id := range m.campaign_npcs {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCampaignNpcs resets all changes to the "campaign_npcs" edge.
+func (m *CampaignMutation) ResetCampaignNpcs() {
+	m.campaign_npcs = nil
+	m.clearedcampaign_npcs = false
+	m.removedcampaign_npcs = nil
+}
+
 // Where appends a list predicates to the CampaignMutation builder.
 func (m *CampaignMutation) Where(ps ...predicate.Campaign) {
 	m.predicates = append(m.predicates, ps...)
@@ -3523,7 +3582,7 @@ func (m *CampaignMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CampaignMutation) AddedEdges() []string {
-	edges := make([]string, 0, 19)
+	edges := make([]string, 0, 20)
 	if m.user != nil {
 		edges = append(edges, campaign.EdgeUser)
 	}
@@ -3580,6 +3639,9 @@ func (m *CampaignMutation) AddedEdges() []string {
 	}
 	if m.knowledge_entries != nil {
 		edges = append(edges, campaign.EdgeKnowledgeEntries)
+	}
+	if m.campaign_npcs != nil {
+		edges = append(edges, campaign.EdgeCampaignNpcs)
 	}
 	return edges
 }
@@ -3700,13 +3762,19 @@ func (m *CampaignMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case campaign.EdgeCampaignNpcs:
+		ids := make([]ent.Value, 0, len(m.campaign_npcs))
+		for id := range m.campaign_npcs {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CampaignMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 19)
+	edges := make([]string, 0, 20)
 	if m.removedmembers != nil {
 		edges = append(edges, campaign.EdgeMembers)
 	}
@@ -3760,6 +3828,9 @@ func (m *CampaignMutation) RemovedEdges() []string {
 	}
 	if m.removedknowledge_entries != nil {
 		edges = append(edges, campaign.EdgeKnowledgeEntries)
+	}
+	if m.removedcampaign_npcs != nil {
+		edges = append(edges, campaign.EdgeCampaignNpcs)
 	}
 	return edges
 }
@@ -3876,13 +3947,19 @@ func (m *CampaignMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case campaign.EdgeCampaignNpcs:
+		ids := make([]ent.Value, 0, len(m.removedcampaign_npcs))
+		for id := range m.removedcampaign_npcs {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CampaignMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 19)
+	edges := make([]string, 0, 20)
 	if m.cleareduser {
 		edges = append(edges, campaign.EdgeUser)
 	}
@@ -3940,6 +4017,9 @@ func (m *CampaignMutation) ClearedEdges() []string {
 	if m.clearedknowledge_entries {
 		edges = append(edges, campaign.EdgeKnowledgeEntries)
 	}
+	if m.clearedcampaign_npcs {
+		edges = append(edges, campaign.EdgeCampaignNpcs)
+	}
 	return edges
 }
 
@@ -3985,6 +4065,8 @@ func (m *CampaignMutation) EdgeCleared(name string) bool {
 		return m.clearednotes
 	case campaign.EdgeKnowledgeEntries:
 		return m.clearedknowledge_entries
+	case campaign.EdgeCampaignNpcs:
+		return m.clearedcampaign_npcs
 	}
 	return false
 }
@@ -4060,6 +4142,9 @@ func (m *CampaignMutation) ResetEdge(name string) error {
 		return nil
 	case campaign.EdgeKnowledgeEntries:
 		m.ResetKnowledgeEntries()
+		return nil
+	case campaign.EdgeCampaignNpcs:
+		m.ResetCampaignNpcs()
 		return nil
 	}
 	return fmt.Errorf("unknown Campaign edge %s", name)
@@ -7511,6 +7596,8 @@ type CampaignMapMutation struct {
 	addheight       *int
 	grid_size       *int
 	addgrid_size    *int
+	grid_units      *string
+	walls           *string
 	is_active       *bool
 	fog_of_war      *string
 	created_at      *string
@@ -7905,6 +7992,78 @@ func (m *CampaignMapMutation) ResetGridSize() {
 	m.addgrid_size = nil
 }
 
+// SetGridUnits sets the "grid_units" field.
+func (m *CampaignMapMutation) SetGridUnits(s string) {
+	m.grid_units = &s
+}
+
+// GridUnits returns the value of the "grid_units" field in the mutation.
+func (m *CampaignMapMutation) GridUnits() (r string, exists bool) {
+	v := m.grid_units
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGridUnits returns the old "grid_units" field's value of the CampaignMap entity.
+// If the CampaignMap object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignMapMutation) OldGridUnits(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGridUnits is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGridUnits requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGridUnits: %w", err)
+	}
+	return oldValue.GridUnits, nil
+}
+
+// ResetGridUnits resets all changes to the "grid_units" field.
+func (m *CampaignMapMutation) ResetGridUnits() {
+	m.grid_units = nil
+}
+
+// SetWalls sets the "walls" field.
+func (m *CampaignMapMutation) SetWalls(s string) {
+	m.walls = &s
+}
+
+// Walls returns the value of the "walls" field in the mutation.
+func (m *CampaignMapMutation) Walls() (r string, exists bool) {
+	v := m.walls
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWalls returns the old "walls" field's value of the CampaignMap entity.
+// If the CampaignMap object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignMapMutation) OldWalls(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWalls is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWalls requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWalls: %w", err)
+	}
+	return oldValue.Walls, nil
+}
+
+// ResetWalls resets all changes to the "walls" field.
+func (m *CampaignMapMutation) ResetWalls() {
+	m.walls = nil
+}
+
 // SetIsActive sets the "is_active" field.
 func (m *CampaignMapMutation) SetIsActive(b bool) {
 	m.is_active = &b
@@ -8128,7 +8287,7 @@ func (m *CampaignMapMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CampaignMapMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 11)
 	if m.campaign != nil {
 		fields = append(fields, campaignmap.FieldCampaignID)
 	}
@@ -8146,6 +8305,12 @@ func (m *CampaignMapMutation) Fields() []string {
 	}
 	if m.grid_size != nil {
 		fields = append(fields, campaignmap.FieldGridSize)
+	}
+	if m.grid_units != nil {
+		fields = append(fields, campaignmap.FieldGridUnits)
+	}
+	if m.walls != nil {
+		fields = append(fields, campaignmap.FieldWalls)
 	}
 	if m.is_active != nil {
 		fields = append(fields, campaignmap.FieldIsActive)
@@ -8176,6 +8341,10 @@ func (m *CampaignMapMutation) Field(name string) (ent.Value, bool) {
 		return m.Height()
 	case campaignmap.FieldGridSize:
 		return m.GridSize()
+	case campaignmap.FieldGridUnits:
+		return m.GridUnits()
+	case campaignmap.FieldWalls:
+		return m.Walls()
 	case campaignmap.FieldIsActive:
 		return m.IsActive()
 	case campaignmap.FieldFogOfWar:
@@ -8203,6 +8372,10 @@ func (m *CampaignMapMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldHeight(ctx)
 	case campaignmap.FieldGridSize:
 		return m.OldGridSize(ctx)
+	case campaignmap.FieldGridUnits:
+		return m.OldGridUnits(ctx)
+	case campaignmap.FieldWalls:
+		return m.OldWalls(ctx)
 	case campaignmap.FieldIsActive:
 		return m.OldIsActive(ctx)
 	case campaignmap.FieldFogOfWar:
@@ -8259,6 +8432,20 @@ func (m *CampaignMapMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetGridSize(v)
+		return nil
+	case campaignmap.FieldGridUnits:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGridUnits(v)
+		return nil
+	case campaignmap.FieldWalls:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWalls(v)
 		return nil
 	case campaignmap.FieldIsActive:
 		v, ok := value.(bool)
@@ -8386,6 +8573,12 @@ func (m *CampaignMapMutation) ResetField(name string) error {
 		return nil
 	case campaignmap.FieldGridSize:
 		m.ResetGridSize()
+		return nil
+	case campaignmap.FieldGridUnits:
+		m.ResetGridUnits()
+		return nil
+	case campaignmap.FieldWalls:
+		m.ResetWalls()
 		return nil
 	case campaignmap.FieldIsActive:
 		m.ResetIsActive()
@@ -8521,6 +8714,7 @@ type CampaignMapPinMutation struct {
 	linked_entity_id    *int64
 	addlinked_entity_id *int64
 	is_hidden           *bool
+	snap_to_grid        *bool
 	sort_order          *int
 	addsort_order       *int
 	created_at          *string
@@ -9106,6 +9300,42 @@ func (m *CampaignMapPinMutation) ResetIsHidden() {
 	m.is_hidden = nil
 }
 
+// SetSnapToGrid sets the "snap_to_grid" field.
+func (m *CampaignMapPinMutation) SetSnapToGrid(b bool) {
+	m.snap_to_grid = &b
+}
+
+// SnapToGrid returns the value of the "snap_to_grid" field in the mutation.
+func (m *CampaignMapPinMutation) SnapToGrid() (r bool, exists bool) {
+	v := m.snap_to_grid
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnapToGrid returns the old "snap_to_grid" field's value of the CampaignMapPin entity.
+// If the CampaignMapPin object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignMapPinMutation) OldSnapToGrid(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnapToGrid is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnapToGrid requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnapToGrid: %w", err)
+	}
+	return oldValue.SnapToGrid, nil
+}
+
+// ResetSnapToGrid resets all changes to the "snap_to_grid" field.
+func (m *CampaignMapPinMutation) ResetSnapToGrid() {
+	m.snap_to_grid = nil
+}
+
 // SetSortOrder sets the "sort_order" field.
 func (m *CampaignMapPinMutation) SetSortOrder(i int) {
 	m.sort_order = &i
@@ -9259,7 +9489,7 @@ func (m *CampaignMapPinMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CampaignMapPinMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 14)
 	if m._map != nil {
 		fields = append(fields, campaignmappin.FieldMapID)
 	}
@@ -9292,6 +9522,9 @@ func (m *CampaignMapPinMutation) Fields() []string {
 	}
 	if m.is_hidden != nil {
 		fields = append(fields, campaignmappin.FieldIsHidden)
+	}
+	if m.snap_to_grid != nil {
+		fields = append(fields, campaignmappin.FieldSnapToGrid)
 	}
 	if m.sort_order != nil {
 		fields = append(fields, campaignmappin.FieldSortOrder)
@@ -9329,6 +9562,8 @@ func (m *CampaignMapPinMutation) Field(name string) (ent.Value, bool) {
 		return m.LinkedEntityID()
 	case campaignmappin.FieldIsHidden:
 		return m.IsHidden()
+	case campaignmappin.FieldSnapToGrid:
+		return m.SnapToGrid()
 	case campaignmappin.FieldSortOrder:
 		return m.SortOrder()
 	case campaignmappin.FieldCreatedAt:
@@ -9364,6 +9599,8 @@ func (m *CampaignMapPinMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldLinkedEntityID(ctx)
 	case campaignmappin.FieldIsHidden:
 		return m.OldIsHidden(ctx)
+	case campaignmappin.FieldSnapToGrid:
+		return m.OldSnapToGrid(ctx)
 	case campaignmappin.FieldSortOrder:
 		return m.OldSortOrder(ctx)
 	case campaignmappin.FieldCreatedAt:
@@ -9453,6 +9690,13 @@ func (m *CampaignMapPinMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetIsHidden(v)
+		return nil
+	case campaignmappin.FieldSnapToGrid:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnapToGrid(v)
 		return nil
 	case campaignmappin.FieldSortOrder:
 		v, ok := value.(int)
@@ -9609,6 +9853,9 @@ func (m *CampaignMapPinMutation) ResetField(name string) error {
 		return nil
 	case campaignmappin.FieldIsHidden:
 		m.ResetIsHidden()
+		return nil
+	case campaignmappin.FieldSnapToGrid:
+		m.ResetSnapToGrid()
 		return nil
 	case campaignmappin.FieldSortOrder:
 		m.ResetSortOrder()
@@ -10235,6 +10482,657 @@ func (m *CampaignMemberMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown CampaignMember edge %s", name)
+}
+
+// CampaignNPCMutation represents an operation that mutates the CampaignNPC nodes in the graph.
+type CampaignNPCMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *int64
+	role            *string
+	notes           *string
+	created_at      *string
+	clearedFields   map[string]struct{}
+	campaign        *int64
+	clearedcampaign bool
+	npc             *int64
+	clearednpc      bool
+	done            bool
+	oldValue        func(context.Context) (*CampaignNPC, error)
+	predicates      []predicate.CampaignNPC
+}
+
+var _ ent.Mutation = (*CampaignNPCMutation)(nil)
+
+// campaignnpcOption allows management of the mutation configuration using functional options.
+type campaignnpcOption func(*CampaignNPCMutation)
+
+// newCampaignNPCMutation creates new mutation for the CampaignNPC entity.
+func newCampaignNPCMutation(c config, op Op, opts ...campaignnpcOption) *CampaignNPCMutation {
+	m := &CampaignNPCMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCampaignNPC,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCampaignNPCID sets the ID field of the mutation.
+func withCampaignNPCID(id int64) campaignnpcOption {
+	return func(m *CampaignNPCMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CampaignNPC
+		)
+		m.oldValue = func(ctx context.Context) (*CampaignNPC, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CampaignNPC.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCampaignNPC sets the old CampaignNPC of the mutation.
+func withCampaignNPC(node *CampaignNPC) campaignnpcOption {
+	return func(m *CampaignNPCMutation) {
+		m.oldValue = func(context.Context) (*CampaignNPC, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CampaignNPCMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CampaignNPCMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CampaignNPC entities.
+func (m *CampaignNPCMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CampaignNPCMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CampaignNPCMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CampaignNPC.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCampaignID sets the "campaign_id" field.
+func (m *CampaignNPCMutation) SetCampaignID(i int64) {
+	m.campaign = &i
+}
+
+// CampaignID returns the value of the "campaign_id" field in the mutation.
+func (m *CampaignNPCMutation) CampaignID() (r int64, exists bool) {
+	v := m.campaign
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCampaignID returns the old "campaign_id" field's value of the CampaignNPC entity.
+// If the CampaignNPC object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNPCMutation) OldCampaignID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCampaignID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCampaignID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCampaignID: %w", err)
+	}
+	return oldValue.CampaignID, nil
+}
+
+// ResetCampaignID resets all changes to the "campaign_id" field.
+func (m *CampaignNPCMutation) ResetCampaignID() {
+	m.campaign = nil
+}
+
+// SetNpcID sets the "npc_id" field.
+func (m *CampaignNPCMutation) SetNpcID(i int64) {
+	m.npc = &i
+}
+
+// NpcID returns the value of the "npc_id" field in the mutation.
+func (m *CampaignNPCMutation) NpcID() (r int64, exists bool) {
+	v := m.npc
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNpcID returns the old "npc_id" field's value of the CampaignNPC entity.
+// If the CampaignNPC object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNPCMutation) OldNpcID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNpcID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNpcID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNpcID: %w", err)
+	}
+	return oldValue.NpcID, nil
+}
+
+// ResetNpcID resets all changes to the "npc_id" field.
+func (m *CampaignNPCMutation) ResetNpcID() {
+	m.npc = nil
+}
+
+// SetRole sets the "role" field.
+func (m *CampaignNPCMutation) SetRole(s string) {
+	m.role = &s
+}
+
+// Role returns the value of the "role" field in the mutation.
+func (m *CampaignNPCMutation) Role() (r string, exists bool) {
+	v := m.role
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRole returns the old "role" field's value of the CampaignNPC entity.
+// If the CampaignNPC object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNPCMutation) OldRole(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRole is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRole requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRole: %w", err)
+	}
+	return oldValue.Role, nil
+}
+
+// ResetRole resets all changes to the "role" field.
+func (m *CampaignNPCMutation) ResetRole() {
+	m.role = nil
+}
+
+// SetNotes sets the "notes" field.
+func (m *CampaignNPCMutation) SetNotes(s string) {
+	m.notes = &s
+}
+
+// Notes returns the value of the "notes" field in the mutation.
+func (m *CampaignNPCMutation) Notes() (r string, exists bool) {
+	v := m.notes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNotes returns the old "notes" field's value of the CampaignNPC entity.
+// If the CampaignNPC object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNPCMutation) OldNotes(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNotes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNotes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNotes: %w", err)
+	}
+	return oldValue.Notes, nil
+}
+
+// ResetNotes resets all changes to the "notes" field.
+func (m *CampaignNPCMutation) ResetNotes() {
+	m.notes = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CampaignNPCMutation) SetCreatedAt(s string) {
+	m.created_at = &s
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CampaignNPCMutation) CreatedAt() (r string, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CampaignNPC entity.
+// If the CampaignNPC object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CampaignNPCMutation) OldCreatedAt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CampaignNPCMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearCampaign clears the "campaign" edge to the Campaign entity.
+func (m *CampaignNPCMutation) ClearCampaign() {
+	m.clearedcampaign = true
+	m.clearedFields[campaignnpc.FieldCampaignID] = struct{}{}
+}
+
+// CampaignCleared reports if the "campaign" edge to the Campaign entity was cleared.
+func (m *CampaignNPCMutation) CampaignCleared() bool {
+	return m.clearedcampaign
+}
+
+// CampaignIDs returns the "campaign" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CampaignID instead. It exists only for internal usage by the builders.
+func (m *CampaignNPCMutation) CampaignIDs() (ids []int64) {
+	if id := m.campaign; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCampaign resets all changes to the "campaign" edge.
+func (m *CampaignNPCMutation) ResetCampaign() {
+	m.campaign = nil
+	m.clearedcampaign = false
+}
+
+// ClearNpc clears the "npc" edge to the NPC entity.
+func (m *CampaignNPCMutation) ClearNpc() {
+	m.clearednpc = true
+	m.clearedFields[campaignnpc.FieldNpcID] = struct{}{}
+}
+
+// NpcCleared reports if the "npc" edge to the NPC entity was cleared.
+func (m *CampaignNPCMutation) NpcCleared() bool {
+	return m.clearednpc
+}
+
+// NpcIDs returns the "npc" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// NpcID instead. It exists only for internal usage by the builders.
+func (m *CampaignNPCMutation) NpcIDs() (ids []int64) {
+	if id := m.npc; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetNpc resets all changes to the "npc" edge.
+func (m *CampaignNPCMutation) ResetNpc() {
+	m.npc = nil
+	m.clearednpc = false
+}
+
+// Where appends a list predicates to the CampaignNPCMutation builder.
+func (m *CampaignNPCMutation) Where(ps ...predicate.CampaignNPC) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CampaignNPCMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CampaignNPCMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CampaignNPC, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CampaignNPCMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CampaignNPCMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CampaignNPC).
+func (m *CampaignNPCMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CampaignNPCMutation) Fields() []string {
+	fields := make([]string, 0, 5)
+	if m.campaign != nil {
+		fields = append(fields, campaignnpc.FieldCampaignID)
+	}
+	if m.npc != nil {
+		fields = append(fields, campaignnpc.FieldNpcID)
+	}
+	if m.role != nil {
+		fields = append(fields, campaignnpc.FieldRole)
+	}
+	if m.notes != nil {
+		fields = append(fields, campaignnpc.FieldNotes)
+	}
+	if m.created_at != nil {
+		fields = append(fields, campaignnpc.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CampaignNPCMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case campaignnpc.FieldCampaignID:
+		return m.CampaignID()
+	case campaignnpc.FieldNpcID:
+		return m.NpcID()
+	case campaignnpc.FieldRole:
+		return m.Role()
+	case campaignnpc.FieldNotes:
+		return m.Notes()
+	case campaignnpc.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CampaignNPCMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case campaignnpc.FieldCampaignID:
+		return m.OldCampaignID(ctx)
+	case campaignnpc.FieldNpcID:
+		return m.OldNpcID(ctx)
+	case campaignnpc.FieldRole:
+		return m.OldRole(ctx)
+	case campaignnpc.FieldNotes:
+		return m.OldNotes(ctx)
+	case campaignnpc.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown CampaignNPC field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CampaignNPCMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case campaignnpc.FieldCampaignID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCampaignID(v)
+		return nil
+	case campaignnpc.FieldNpcID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNpcID(v)
+		return nil
+	case campaignnpc.FieldRole:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRole(v)
+		return nil
+	case campaignnpc.FieldNotes:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNotes(v)
+		return nil
+	case campaignnpc.FieldCreatedAt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignNPC field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CampaignNPCMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CampaignNPCMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CampaignNPCMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CampaignNPC numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CampaignNPCMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CampaignNPCMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CampaignNPCMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown CampaignNPC nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CampaignNPCMutation) ResetField(name string) error {
+	switch name {
+	case campaignnpc.FieldCampaignID:
+		m.ResetCampaignID()
+		return nil
+	case campaignnpc.FieldNpcID:
+		m.ResetNpcID()
+		return nil
+	case campaignnpc.FieldRole:
+		m.ResetRole()
+		return nil
+	case campaignnpc.FieldNotes:
+		m.ResetNotes()
+		return nil
+	case campaignnpc.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignNPC field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CampaignNPCMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.campaign != nil {
+		edges = append(edges, campaignnpc.EdgeCampaign)
+	}
+	if m.npc != nil {
+		edges = append(edges, campaignnpc.EdgeNpc)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CampaignNPCMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case campaignnpc.EdgeCampaign:
+		if id := m.campaign; id != nil {
+			return []ent.Value{*id}
+		}
+	case campaignnpc.EdgeNpc:
+		if id := m.npc; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CampaignNPCMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CampaignNPCMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CampaignNPCMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedcampaign {
+		edges = append(edges, campaignnpc.EdgeCampaign)
+	}
+	if m.clearednpc {
+		edges = append(edges, campaignnpc.EdgeNpc)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CampaignNPCMutation) EdgeCleared(name string) bool {
+	switch name {
+	case campaignnpc.EdgeCampaign:
+		return m.clearedcampaign
+	case campaignnpc.EdgeNpc:
+		return m.clearednpc
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CampaignNPCMutation) ClearEdge(name string) error {
+	switch name {
+	case campaignnpc.EdgeCampaign:
+		m.ClearCampaign()
+		return nil
+	case campaignnpc.EdgeNpc:
+		m.ClearNpc()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignNPC unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CampaignNPCMutation) ResetEdge(name string) error {
+	switch name {
+	case campaignnpc.EdgeCampaign:
+		m.ResetCampaign()
+		return nil
+	case campaignnpc.EdgeNpc:
+		m.ResetNpc()
+		return nil
+	}
+	return fmt.Errorf("unknown CampaignNPC edge %s", name)
 }
 
 // CampaignNoteMutation represents an operation that mutates the CampaignNote nodes in the graph.
@@ -52118,6 +53016,9 @@ type NPCMutation struct {
 	character_npcs        map[int64]struct{}
 	removedcharacter_npcs map[int64]struct{}
 	clearedcharacter_npcs bool
+	campaign_npcs         map[int64]struct{}
+	removedcampaign_npcs  map[int64]struct{}
+	clearedcampaign_npcs  bool
 	done                  bool
 	oldValue              func(context.Context) (*NPC, error)
 	predicates            []predicate.NPC
@@ -53408,6 +54309,60 @@ func (m *NPCMutation) ResetCharacterNpcs() {
 	m.removedcharacter_npcs = nil
 }
 
+// AddCampaignNpcIDs adds the "campaign_npcs" edge to the CampaignNPC entity by ids.
+func (m *NPCMutation) AddCampaignNpcIDs(ids ...int64) {
+	if m.campaign_npcs == nil {
+		m.campaign_npcs = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.campaign_npcs[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCampaignNpcs clears the "campaign_npcs" edge to the CampaignNPC entity.
+func (m *NPCMutation) ClearCampaignNpcs() {
+	m.clearedcampaign_npcs = true
+}
+
+// CampaignNpcsCleared reports if the "campaign_npcs" edge to the CampaignNPC entity was cleared.
+func (m *NPCMutation) CampaignNpcsCleared() bool {
+	return m.clearedcampaign_npcs
+}
+
+// RemoveCampaignNpcIDs removes the "campaign_npcs" edge to the CampaignNPC entity by IDs.
+func (m *NPCMutation) RemoveCampaignNpcIDs(ids ...int64) {
+	if m.removedcampaign_npcs == nil {
+		m.removedcampaign_npcs = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.campaign_npcs, ids[i])
+		m.removedcampaign_npcs[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCampaignNpcs returns the removed IDs of the "campaign_npcs" edge to the CampaignNPC entity.
+func (m *NPCMutation) RemovedCampaignNpcsIDs() (ids []int64) {
+	for id := range m.removedcampaign_npcs {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CampaignNpcsIDs returns the "campaign_npcs" edge IDs in the mutation.
+func (m *NPCMutation) CampaignNpcsIDs() (ids []int64) {
+	for id := range m.campaign_npcs {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCampaignNpcs resets all changes to the "campaign_npcs" edge.
+func (m *NPCMutation) ResetCampaignNpcs() {
+	m.campaign_npcs = nil
+	m.clearedcampaign_npcs = false
+	m.removedcampaign_npcs = nil
+}
+
 // Where appends a list predicates to the NPCMutation builder.
 func (m *NPCMutation) Where(ps ...predicate.NPC) {
 	m.predicates = append(m.predicates, ps...)
@@ -54072,12 +55027,15 @@ func (m *NPCMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *NPCMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.user != nil {
 		edges = append(edges, npc.EdgeUser)
 	}
 	if m.character_npcs != nil {
 		edges = append(edges, npc.EdgeCharacterNpcs)
+	}
+	if m.campaign_npcs != nil {
+		edges = append(edges, npc.EdgeCampaignNpcs)
 	}
 	return edges
 }
@@ -54096,15 +55054,24 @@ func (m *NPCMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case npc.EdgeCampaignNpcs:
+		ids := make([]ent.Value, 0, len(m.campaign_npcs))
+		for id := range m.campaign_npcs {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *NPCMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.removedcharacter_npcs != nil {
 		edges = append(edges, npc.EdgeCharacterNpcs)
+	}
+	if m.removedcampaign_npcs != nil {
+		edges = append(edges, npc.EdgeCampaignNpcs)
 	}
 	return edges
 }
@@ -54119,18 +55086,27 @@ func (m *NPCMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case npc.EdgeCampaignNpcs:
+		ids := make([]ent.Value, 0, len(m.removedcampaign_npcs))
+		for id := range m.removedcampaign_npcs {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *NPCMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.cleareduser {
 		edges = append(edges, npc.EdgeUser)
 	}
 	if m.clearedcharacter_npcs {
 		edges = append(edges, npc.EdgeCharacterNpcs)
+	}
+	if m.clearedcampaign_npcs {
+		edges = append(edges, npc.EdgeCampaignNpcs)
 	}
 	return edges
 }
@@ -54143,6 +55119,8 @@ func (m *NPCMutation) EdgeCleared(name string) bool {
 		return m.cleareduser
 	case npc.EdgeCharacterNpcs:
 		return m.clearedcharacter_npcs
+	case npc.EdgeCampaignNpcs:
+		return m.clearedcampaign_npcs
 	}
 	return false
 }
@@ -54167,6 +55145,9 @@ func (m *NPCMutation) ResetEdge(name string) error {
 		return nil
 	case npc.EdgeCharacterNpcs:
 		m.ResetCharacterNpcs()
+		return nil
+	case npc.EdgeCampaignNpcs:
+		m.ResetCampaignNpcs()
 		return nil
 	}
 	return fmt.Errorf("unknown NPC edge %s", name)

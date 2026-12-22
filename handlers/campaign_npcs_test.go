@@ -215,3 +215,86 @@ func TestCampaignNPCLinkForm(t *testing.T) {
 func itoa64(v int64) string {
 	return strconv.FormatInt(v, 10)
 }
+
+func TestCampaignNPCHtmxAuthorization(t *testing.T) {
+	testutil.NewDB(t)
+	defer testutil.CloseDB(t)
+	testutil.SeedUser(t, 1, "dm", "user")
+	testutil.SeedUser(t, 2, "player", "user")
+	testutil.SeedUser(t, 3, "outsider", "user")
+	testutil.SeedUser(t, 4, "otherdm", "user")
+	testutil.SeedCampaign(t, 1, "TestCamp", "Party", 1)
+	testutil.SeedCampaignMember(t, 1, 2, "player")
+	testutil.SeedNPC(t, 30, "Linked", "Human", "Wizard")
+	testutil.SeedNPC(t, 32, "OwnUnlinked", "Elf", "Ranger")
+	if _, err := db.DB.Exec(
+		"INSERT INTO npcs(id, user_id, name, race, class, description) VALUES(31, 4, 'Foreign', 'Dwarf', 'Cleric', '')",
+	); err != nil {
+		t.Fatalf("seed foreign npc: %v", err)
+	}
+	if _, err := db.DB.Exec(
+		"INSERT INTO campaign_npcs(id, campaign_id, npc_id, role) VALUES(1, 1, 30, 'ally')",
+	); err != nil {
+		t.Fatalf("seed campaign npc link: %v", err)
+	}
+
+	routes := func(auth *gin.RouterGroup) {
+		auth.GET("/htmx/campaigns/:id/npcs-section", HtmxCampaignNPCsSection)
+		auth.GET("/htmx/campaigns/:id/npcs/link-form", HtmxCampaignNPCLinkForm)
+		auth.GET("/htmx/campaigns/:id/npcs/create-form", HtmxCampaignNPCCreateForm)
+		auth.POST("/htmx/campaigns/:id/npcs/link", HtmxCampaignLinkNPC)
+		auth.POST("/htmx/campaigns/:id/npcs/create-and-link", HtmxCampaignCreateAndLinkNPC)
+		auth.DELETE("/htmx/campaigns/:id/npcs/:nid", HtmxCampaignUnlinkNPC)
+	}
+	dm := testutil.NewRouterWithUser(routes, 1, "user")
+	player := testutil.NewRouterWithUser(routes, 2, "user")
+	outsider := testutil.NewRouterWithUser(routes, 3, "user")
+
+	// Outsider forbidden everywhere.
+	for _, path := range []string{
+		"/api/htmx/campaigns/1/npcs-section",
+		"/api/htmx/campaigns/1/npcs/link-form",
+		"/api/htmx/campaigns/1/npcs/create-form",
+	} {
+		testutil.AssertStatus(t, testutil.Get(t, outsider, path), 403)
+	}
+	testutil.AssertStatus(t, testutil.PostForm(t, outsider, "/api/htmx/campaigns/1/npcs/link", map[string]string{"npc_id": "30"}), 403)
+	testutil.AssertStatus(t, testutil.PostForm(t, outsider, "/api/htmx/campaigns/1/npcs/create-and-link", map[string]string{"name": "X"}), 403)
+	testutil.AssertStatus(t, testutil.Delete(t, outsider, "/api/htmx/campaigns/1/npcs/1"), 403)
+
+	// Player member can view section, but cannot see forms or mutate.
+	testutil.AssertStatus(t, testutil.Get(t, player, "/api/htmx/campaigns/1/npcs-section"), 200)
+	testutil.AssertStatus(t, testutil.Get(t, player, "/api/htmx/campaigns/1/npcs/link-form"), 403)
+	testutil.AssertStatus(t, testutil.Get(t, player, "/api/htmx/campaigns/1/npcs/create-form"), 403)
+	testutil.AssertStatus(t, testutil.PostForm(t, player, "/api/htmx/campaigns/1/npcs/link", map[string]string{"npc_id": "32"}), 403)
+	testutil.AssertStatus(t, testutil.PostForm(t, player, "/api/htmx/campaigns/1/npcs/create-and-link", map[string]string{"name": "X"}), 403)
+	testutil.AssertStatus(t, testutil.Delete(t, player, "/api/htmx/campaigns/1/npcs/1"), 403)
+
+	// DM can view forms; link validates existence and ownership.
+	testutil.AssertStatus(t, testutil.Get(t, dm, "/api/htmx/campaigns/1/npcs/link-form"), 200)
+	testutil.AssertStatus(t, testutil.Get(t, dm, "/api/htmx/campaigns/1/npcs/create-form"), 200)
+	testutil.AssertStatus(t, testutil.PostForm(t, dm, "/api/htmx/campaigns/1/npcs/link", map[string]string{"npc_id": "9999"}), 404)
+	testutil.AssertStatus(t, testutil.PostForm(t, dm, "/api/htmx/campaigns/1/npcs/link", map[string]string{"npc_id": "31"}), 403)
+	testutil.AssertStatus(t, testutil.PostForm(t, dm, "/api/htmx/campaigns/1/npcs/link", map[string]string{"npc_id": "32", "role": "contact"}), 200)
+	var linkCount int
+	if err := db.DB.QueryRow("SELECT COUNT(*) FROM campaign_npcs WHERE campaign_id=1 AND npc_id=32").Scan(&linkCount); err != nil {
+		t.Fatalf("count link: %v", err)
+	}
+	if linkCount != 1 {
+		t.Fatalf("link not created, count=%d", linkCount)
+	}
+
+	// DM create-and-link attributes NPC to the authenticated user.
+	testutil.AssertStatus(t, testutil.PostForm(t, dm, "/api/htmx/campaigns/1/npcs/create-and-link", map[string]string{"name": "Created"}), 200)
+	var owner int64
+	if err := db.DB.QueryRow("SELECT user_id FROM npcs WHERE name='Created'").Scan(&owner); err != nil {
+		t.Fatalf("query created npc: %v", err)
+	}
+	if owner != 1 {
+		t.Fatalf("created npc owner = %d, want 1", owner)
+	}
+
+	// Missing link 404; existing link deletes.
+	testutil.AssertStatus(t, testutil.Delete(t, dm, "/api/htmx/campaigns/1/npcs/9999"), 404)
+	testutil.AssertStatus(t, testutil.Delete(t, dm, "/api/htmx/campaigns/1/npcs/1"), 200)
+}

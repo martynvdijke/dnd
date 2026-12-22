@@ -248,3 +248,69 @@ func TestCampaignAuthorization(t *testing.T) {
 		testutil.AssertStatus(t, w, 200)
 	})
 }
+
+func TestDeleteCampaignRemovesAllDependentRecords(t *testing.T) {
+	testutil.NewDB(t)
+	defer testutil.CloseDB(t)
+	testutil.SeedUser(t, 1, "owner", "user")
+	testutil.SeedUser(t, 2, "player", "user")
+	testutil.SeedCampaign(t, 1, "Cascade Camp", "Party", 1)
+	testutil.SeedCampaignMember(t, 1, 2, "player")
+	testutil.SeedCharacter(t, 10, 1, "Hero", "Human", "Fighter")
+	testutil.SeedNPC(t, 5, "Morden", "Human", "Wizard")
+
+	seedStatements := []string{
+		"INSERT INTO campaign_maps(id,campaign_id,name) VALUES(1,1,'Map')",
+		"INSERT INTO campaign_map_pins(id,map_id,name) VALUES(1,1,'Pin')",
+		"INSERT INTO locations(id,user_id,name,type) VALUES(1,1,'Waterdeep','city')",
+		"INSERT INTO campaign_locations(id,campaign_id,location_id,relationship) VALUES(1,1,1,'current')",
+		"INSERT INTO campaign_quests(id,campaign_id,name,status) VALUES(1,1,'Quest','open')",
+		"INSERT INTO campaign_notes(id,campaign_id,title,content) VALUES(1,1,'Note','body')",
+		"INSERT INTO campaign_timeline_events(id,campaign_id,title,event_date) VALUES(1,1,'Event','2026-01-01')",
+		"INSERT INTO campaign_calendar_events(id,campaign_id,title,event_date) VALUES(1,1,'Cal','2026-01-01')",
+		"INSERT INTO campaign_recaps(id,campaign_id,title,content) VALUES(1,1,'Recap','text')",
+		"INSERT INTO campaign_wiki_pages(id,campaign_id,user_id,parent_id,title) VALUES(1,1,1,NULL,'Parent'),(2,1,1,1,'Child')",
+		"INSERT INTO campaign_knowledges(id,campaign_id,title,content) VALUES(1,1,'Knowledge','secret')",
+		"INSERT INTO campaign_knowledge_known_bys(knowledge_id,character_id) VALUES(1,10)",
+		"INSERT INTO campaign_characters(campaign_id,character_id) VALUES(1,10)",
+		"INSERT INTO campaign_npcs(campaign_id,npc_id) VALUES(1,5)",
+	}
+	for _, stmt := range seedStatements {
+		if _, err := db.DB.Exec(stmt); err != nil {
+			t.Fatalf("seed %q: %v", stmt, err)
+		}
+	}
+
+	r := testutil.NewRouterWithUser(func(auth *gin.RouterGroup) {
+		auth.DELETE("/campaigns/:id", DeleteCampaign)
+	}, 1, "user")
+	w := testutil.Delete(t, r, "/api/campaigns/1")
+	testutil.AssertStatus(t, w, 200)
+
+	checks := map[string]string{
+		"campaigns":                    "SELECT COUNT(*) FROM campaigns WHERE id=1",
+		"campaign_map_pins":            "SELECT COUNT(*) FROM campaign_map_pins",
+		"campaign_maps":                "SELECT COUNT(*) FROM campaign_maps WHERE campaign_id=1",
+		"campaign_locations":           "SELECT COUNT(*) FROM campaign_locations WHERE campaign_id=1",
+		"campaign_quests":              "SELECT COUNT(*) FROM campaign_quests WHERE campaign_id=1",
+		"campaign_notes":               "SELECT COUNT(*) FROM campaign_notes WHERE campaign_id=1",
+		"campaign_members":             "SELECT COUNT(*) FROM campaign_members WHERE campaign_id=1",
+		"campaign_characters":          "SELECT COUNT(*) FROM campaign_characters WHERE campaign_id=1",
+		"campaign_timeline_events":     "SELECT COUNT(*) FROM campaign_timeline_events WHERE campaign_id=1",
+		"campaign_calendar_events":     "SELECT COUNT(*) FROM campaign_calendar_events WHERE campaign_id=1",
+		"campaign_recaps":              "SELECT COUNT(*) FROM campaign_recaps WHERE campaign_id=1",
+		"campaign_wiki_pages":          "SELECT COUNT(*) FROM campaign_wiki_pages WHERE campaign_id=1",
+		"campaign_knowledges":          "SELECT COUNT(*) FROM campaign_knowledges WHERE campaign_id=1",
+		"campaign_knowledge_known_bys": "SELECT COUNT(*) FROM campaign_knowledge_known_bys",
+		"campaign_npcs":                "SELECT COUNT(*) FROM campaign_npcs WHERE campaign_id=1",
+	}
+	for table, query := range checks {
+		var count int
+		if err := db.DB.QueryRow(query).Scan(&count); err != nil {
+			t.Fatalf("count %s: %v", table, err)
+		}
+		if count != 0 {
+			t.Errorf("%s rows remaining = %d, want 0", table, count)
+		}
+	}
+}

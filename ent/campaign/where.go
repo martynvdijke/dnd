@@ -866,6 +866,29 @@ func HasKnowledgeEntriesWith(preds ...predicate.CampaignKnowledge) predicate.Cam
 	})
 }
 
+// HasCampaignNpcs applies the HasEdge predicate on the "campaign_npcs" edge.
+func HasCampaignNpcs() predicate.Campaign {
+	return predicate.Campaign(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, CampaignNpcsTable, CampaignNpcsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCampaignNpcsWith applies the HasEdge predicate on the "campaign_npcs" edge with a given conditions (other predicates).
+func HasCampaignNpcsWith(preds ...predicate.CampaignNPC) predicate.Campaign {
+	return predicate.Campaign(func(s *sql.Selector) {
+		step := newCampaignNpcsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Campaign) predicate.Campaign {
 	return predicate.Campaign(sql.AndPredicates(predicates...))

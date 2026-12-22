@@ -75,9 +75,11 @@ type CampaignEdges struct {
 	Notes []*CampaignNote `json:"notes,omitempty"`
 	// KnowledgeEntries holds the value of the knowledge_entries edge.
 	KnowledgeEntries []*CampaignKnowledge `json:"knowledge_entries,omitempty"`
+	// CampaignNpcs holds the value of the campaign_npcs edge.
+	CampaignNpcs []*CampaignNPC `json:"campaign_npcs,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [19]bool
+	loadedTypes [20]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -253,6 +255,15 @@ func (e CampaignEdges) KnowledgeEntriesOrErr() ([]*CampaignKnowledge, error) {
 	return nil, &NotLoadedError{edge: "knowledge_entries"}
 }
 
+// CampaignNpcsOrErr returns the CampaignNpcs value or an error if the edge
+// was not loaded in eager-loading.
+func (e CampaignEdges) CampaignNpcsOrErr() ([]*CampaignNPC, error) {
+	if e.loadedTypes[19] {
+		return e.CampaignNpcs, nil
+	}
+	return nil, &NotLoadedError{edge: "campaign_npcs"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Campaign) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -425,6 +436,11 @@ func (_m *Campaign) QueryNotes() *CampaignNoteQuery {
 // QueryKnowledgeEntries queries the "knowledge_entries" edge of the Campaign entity.
 func (_m *Campaign) QueryKnowledgeEntries() *CampaignKnowledgeQuery {
 	return NewCampaignClient(_m.config).QueryKnowledgeEntries(_m)
+}
+
+// QueryCampaignNpcs queries the "campaign_npcs" edge of the Campaign entity.
+func (_m *Campaign) QueryCampaignNpcs() *CampaignNPCQuery {
+	return NewCampaignClient(_m.config).QueryCampaignNpcs(_m)
 }
 
 // Update returns a builder for updating this Campaign.

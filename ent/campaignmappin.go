@@ -39,6 +39,8 @@ type CampaignMapPin struct {
 	LinkedEntityID int64 `json:"linked_entity_id,omitempty"`
 	// IsHidden holds the value of the "is_hidden" field.
 	IsHidden bool `json:"is_hidden,omitempty"`
+	// SnapToGrid holds the value of the "snap_to_grid" field.
+	SnapToGrid bool `json:"snap_to_grid,omitempty"`
 	// SortOrder holds the value of the "sort_order" field.
 	SortOrder int `json:"sort_order,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
@@ -74,7 +76,7 @@ func (*CampaignMapPin) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case campaignmappin.FieldIsHidden:
+		case campaignmappin.FieldIsHidden, campaignmappin.FieldSnapToGrid:
 			values[i] = new(sql.NullBool)
 		case campaignmappin.FieldX, campaignmappin.FieldY:
 			values[i] = new(sql.NullFloat64)
@@ -169,6 +171,12 @@ func (_m *CampaignMapPin) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.IsHidden = value.Bool
 			}
+		case campaignmappin.FieldSnapToGrid:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field snap_to_grid", values[i])
+			} else if value.Valid {
+				_m.SnapToGrid = value.Bool
+			}
 		case campaignmappin.FieldSortOrder:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field sort_order", values[i])
@@ -254,6 +262,9 @@ func (_m *CampaignMapPin) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("is_hidden=")
 	builder.WriteString(fmt.Sprintf("%v", _m.IsHidden))
+	builder.WriteString(", ")
+	builder.WriteString("snap_to_grid=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SnapToGrid))
 	builder.WriteString(", ")
 	builder.WriteString("sort_order=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SortOrder))

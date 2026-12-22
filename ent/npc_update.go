@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"villum/ent/campaignnpc"
 	"villum/ent/characternpc"
 	"villum/ent/npc"
 	"villum/ent/predicate"
@@ -469,6 +470,21 @@ func (_u *NPCUpdate) AddCharacterNpcs(v ...*CharacterNPC) *NPCUpdate {
 	return _u.AddCharacterNpcIDs(ids...)
 }
 
+// AddCampaignNpcIDs adds the "campaign_npcs" edge to the CampaignNPC entity by IDs.
+func (_u *NPCUpdate) AddCampaignNpcIDs(ids ...int64) *NPCUpdate {
+	_u.mutation.AddCampaignNpcIDs(ids...)
+	return _u
+}
+
+// AddCampaignNpcs adds the "campaign_npcs" edges to the CampaignNPC entity.
+func (_u *NPCUpdate) AddCampaignNpcs(v ...*CampaignNPC) *NPCUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCampaignNpcIDs(ids...)
+}
+
 // Mutation returns the NPCMutation object of the builder.
 func (_u *NPCUpdate) Mutation() *NPCMutation {
 	return _u.mutation
@@ -499,6 +515,27 @@ func (_u *NPCUpdate) RemoveCharacterNpcs(v ...*CharacterNPC) *NPCUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveCharacterNpcIDs(ids...)
+}
+
+// ClearCampaignNpcs clears all "campaign_npcs" edges to the CampaignNPC entity.
+func (_u *NPCUpdate) ClearCampaignNpcs() *NPCUpdate {
+	_u.mutation.ClearCampaignNpcs()
+	return _u
+}
+
+// RemoveCampaignNpcIDs removes the "campaign_npcs" edge to CampaignNPC entities by IDs.
+func (_u *NPCUpdate) RemoveCampaignNpcIDs(ids ...int64) *NPCUpdate {
+	_u.mutation.RemoveCampaignNpcIDs(ids...)
+	return _u
+}
+
+// RemoveCampaignNpcs removes "campaign_npcs" edges to CampaignNPC entities.
+func (_u *NPCUpdate) RemoveCampaignNpcs(v ...*CampaignNPC) *NPCUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCampaignNpcIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -717,6 +754,51 @@ func (_u *NPCUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(characternpc.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CampaignNpcsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   npc.CampaignNpcsTable,
+			Columns: []string{npc.CampaignNpcsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnpc.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCampaignNpcsIDs(); len(nodes) > 0 && !_u.mutation.CampaignNpcsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   npc.CampaignNpcsTable,
+			Columns: []string{npc.CampaignNpcsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnpc.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CampaignNpcsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   npc.CampaignNpcsTable,
+			Columns: []string{npc.CampaignNpcsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnpc.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -1184,6 +1266,21 @@ func (_u *NPCUpdateOne) AddCharacterNpcs(v ...*CharacterNPC) *NPCUpdateOne {
 	return _u.AddCharacterNpcIDs(ids...)
 }
 
+// AddCampaignNpcIDs adds the "campaign_npcs" edge to the CampaignNPC entity by IDs.
+func (_u *NPCUpdateOne) AddCampaignNpcIDs(ids ...int64) *NPCUpdateOne {
+	_u.mutation.AddCampaignNpcIDs(ids...)
+	return _u
+}
+
+// AddCampaignNpcs adds the "campaign_npcs" edges to the CampaignNPC entity.
+func (_u *NPCUpdateOne) AddCampaignNpcs(v ...*CampaignNPC) *NPCUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCampaignNpcIDs(ids...)
+}
+
 // Mutation returns the NPCMutation object of the builder.
 func (_u *NPCUpdateOne) Mutation() *NPCMutation {
 	return _u.mutation
@@ -1214,6 +1311,27 @@ func (_u *NPCUpdateOne) RemoveCharacterNpcs(v ...*CharacterNPC) *NPCUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveCharacterNpcIDs(ids...)
+}
+
+// ClearCampaignNpcs clears all "campaign_npcs" edges to the CampaignNPC entity.
+func (_u *NPCUpdateOne) ClearCampaignNpcs() *NPCUpdateOne {
+	_u.mutation.ClearCampaignNpcs()
+	return _u
+}
+
+// RemoveCampaignNpcIDs removes the "campaign_npcs" edge to CampaignNPC entities by IDs.
+func (_u *NPCUpdateOne) RemoveCampaignNpcIDs(ids ...int64) *NPCUpdateOne {
+	_u.mutation.RemoveCampaignNpcIDs(ids...)
+	return _u
+}
+
+// RemoveCampaignNpcs removes "campaign_npcs" edges to CampaignNPC entities.
+func (_u *NPCUpdateOne) RemoveCampaignNpcs(v ...*CampaignNPC) *NPCUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCampaignNpcIDs(ids...)
 }
 
 // Where appends a list predicates to the NPCUpdate builder.
@@ -1462,6 +1580,51 @@ func (_u *NPCUpdateOne) sqlSave(ctx context.Context) (_node *NPC, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(characternpc.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CampaignNpcsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   npc.CampaignNpcsTable,
+			Columns: []string{npc.CampaignNpcsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnpc.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCampaignNpcsIDs(); len(nodes) > 0 && !_u.mutation.CampaignNpcsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   npc.CampaignNpcsTable,
+			Columns: []string{npc.CampaignNpcsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnpc.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CampaignNpcsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   npc.CampaignNpcsTable,
+			Columns: []string{npc.CampaignNpcsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnpc.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

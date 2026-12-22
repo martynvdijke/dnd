@@ -14,6 +14,7 @@ import (
 	"villum/ent/campaignmap"
 	"villum/ent/campaignmember"
 	"villum/ent/campaignnote"
+	"villum/ent/campaignnpc"
 	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
@@ -387,6 +388,21 @@ func (_c *CampaignCreate) AddKnowledgeEntries(v ...*CampaignKnowledge) *Campaign
 		ids[i] = v[i].ID
 	}
 	return _c.AddKnowledgeEntryIDs(ids...)
+}
+
+// AddCampaignNpcIDs adds the "campaign_npcs" edge to the CampaignNPC entity by IDs.
+func (_c *CampaignCreate) AddCampaignNpcIDs(ids ...int64) *CampaignCreate {
+	_c.mutation.AddCampaignNpcIDs(ids...)
+	return _c
+}
+
+// AddCampaignNpcs adds the "campaign_npcs" edges to the CampaignNPC entity.
+func (_c *CampaignCreate) AddCampaignNpcs(v ...*CampaignNPC) *CampaignCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddCampaignNpcIDs(ids...)
 }
 
 // Mutation returns the CampaignMutation object of the builder.
@@ -816,6 +832,22 @@ func (_c *CampaignCreate) createSpec() (*Campaign, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(campaignknowledge.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CampaignNpcsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignNpcsTable,
+			Columns: []string{campaign.CampaignNpcsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaignnpc.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
