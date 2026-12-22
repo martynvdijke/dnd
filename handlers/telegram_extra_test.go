@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"github.com/gin-gonic/gin"
 	"net/http"
 	"net/http/httptest"
@@ -126,7 +127,18 @@ func TestAdminTelegramTestNoBody(t *testing.T) {
 	if _, err := db.DB.Exec("INSERT INTO telegram_identities(user_id,telegram_user_id,telegram_chat_id) VALUES(1,111,222)"); err != nil {
 		t.Fatalf("seed identity: %v", err)
 	}
+	var gotChatID string
 	mockTelegramForHandlers(t, func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+			_ = r.ParseMultipartForm(1 << 20)
+			gotChatID = r.FormValue("chat_id")
+		} else {
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			if v, ok := body["chat_id"]; ok {
+				gotChatID = fmt.Sprint(v)
+			}
+		}
 		w.Write(jsonOK2(map[string]any{"message_id": 1}))
 	})
 	w2 := testutil.PostJSON(t, r, "/api/telegram-test", map[string]any{})
@@ -137,6 +149,9 @@ func TestAdminTelegramTestNoBody(t *testing.T) {
 	testutil.ParseJSON(t, w2, &resp2)
 	if resp2["sent"] != true {
 		t.Fatalf("expected sent true, got %v %s", resp2, w2.Body.String())
+	}
+	if gotChatID != "222" {
+		t.Fatalf("expected test message sent to bound chat 222, got %q", gotChatID)
 	}
 }
 

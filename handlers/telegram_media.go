@@ -106,13 +106,16 @@ func PostTelegramMedia(c *gin.Context) {
 		targetType = "chat"
 	} else {
 		// dm
-		tgID, _, _, ok := telegram.GetIdentityByUserID(userID)
+		chatID, ok := telegram.GetIdentityChatByUserID(userID)
 		if !ok {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "not linked"})
+			if _, _, _, linked := telegram.GetIdentityByUserID(userID); linked {
+				c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "no chat bound"})
+			} else {
+				c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "not linked"})
+			}
 			return
 		}
-		// Use telegram_user_id as chat id for DM (matches TestTelegram).
-		targetChatID = tgID
+		targetChatID = chatID
 		targetType = "dm"
 	}
 
