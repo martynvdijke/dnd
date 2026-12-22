@@ -1,3 +1,10 @@
+# [3.17.0](https://github.com/martynvdijke/dnd/compare/v3.16.0...v3.17.0) (2026-12-22)
+
+
+### Features
+
+* **telegram:** add campaign commands and delivery fixes ([#307](https://github.com/martynvdijke/dnd/issues/307)) ([02e83ab](https://github.com/martynvdijke/dnd/commit/02e83ab52d231cbb5d843daed01676bf62adfd14))
+
 # [3.16.0](https://github.com/martynvdijke/dnd/compare/v3.15.0...v3.16.0) (2026-12-22)
 
 
