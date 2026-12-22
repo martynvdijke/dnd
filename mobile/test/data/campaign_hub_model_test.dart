@@ -193,6 +193,11 @@ void main() {
         'description': 'D',
         'status': 'in_progress',
         'notes': 'N',
+        'objectives': '[]',
+        'rewards': '',
+        'due_date': '',
+        'linked_npc_ids': '[]',
+        'linked_location_ids': '[]',
         'created_at': 'c',
         'updated_at': 'u',
       });

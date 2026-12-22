@@ -296,9 +296,118 @@ Map<String, dynamic> inventoryItemJson({
   'attack_bonus': 5,
 };
 
+Map<String, dynamic> campaignNpcJson({
+  int id = 10,
+  int campaignId = 1,
+  int npcId = 5,
+  String role = 'ally',
+  String notes = 'Knows the pass',
+  String createdAt = '2026-01-02T00:00:00Z',
+  String npcName = 'Mordenkainen',
+  String npcRace = 'Human',
+  String npcRaceColor = '#b8963e',
+  String npcClass = 'Wizard',
+}) => {
+  'id': id,
+  'campaign_id': campaignId,
+  'npc_id': npcId,
+  'role': role,
+  'notes': notes,
+  'created_at': createdAt,
+  'npc_name': npcName,
+  'npc_race': npcRace,
+  'npc_race_color': npcRaceColor,
+  'npc_class': npcClass,
+};
+
+Map<String, dynamic> campaignMapJson({
+  int id = 1,
+  int campaignId = 1,
+  String name = 'Barovia',
+  String imageUrl = '',
+  int width = 800,
+  int height = 600,
+  int gridSize = 50,
+  String gridUnits = 'ft',
+  bool isActive = false,
+  String fogOfWar = '[]',
+}) => {
+  'id': id,
+  'campaign_id': campaignId,
+  'name': name,
+  'image_url': imageUrl,
+  'width': width,
+  'height': height,
+  'grid_size': gridSize,
+  'grid_units': gridUnits,
+  'is_active': isActive,
+  'fog_of_war': fogOfWar,
+};
+
+Map<String, dynamic> mapPinJson({
+  int id = 1,
+  int mapId = 1,
+  String name = 'Vallaki',
+  String type = 'city',
+  double x = 400,
+  double y = 300,
+  String icon = 'pin',
+  String color = '#b8963e',
+  String description = '',
+  String linkedEntityType = '',
+  int? linkedEntityId,
+  bool isHidden = false,
+  int sortOrder = 0,
+  bool snapToGrid = false,
+}) => {
+  'id': id,
+  'map_id': mapId,
+  'name': name,
+  'type': type,
+  'x': x,
+  'y': y,
+  'icon': icon,
+  'color': color,
+  'description': description,
+  'linked_entity_type': linkedEntityType,
+  'linked_entity_id': ?linkedEntityId,
+  'is_hidden': isHidden,
+  'sort_order': sortOrder,
+  'snap_to_grid': snapToGrid,
+};
+
+Map<String, dynamic> sharedQuestJson({
+  int id = 21,
+  int campaignId = 1,
+  String name = 'Find the relic',
+  String description = 'Search the abbey',
+  String status = 'open',
+  String notes = 'Ask the abbot',
+  String objectives = '[]',
+  String rewards = '',
+  String dueDate = '',
+  String linkedNpcIds = '[]',
+  String linkedLocationIds = '[]',
+}) => {
+  'id': id,
+  'campaign_id': campaignId,
+  'name': name,
+  'description': description,
+  'status': status,
+  'notes': notes,
+  'objectives': objectives,
+  'rewards': rewards,
+  'due_date': dueDate,
+  'linked_npc_ids': linkedNpcIds,
+  'linked_location_ids': linkedLocationIds,
+  'created_at': '2026-01-03T00:00:00Z',
+  'updated_at': '2026-01-04T00:00:00Z',
+};
+
 Map<String, dynamic> battlemapJson({
   int campaignId = 1,
   List<Map<String, dynamic>>? tokens,
+  String fogOfWar = '[]',
 }) => {
   'map': {
     'id': 1,
@@ -309,6 +418,8 @@ Map<String, dynamic> battlemapJson({
     'grid_size': 50,
     'grid_units': 'ft',
     'walls': null,
+    'is_active': true,
+    'fog_of_war': fogOfWar,
   },
   'tokens':
       tokens ??

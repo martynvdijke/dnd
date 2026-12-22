@@ -120,10 +120,7 @@ void main() {
   ) async {
     final fake = FakeApi();
     final store = InMemoryAuthStore();
-    fake.onGet(
-      '/api/campaigns/7/hub',
-      (o) async => jsonBody(_hubJson(), 200),
-    );
+    fake.onGet('/api/campaigns/7/hub', (o) async => jsonBody(_hubJson(), 200));
 
     await pumpScreen(
       tester,
@@ -148,10 +145,7 @@ void main() {
   testWidgets('renders quests, locations and notes tabs', (tester) async {
     final fake = FakeApi();
     final store = InMemoryAuthStore();
-    fake.onGet(
-      '/api/campaigns/7/hub',
-      (o) async => jsonBody(_hubJson(), 200),
-    );
+    fake.onGet('/api/campaigns/7/hub', (o) async => jsonBody(_hubJson(), 200));
 
     await pumpScreen(
       tester,
@@ -181,16 +175,10 @@ void main() {
   testWidgets('creates, updates and deletes a shared quest', (tester) async {
     final fake = FakeApi();
     final store = InMemoryAuthStore();
-    fake.onGet(
-      '/api/campaigns/7/hub',
-      (o) async => jsonBody(_hubJson(), 200),
-    );
+    fake.onGet('/api/campaigns/7/hub', (o) async => jsonBody(_hubJson(), 200));
     fake.onPost(
       '/api/campaigns/7/quests',
-      (o) async => jsonBody(
-        _questJson(id: 88, name: 'Slay the vampire'),
-        201,
-      ),
+      (o) async => jsonBody(_questJson(id: 88, name: 'Slay the vampire'), 201),
     );
     fake.onPut(
       '/api/campaign-quests/21',
@@ -243,6 +231,11 @@ void main() {
       'description': 'Stake him before dusk',
       'status': 'in_progress',
       'notes': 'Bring holy water',
+      'objectives': '[]',
+      'rewards': '',
+      'due_date': '',
+      'linked_npc_ids': '[]',
+      'linked_location_ids': '[]',
     });
 
     // Update
@@ -296,13 +289,11 @@ void main() {
   ) async {
     final fake = FakeApi();
     final store = InMemoryAuthStore();
-    fake.onGet(
-      '/api/campaigns/7/hub',
-      (o) async => jsonBody(_hubJson(), 200),
-    );
+    fake.onGet('/api/campaigns/7/hub', (o) async => jsonBody(_hubJson(), 200));
     fake.onPut(
       '/api/campaign-locations/10',
-      (o) async => jsonBody(_locationJson(id: 10, relationship: 'current'), 200),
+      (o) async =>
+          jsonBody(_locationJson(id: 10, relationship: 'current'), 200),
     );
     fake.onDelete(
       '/api/campaign-locations/10',
@@ -341,8 +332,7 @@ void main() {
 
     expect(
       fake.requests.any(
-        (r) =>
-            r.method == 'DELETE' && r.path == '/api/campaign-locations/10',
+        (r) => r.method == 'DELETE' && r.path == '/api/campaign-locations/10',
       ),
       isTrue,
     );
@@ -360,11 +350,7 @@ void main() {
           role: 'player',
           notes: [
             _noteJson(),
-            _noteJson(
-              id: 32,
-              title: 'Secret DM note',
-              visibility: 'dm',
-            ),
+            _noteJson(id: 32, title: 'Secret DM note', visibility: 'dm'),
           ],
         ),
         200,
@@ -551,5 +537,534 @@ void main() {
 
     expect(find.text('Something went wrong'), findsOneWidget);
     expect(find.text('access denied'), findsOneWidget);
+  });
+
+  testWidgets('DM manages campaign NPCs: create, link, edit and unlink', (
+    tester,
+  ) async {
+    final fake = FakeApi();
+    final store = InMemoryAuthStore();
+    fake.onGet(
+      '/api/campaigns/7/hub',
+      (o) async => jsonBody(_hubJson(role: 'dm'), 200),
+    );
+    fake.onGet(
+      '/api/campaigns/7/npcs',
+      (o) async =>
+          jsonBody([campaignNpcJson(id: 10, campaignId: 7, npcId: 5)], 200),
+    );
+    fake.onPost(
+      '/api/campaigns/7/npcs/create-and-link',
+      (o) async => jsonBody({'npc_id': 6, 'link_id': 12}, 201),
+    );
+    fake.onPost(
+      '/api/campaigns/7/npcs',
+      (o) async => jsonBody({'id': 13}, 201),
+    );
+    fake.onPut(
+      '/api/campaign-npcs/10',
+      (o) async => jsonBody({'ok': true}, 200),
+    );
+    fake.onDelete(
+      '/api/campaign-npcs/10',
+      (o) async => jsonBody({'ok': true}, 200),
+    );
+
+    await pumpScreen(
+      tester,
+      const CampaignHubScreen(campaignId: 7),
+      fake: fake,
+      store: store,
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await _openTab(tester, 'NPCS');
+
+    expect(find.text('Mordenkainen'), findsOneWidget);
+    expect(find.text('Human · Wizard'), findsOneWidget);
+    expect(find.text('ally'), findsOneWidget);
+    expect(find.text('Knows the pass'), findsOneWidget);
+
+    // Filter
+    await tester.enterText(find.byKey(const Key('npc-filter-field')), 'zzz');
+    await tester.pump();
+    expect(find.text('Mordenkainen'), findsNothing);
+    await tester.enterText(find.byKey(const Key('npc-filter-field')), 'morden');
+    await tester.pump();
+    expect(find.text('Mordenkainen'), findsOneWidget);
+
+    // Create and link
+    await tester.tap(find.byKey(const Key('add-npc-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('npc-name-field')), 'Strahd');
+    await tester.enterText(find.byKey(const Key('npc-race-field')), 'Vampire');
+    await tester.enterText(find.byKey(const Key('npc-class-field')), 'Warlord');
+    await tester.enterText(find.byKey(const Key('npc-role-field')), 'enemy');
+    await tester.enterText(
+      find.byKey(const Key('npc-description-field')),
+      'Lord of Barovia',
+    );
+    await tester.enterText(
+      find.byKey(const Key('npc-notes-field')),
+      'Lives in the castle',
+    );
+    await tester.tap(find.byKey(const Key('npc-save')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+
+    final create = fake.requests.firstWhere(
+      (r) =>
+          r.method == 'POST' &&
+          r.path == '/api/campaigns/7/npcs/create-and-link',
+    );
+    expect(create.body, {
+      'name': 'Strahd',
+      'race': 'Vampire',
+      'class': 'Warlord',
+      'description': 'Lord of Barovia',
+      'role': 'enemy',
+      'notes': 'Lives in the castle',
+    });
+
+    // Link existing
+    await tester.tap(find.byKey(const Key('link-npc-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('npc-link-id-field')), '9');
+    await tester.enterText(
+      find.byKey(const Key('npc-link-role-field')),
+      'contact',
+    );
+    await tester.enterText(
+      find.byKey(const Key('npc-link-notes-field')),
+      'Sends letters',
+    );
+    await tester.tap(find.byKey(const Key('npc-link-save')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+
+    final link = fake.requests.firstWhere(
+      (r) => r.method == 'POST' && r.path == '/api/campaigns/7/npcs',
+    );
+    expect(link.body, {
+      'npc_id': 9,
+      'role': 'contact',
+      'notes': 'Sends letters',
+    });
+
+    // Edit role/notes
+    await tester.ensureVisible(find.byKey(const Key('npc-edit-10')));
+    await tester.tap(find.byKey(const Key('npc-edit-10')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('npc-edit-role-field')),
+      'enemy',
+    );
+    await tester.enterText(
+      find.byKey(const Key('npc-edit-notes-field')),
+      'Turned traitor',
+    );
+    await tester.tap(find.byKey(const Key('npc-edit-save')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+
+    final put = fake.requests.firstWhere(
+      (r) => r.method == 'PUT' && r.path == '/api/campaign-npcs/10',
+    );
+    expect(put.body, {'role': 'enemy', 'notes': 'Turned traitor'});
+
+    // Unlink
+    await tester.ensureVisible(find.byKey(const Key('npc-unlink-10')));
+    await tester.tap(find.byKey(const Key('npc-unlink-10')));
+    await tester.pumpAndSettle();
+    expect(find.text('Unlink NPC?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirm-delete')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+
+    expect(
+      fake.requests.any(
+        (r) => r.method == 'DELETE' && r.path == '/api/campaign-npcs/10',
+      ),
+      isTrue,
+    );
+  });
+
+  testWidgets('non-DM sees campaign NPCs read-only without management', (
+    tester,
+  ) async {
+    final fake = FakeApi();
+    final store = InMemoryAuthStore();
+    fake.onGet(
+      '/api/campaigns/7/hub',
+      (o) async => jsonBody(_hubJson(role: 'player'), 200),
+    );
+    fake.onGet(
+      '/api/campaigns/7/npcs',
+      (o) async =>
+          jsonBody([campaignNpcJson(id: 10, campaignId: 7, npcId: 5)], 200),
+    );
+
+    await pumpScreen(
+      tester,
+      const CampaignHubScreen(campaignId: 7),
+      fake: fake,
+      store: store,
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await _openTab(tester, 'NPCS');
+
+    expect(find.text('Mordenkainen'), findsOneWidget);
+    expect(find.byKey(const Key('add-npc-button')), findsNothing);
+    expect(find.byKey(const Key('link-npc-button')), findsNothing);
+    expect(find.byKey(const Key('npc-edit-10')), findsNothing);
+    expect(find.byKey(const Key('npc-unlink-10')), findsNothing);
+    expect(
+      fake.requests.any(
+        (r) =>
+            r.method != 'GET' &&
+            (r.path.contains('/npcs') || r.path.contains('/campaign-npcs')),
+      ),
+      isFalse,
+    );
+  });
+
+  testWidgets('quest cards show metadata, linked names and filter', (
+    tester,
+  ) async {
+    final fake = FakeApi();
+    final store = InMemoryAuthStore();
+    final quests = [
+      {
+        ..._questJson(id: 21, name: 'Find the relic'),
+        'objectives': '[{"text":"Find key","done":true},{"text":"Open gate","done":false}]',
+        'rewards': '100 gold',
+        'due_date': '2000-01-01',
+        'linked_npc_ids': '[5]',
+        'linked_location_ids': '[2]',
+      },
+      _questJson(id: 22, name: 'Other quest'),
+    ];
+    fake.onGet(
+      '/api/campaigns/7/hub',
+      (o) async => jsonBody(_hubJson(role: 'dm', quests: quests), 200),
+    );
+    fake.onGet(
+      '/api/campaigns/7/npcs',
+      (o) async =>
+          jsonBody([campaignNpcJson(id: 10, campaignId: 7, npcId: 5)], 200),
+    );
+
+    await pumpScreen(
+      tester,
+      const CampaignHubScreen(campaignId: 7),
+      fake: fake,
+      store: store,
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await _openTab(tester, 'QUESTS');
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Objectives 1/2'), findsOneWidget);
+    expect(find.text('Rewards: 100 gold'), findsOneWidget);
+    expect(find.textContaining('Overdue'), findsOneWidget);
+    expect(find.textContaining('Due 2000-01-01'), findsOneWidget);
+    expect(find.text('NPCs: Mordenkainen'), findsOneWidget);
+    expect(find.text('Locations: Vallaki'), findsOneWidget);
+    expect(find.text('Other quest'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('quest-text-filter')), 'Other');
+    await tester.pump();
+    expect(find.text('Find the relic'), findsNothing);
+    expect(find.text('Other quest'), findsOneWidget);
+  });
+
+  testWidgets('quest dialog saves objectives, rewards, due date and links', (
+    tester,
+  ) async {
+    final fake = FakeApi();
+    final store = InMemoryAuthStore();
+    fake.onGet(
+      '/api/campaigns/7/hub',
+      (o) async => jsonBody(
+        _hubJson(
+          role: 'dm',
+          quests: [_questJson(id: 21, name: 'Find the relic')],
+        ),
+        200,
+      ),
+    );
+    fake.onGet(
+      '/api/campaigns/7/npcs',
+      (o) async =>
+          jsonBody([campaignNpcJson(id: 10, campaignId: 7, npcId: 5)], 200),
+    );
+    fake.onPost(
+      '/api/campaigns/7/quests',
+      (o) async => jsonBody(_questJson(id: 88), 201),
+    );
+    fake.onPut(
+      '/api/campaign-quests/21',
+      (o) async => jsonBody(_questJson(id: 21), 200),
+    );
+
+    await pumpScreen(
+      tester,
+      const CampaignHubScreen(campaignId: 7),
+      fake: fake,
+      store: store,
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await _openTab(tester, 'QUESTS');
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.byKey(const Key('add-quest-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('quest-name-field')),
+      'Slay the vampire',
+    );
+    await tester.ensureVisible(find.byKey(const Key('quest-rewards-field')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('quest-rewards-field')),
+      '500 gp',
+    );
+    await tester.ensureVisible(find.byKey(const Key('quest-due-date-field')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('quest-due-date-field')),
+      '2026-12-31',
+    );
+
+    await tester.ensureVisible(
+      find.byKey(const Key('quest-objective-new-field')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('quest-objective-new-field')),
+      'Find the lair',
+    );
+    await tester.ensureVisible(find.byKey(const Key('quest-objective-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quest-objective-add')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('quest-objective-check-0')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quest-objective-check-0')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('quest-objective-new-field')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('quest-objective-new-field')),
+      'Stake him',
+    );
+    await tester.ensureVisible(find.byKey(const Key('quest-objective-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quest-objective-add')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('quest-link-npc-5')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quest-link-npc-5')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('quest-link-location-2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quest-link-location-2')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('quest-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quest-save')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+
+    final post = fake.requests.firstWhere(
+      (r) => r.method == 'POST' && r.path == '/api/campaigns/7/quests',
+    );
+    final body = Map<String, dynamic>.from(post.body as Map);
+    expect(body['name'], 'Slay the vampire');
+    expect(body['rewards'], '500 gp');
+    expect(body['due_date'], '2026-12-31');
+    expect(body['objectives'], isA<String>());
+    expect(
+      body['objectives'],
+      '[{"text":"Find the lair","done":true},{"text":"Stake him","done":false}]',
+    );
+    expect(body['linked_npc_ids'], '[5]');
+    expect(body['linked_location_ids'], '[2]');
+  });
+
+  testWidgets('DM manages map library, pins and fog grid', (tester) async {
+    final fake = FakeApi();
+    final store = InMemoryAuthStore();
+    fake.onGet(
+      '/api/campaigns/7/hub',
+      (o) async => jsonBody(_hubJson(role: 'dm'), 200),
+    );
+    fake.onGet(
+      '/api/campaigns/7/maps',
+      (o) async => jsonBody([
+        campaignMapJson(id: 1, campaignId: 7, name: 'Barovia'),
+        campaignMapJson(id: 2, campaignId: 7, name: 'Castle', isActive: true),
+      ], 200),
+    );
+    fake.onPost('/api/campaigns/7/maps', (o) async => jsonBody({'id': 3}, 201));
+    fake.onPut('/api/maps/1', (o) async => jsonBody({'ok': true}, 200));
+    fake.onDelete('/api/maps/1', (o) async => jsonBody({'ok': true}, 200));
+    fake.onPost(
+      '/api/campaigns/7/maps/1/activate',
+      (o) async => jsonBody({'ok': true}, 200),
+    );
+    fake.onGet(
+      '/api/maps/1/pins',
+      (o) async =>
+          jsonBody([mapPinJson(id: 1, mapId: 1, name: 'Vallaki')], 200),
+    );
+    fake.onPost('/api/maps/1/pins', (o) async => jsonBody({'id': 5}, 201));
+    fake.onPut('/api/map-pins/1', (o) async => jsonBody({'ok': true}, 200));
+    fake.onDelete('/api/map-pins/1', (o) async => jsonBody({'ok': true}, 200));
+    fake.onPut('/api/maps/1/fog', (o) async => jsonBody({'ok': true}, 200));
+
+    await pumpScreen(
+      tester,
+      const CampaignHubScreen(campaignId: 7),
+      fake: fake,
+      store: store,
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await _openTab(tester, 'LOCATIONS');
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byKey(const Key('map-card-1')), findsOneWidget);
+    expect(find.byKey(const Key('map-card-2')), findsOneWidget);
+    expect(find.text('Barovia'), findsOneWidget);
+    expect(find.text('Castle'), findsOneWidget);
+
+    // Create map
+    await tester.tap(find.byKey(const Key('add-map-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('map-name-field')), 'New Map');
+    await tester.tap(find.byKey(const Key('map-save')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    final mapPost = fake.requests.firstWhere(
+      (r) => r.method == 'POST' && r.path == '/api/campaigns/7/maps',
+    );
+    final mapBody = Map<String, dynamic>.from(mapPost.body as Map);
+    expect(mapBody['name'], 'New Map');
+    expect(mapBody['grid_units'], 'ft');
+    expect(mapBody['width'], 800);
+    expect(mapBody['height'], 600);
+    expect(mapBody['grid_size'], 50);
+
+    // Activate map
+    await tester.ensureVisible(find.byKey(const Key('map-activate-1')));
+    await tester.tap(find.byKey(const Key('map-activate-1')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    expect(
+      fake.requests.any(
+        (r) =>
+            r.method == 'POST' && r.path == '/api/campaigns/7/maps/1/activate',
+      ),
+      isTrue,
+    );
+
+    // Open map manager
+    await tester.ensureVisible(find.byKey(const Key('map-manage-1')));
+    await tester.tap(find.byKey(const Key('map-manage-1')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byKey(const Key('map-pin-1')), findsOneWidget);
+    expect(find.textContaining('Vallaki'), findsWidgets);
+
+    // Add pin at default centre
+    await tester.ensureVisible(find.byKey(const Key('map-pin-name-field')));
+    await tester.enterText(find.byKey(const Key('map-pin-name-field')), 'Camp');
+    await tester.ensureVisible(find.byKey(const Key('map-pin-add')));
+    await tester.tap(find.byKey(const Key('map-pin-add')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    final pinPost = fake.requests.firstWhere(
+      (r) => r.method == 'POST' && r.path == '/api/maps/1/pins',
+    );
+    final pinBody = Map<String, dynamic>.from(pinPost.body as Map);
+    expect(pinBody['name'], 'Camp');
+    expect(pinBody['x'], 400);
+    expect(pinBody['y'], 300);
+    expect(pinBody['is_hidden'], isFalse);
+
+    // Toggle hidden
+    await tester.ensureVisible(find.byKey(const Key('map-pin-toggle-1')));
+    await tester.tap(find.byKey(const Key('map-pin-toggle-1')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    final pinPut = fake.requests.firstWhere(
+      (r) => r.method == 'PUT' && r.path == '/api/map-pins/1',
+    );
+    expect((pinPut.body as Map)['is_hidden'], isTrue);
+
+    // Delete pin
+    await tester.ensureVisible(find.byKey(const Key('map-pin-delete-1')));
+    await tester.tap(find.byKey(const Key('map-pin-delete-1')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    expect(
+      fake.requests.any(
+        (r) => r.method == 'DELETE' && r.path == '/api/map-pins/1',
+      ),
+      isTrue,
+    );
+
+    // Fog editor
+    await tester.ensureVisible(find.byKey(const Key('fog-cell-0-0')));
+    await tester.tap(find.byKey(const Key('fog-cell-0-0')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('fog-cell-1-2')));
+    await tester.tap(find.byKey(const Key('fog-cell-1-2')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('fog-save')));
+    await tester.tap(find.byKey(const Key('fog-save')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+
+    final fogPut = fake.requests.firstWhere(
+      (r) => r.method == 'PUT' && r.path == '/api/maps/1/fog',
+    );
+    final fogJson = (fogPut.body as Map)['fog_of_war'] as String;
+    expect(fogJson, isA<String>());
+    expect(fogJson.length, greaterThan(2));
+    expect(fogJson.contains('[1,0,0'), isTrue);
+    expect(fogJson.contains(',[0,0,1'), isTrue);
+
+    // Close manager and delete map
+    await tester.tap(find.byIcon(Icons.close).first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('map-delete-1')));
+    await tester.tap(find.byKey(const Key('map-delete-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete map?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirm-delete')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    expect(
+      fake.requests.any((r) => r.method == 'DELETE' && r.path == '/api/maps/1'),
+      isTrue,
+    );
   });
 }
