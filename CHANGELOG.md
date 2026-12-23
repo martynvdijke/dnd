@@ -1,3 +1,10 @@
+# [3.18.0](https://github.com/martynvdijke/dnd/compare/v3.17.1...v3.18.0) (2026-12-23)
+
+
+### Features
+
+* **ui:** full UX sweep with styled confirm dialogs and shared links view ([#309](https://github.com/martynvdijke/dnd/issues/309)) ([42f6ae4](https://github.com/martynvdijke/dnd/commit/42f6ae420fe7ce43937884e85b29814dd7a19551))
+
 ## [3.17.1](https://github.com/martynvdijke/dnd/compare/v3.17.0...v3.17.1) (2026-12-23)
 
 
