@@ -1,10 +1,11 @@
 import * as bootstrap from 'bootstrap';
 import { expose } from '../lib/expose';
-import { esc, attrEscape, capitalize, showModal, hideModal, toast, openCompendiumPicker, showHtmxModal } from '../lib/dom';
+import { esc, attrEscape, capitalize, showModal, hideModal, toast, openCompendiumPicker, showHtmxModal , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
 import { showView } from '../navigation';
 import { compendiumSearchModal } from '../compendium-search';
 import { playSceneEffect } from '../lib/scene-fx';
+import { currentCampaign } from '../lib/state';
 
 export { playSceneEffect };
 
@@ -160,7 +161,7 @@ expose('updateOneShotItem', async function (itemId: number) {
 });
 
 expose('deleteOneShotItem', async function (itemId: number) {
-  if (!confirm('Delete this item?')) return;
+  if (!(await confirmDialog('Delete this item?', { confirmLabel: 'Delete' }))) return;
   await api('DELETE', `/api/oneshot-items/${itemId}`);
   toast('Item deleted');
   const itemsCard = document.querySelector('[hx-get*="/items"]');
@@ -197,7 +198,7 @@ expose('createOneShotShop', async function (adventureId: number) {
 });
 
 expose('deleteOneShotShop', async function (shopId: number) {
-  if (!confirm('Delete this shop?')) return;
+  if (!(await confirmDialog('Delete this shop?', { confirmLabel: 'Delete' }))) return;
   await api('DELETE', `/api/oneshot-adventures/0/shops/${shopId}`);
   toast('Shop deleted');
   const shopsCard = document.querySelector('[hx-get*="/shops"]');
@@ -207,7 +208,7 @@ expose('deleteOneShotShop', async function (shopId: number) {
 // ─── One-Shot Monsters ───
 
 expose('deleteOneShotMonster', async function (monsterId: number) {
-  if (!confirm('Delete this monster?')) return;
+  if (!(await confirmDialog('Delete this monster?', { confirmLabel: 'Delete' }))) return;
   await api('DELETE', `/api/oneshot-monsters/${monsterId}`);
   toast('Monster deleted');
   const monstersCard = document.querySelector('[hx-get*="/monsters"]');
@@ -317,7 +318,7 @@ expose('linkOneShotNPC', async function (adventureId: number) {
 });
 
 expose('deleteOneShotNPC', async function (adventureId: number, npcId: number) {
-  if (!confirm('Remove this NPC from the adventure?')) return;
+  if (!(await confirmDialog('Remove this NPC from the adventure?', { confirmLabel: 'Remove' }))) return;
   await api('DELETE', `/api/oneshot-adventures/${adventureId}/npcs/${npcId}`);
   toast('NPC removed');
   const npcCard = document.querySelector('[hx-get*="/npcs"]');
@@ -499,7 +500,7 @@ expose('quickAddLibraryMonster', async function (adventureId: number, libraryId:
 });
 
 expose('deleteLibraryMonster', async function (libraryId: number, adventureId: number) {
-  if (!confirm('Delete from library?')) return;
+  if (!(await confirmDialog('Delete from library?', { confirmLabel: 'Delete' }))) return;
   await api('DELETE', `/api/monster-library/${libraryId}`);
   toast('Library entry deleted');
   if (adventureId) loadMonsterLibrary(adventureId);
@@ -611,7 +612,7 @@ expose('linkPCToOneShot', async function (adventureId: number, charId: number) {
 });
 
 expose('unlinkPCFromOneShot', async function (adventureId: number, charId: number) {
-  if (!confirm('Unlink this character?')) return;
+  if (!(await confirmDialog('Unlink this character?', { confirmLabel: 'Unlink' }))) return;
   await api('DELETE', `/api/oneshot-adventures/${adventureId}/characters/${charId}`);
   toast('Character unlinked');
   const pcsCard = document.querySelector('[hx-get*="/pcs"]');
@@ -653,7 +654,7 @@ expose('linkNPCToItem', async function (adventureId: number, npcId: number, item
 });
 
 expose('unlinkNPCFromItem', async function (linkId: number) {
-  if (!confirm('Remove link?')) return;
+  if (!(await confirmDialog('Remove link?', { confirmLabel: 'Remove' }))) return;
   await api('DELETE', `/api/npc-item-links/${linkId}`);
   toast('Link removed');
   const itemsCard = document.querySelector('[hx-get*="/items"]');
@@ -774,7 +775,7 @@ expose('saveActNpc', async function (actId: number, id?: number) {
 });
 
 expose('deleteActNpc', async function (id: number, actId: number) {
-  if (!confirm('Remove this NPC from the act?')) return;
+  if (!(await confirmDialog('Remove this NPC from the act?', { confirmLabel: 'Remove' }))) return;
   try {
     await api('DELETE', `/api/oneshot-acts/${actId}/npcs/${id}`);
     toast('Act NPC removed');
@@ -843,7 +844,8 @@ expose('showNewOneShot', function () {
   const showList = (window as any).showOneShots;
   if (typeof showList === 'function') showList();
   else loadOneShotFragment('/htmx/oneshot-adventures');
-  showHtmxModal('New One-Shot', '/htmx/oneshot-adventures/new');
+  const url = currentCampaign ? `/htmx/oneshot-adventures/new?campaign_id=${currentCampaign.id}` : '/htmx/oneshot-adventures/new';
+  showHtmxModal('New One-Shot', url);
 });
 
 expose('runOneShot', async function (adventureId: number) {

@@ -5,7 +5,7 @@
  */
 import { expose } from '../lib/expose';
 import { currentChar } from '../lib/state';
-import { esc, attrEscape, toast, showModal, hideModal } from '../lib/dom';
+import { esc, attrEscape, toast, showModal, hideModal , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
 
 const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'];
@@ -242,7 +242,7 @@ export async function saveResourceForm(): Promise<void> {
 }
 
 export async function deleteResource(id: number): Promise<void> {
-  if (!confirm('Remove this resource?')) return;
+  if (!(await confirmDialog('Remove this resource?', { confirmLabel: 'Remove' }))) return;
   try {
     await api<void>('DELETE', `/api/resources/${id}`);
     toast('Resource removed');

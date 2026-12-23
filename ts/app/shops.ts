@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, attrEscape, capitalize, showModal, hideModal, toast } from '../lib/dom';
+import { esc, attrEscape, capitalize, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
 import { currentUser, currentChar, allLocations } from '../lib/state';
 import { showView } from '../navigation';
@@ -31,8 +31,7 @@ expose('showShops', async function () {
 
     const isDM = currentUser?.role === 'dm' || currentUser?.role === 'admin';
 
-    let html = `<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-      <h1 class="h4 mb-0"><i class="fa-solid fa-store me-2"></i>Shops & Trading</h1>
+    let html = `<div class="d-flex justify-content-end flex-wrap gap-2 mb-3">
       <div class="d-flex gap-2">
         ${isDM ? `<button class="btn btn-gold btn-sm" onclick="showNewShop()"><i class="fa-solid fa-plus me-1"></i>New Shop</button>` : ''}
         <button class="btn btn-outline-primary btn-sm" onclick="showTransactions()"><i class="fa-solid fa-receipt me-1"></i>Transactions</button>
@@ -165,7 +164,7 @@ expose('showEditShop', async function (shopId: number) {
 });
 
 expose('deleteShop', async function (shopId: number) {
-  if (!confirm('Delete this shop? All items will be removed.')) return;
+  if (!(await confirmDialog('Delete this shop? All items will be removed.', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/shops/${shopId}`);
     toast('Shop deleted');
@@ -437,7 +436,7 @@ expose('editShopItem', async function (itemId: number) {
 });
 
 expose('deleteShopItem', async function (itemId: number) {
-  if (!confirm('Remove this item from the shop?')) return;
+  if (!(await confirmDialog('Remove this item from the shop?', { confirmLabel: 'Remove' }))) return;
   try {
     await api('DELETE', `/api/shop-items/${itemId}`);
     toast('Item removed from shop');

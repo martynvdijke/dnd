@@ -1,5 +1,5 @@
 import { api } from '../lib/api';
-import { esc, toast } from '../lib/dom';
+import { esc, toast , confirmDialog} from '../lib/dom';
 import { expose } from '../lib/expose';
 import { currentCampaign } from '../lib/state';
 
@@ -101,7 +101,7 @@ export async function inkPromote(id: number, target: 'recap' | 'journal'): Promi
 }
 
 export async function inkDelete(id: number): Promise<void> {
-  if (!confirm('Delete this ink capture? The page images stay in the media library.')) return;
+  if (!(await confirmDialog('Delete this ink capture? The page images stay in the media library.', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/ink/captures/${id}`);
     toast('Capture deleted');

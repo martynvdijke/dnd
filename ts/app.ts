@@ -11,7 +11,7 @@ import './fab';
 import './dice';
 import './characters/resources';
 import { initBridge } from './lib/bridge';
-import { esc, attrEscape, capitalize, showModal, hideModal, toast, openCompendiumPicker } from './lib/dom';
+import { esc, attrEscape, capitalize, showModal, hideModal, toast, openCompendiumPicker , confirmDialog} from './lib/dom';
 import { FilePicker } from './file-picker';
 import { initTheme } from './lib/theme';
 import { api, setCsrfToken, getCsrfToken, getApiToken, clearApiToken } from './lib/api';
@@ -136,7 +136,6 @@ expose('openChar', openChar);
 // ─── Campaign / Character switching ───
 
 expose('switchCampaign', function () {
-  setCurrentChar(null);
   (window as any).loadCampaignPicker();
 });
 
@@ -342,7 +341,7 @@ expose('saveFeat', async function () {
 });
 
 expose('deleteFeat', async function (id: number) {
-  if (!confirm('Remove this feat?')) return;
+  if (!(await confirmDialog('Remove this feat?', { confirmLabel: 'Remove' }))) return;
   await api('DELETE', `/api/feats/${id}`);
   renderFeats();
   toast('Feat removed');
@@ -703,7 +702,7 @@ expose('saveRecipe', async function (id: number) {
 });
 
 expose('deleteRecipe', async function (id: number) {
-  if (!confirm('Delete this recipe?')) return;
+  if (!(await confirmDialog('Delete this recipe?', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/crafting/recipes/${id}`);
     toast('Recipe deleted');
@@ -768,7 +767,7 @@ expose('completeCrafting', async function (id: number) {
 });
 
 expose('abandonCrafting', async function (id: number) {
-  if (!confirm('Abandon this project?')) return;
+  if (!(await confirmDialog('Abandon this project?', { confirmLabel: 'Abandon' }))) return;
   try {
     await api('PUT', `/api/crafting/${id}`, { status: 'abandoned' });
     renderCrafting();

@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, showModal, hideModal, toast } from '../lib/dom';
+import { esc, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
 import { showView } from '../navigation';
 import { playAmbience, stopAmbience, listAmbienceTracks } from '../lib/ambience';
@@ -207,7 +207,7 @@ expose('claimPartyItem', async function (campaignId: number, itemId: number) {
 });
 
 expose('deletePartyItem', async function (campaignId: number, itemId: number) {
-  if (!confirm('Remove this item?')) return;
+  if (!(await confirmDialog('Remove this item?', { confirmLabel: 'Remove' }))) return;
   await api('DELETE', `/api/party-items/${itemId}`);
   toast('Item removed');
   (window as any).showPartyInventory(campaignId);
@@ -367,7 +367,7 @@ expose('saveSessionPlan', async function (campaignId: number, planId?: number) {
 });
 
 expose('deleteSessionPlan', async function (planId: number, campaignId: number) {
-  if (!confirm('Delete this session plan?')) return;
+  if (!(await confirmDialog('Delete this session plan?', { confirmLabel: 'Delete' }))) return;
   await api('DELETE', `/api/session-plans/${planId}`);
   toast('Session plan deleted');
   (window as any).showSessionPlanner(campaignId);

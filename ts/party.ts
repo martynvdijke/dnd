@@ -1,5 +1,5 @@
 import { showView } from './navigation';
-import { esc, attrEscape, showModal, hideModal, toast } from './lib/dom';
+import { esc, attrEscape, showModal, hideModal, toast , confirmDialog} from './lib/dom';
 import { api } from './lib/api';
 import { currentUser, currentChar, currentCampaign } from './lib/state';
 import { expose } from './lib/expose';
@@ -68,9 +68,9 @@ expose('showParty', async function () {
     const isOwner = (campaignId: number) => { const c = getCampaign(campaignId); return c && c.user_id === currentUser?.id; };
     const isDm = (campaignId: number) => { const c = getCampaign(campaignId); return c && (c.my_role === 'dm' || c.user_id === currentUser?.id); };
 
-    let html = `<div class="d-flex justify-content-between align-items-center mb-3">
-      <h1 class="h2 mb-0"><i class="fa-solid fa-flag me-2"></i>Party View</h1>
-      <div class="d-flex gap-2">
+    let html = `<div class="page-header mb-3">
+      <div><h1 class="page-header-title"><i class="fa-solid fa-flag me-2" aria-hidden="true"></i>Party View</h1></div>
+      <div class="page-header-actions">
         <button class="btn btn-gold btn-sm" onclick="showCreateCampaign()"><i class="fa-solid fa-plus me-1"></i>New Campaign</button>
         ${currentUser?.role === 'dm' || currentUser?.role === 'admin' ? `<button class="btn btn-outline-primary btn-sm" onclick="showCreateParty()"><i class="fa-solid fa-flag me-1"></i>New Party</button>` : ''}
       </div>
@@ -514,7 +514,7 @@ expose('doRosterPickerConfirm', async function (campaignId: number) {
 });
 
 expose('doRemoveRosterCharacter', async function (campaignId: number, characterId: number) {
-  if (!confirm('Remove this character from the campaign roster?')) return;
+  if (!(await confirmDialog('Remove this character from the campaign roster?', { confirmLabel: 'Remove' }))) return;
   try {
     await api('DELETE', `/api/campaigns/${campaignId}/characters/${characterId}`);
     toast('Character removed from roster');
@@ -590,7 +590,7 @@ expose('doInviteMember', async function (campaignId: number) {
 });
 
 expose('revokeInvitation', async function (campaignId: number, inviteId: number) {
-  if (!confirm('Revoke this invitation?')) return;
+  if (!(await confirmDialog('Revoke this invitation?', { confirmLabel: 'Revoke' }))) return;
   try {
     await api('DELETE', `/api/campaigns/${campaignId}/invitations/${inviteId}`);
     toast('Invitation revoked');
@@ -610,7 +610,7 @@ expose('doToggleDm', async function (campaignId: number, userId: number, newRole
 });
 
 expose('doRemoveMember', async function (campaignId: number, userId: number) {
-  if (!confirm('Remove this member?')) return;
+  if (!(await confirmDialog('Remove this member?', { confirmLabel: 'Remove' }))) return;
   try {
     await api('DELETE', `/api/campaigns/${campaignId}/members/${userId}`);
     (window as any).showManageCampaign(campaignId, '');
@@ -630,7 +630,7 @@ expose('doTogglePushMute', async function (campaignId: number, muted: boolean) {
 });
 
 expose('deleteCampaign', async function (campaignId: number) {
-  if (!confirm('Delete this campaign? Characters will be unlinked.')) return;
+  if (!(await confirmDialog('Delete this campaign? Characters will be unlinked.', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/campaigns/${campaignId}`);
     toast('Campaign deleted');
@@ -683,7 +683,7 @@ expose('doRenameParty', async function (id: number) {
 });
 
 expose('deleteParty', async function (id: number) {
-  if (!confirm('Delete this party?')) return;
+  if (!(await confirmDialog('Delete this party?', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/parties/${id}`);
     toast('Party deleted');

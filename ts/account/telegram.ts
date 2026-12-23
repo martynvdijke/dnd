@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, showModal, hideModal, toast } from '../lib/dom';
+import { esc, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
 import { renderError } from '../lib/errors';
 import { formatLinkCodeDisplay } from '../lib/telegram';
@@ -114,7 +114,7 @@ export async function generateTelegramLinkCode(): Promise<void> {
 }
 
 export async function unlinkTelegramAccount(): Promise<void> {
-  if (!confirm('Unlink your Telegram account? You will stop receiving Telegram recaps.')) return;
+  if (!(await confirmDialog('Unlink your Telegram account? You will stop receiving Telegram recaps.', { confirmLabel: 'Unlink' }))) return;
   try {
     await unlinkTelegram();
     toast('Telegram account unlinked');

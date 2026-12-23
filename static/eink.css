@@ -291,12 +291,12 @@ html.eink #combatTrackerTable td.text-center.fw-bold {
 }
 
 /* Active combatant: solid black LEFT border, white background */
-html.eink #combatTrackerTable tr.table-active {
+html.eink #combatTrackerTable tr.combat-active {
   background-color: #fff !important;
   border-left: 4px solid #000 !important;
 }
 
-html.eink #combatTrackerTable tr.table-active td {
+html.eink #combatTrackerTable tr.combat-active td {
   border-left: 4px solid #000 !important;
 }
 

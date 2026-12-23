@@ -1,6 +1,6 @@
 import { expose } from '../lib/expose';
 import { currentChar } from '../lib/state';
-import { esc, capitalize, showModal, hideModal, toast } from '../lib/dom';
+import { esc, capitalize, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
 
 async function renderQuests() {
@@ -74,7 +74,7 @@ expose('updateQuestStatus', async function (id:number, status:string) {
 });
 
 expose('deleteQuest', async function (id:number) {
-  if (!confirm('Delete this quest?')) return;
+  if (!(await confirmDialog('Delete this quest?', { confirmLabel: 'Delete' }))) return;
   await api('DELETE', `/api/quests/${id}`);
   renderQuests();
   toast('Quest deleted');

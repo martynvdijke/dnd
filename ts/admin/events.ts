@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, attrEscape, toast, showModal } from '../lib/dom';
+import { esc, attrEscape, toast, showModal , confirmDialog} from '../lib/dom';
 import { api, campaignEventEditId, setCampaignEventEditId } from './state';
 import { renderError } from '../lib/errors';
 expose('toggleEventSourceFields', function () {
@@ -295,7 +295,7 @@ expose('saveCampaignEventSetting', async function () {
   } catch (e: any) { renderError(e); }
 });
 expose('deleteCampaignEventSetting', async function (id: number) {
-  if (!confirm('Delete this campaign event page? The public page will no longer be available.')) return;
+  if (!(await confirmDialog('Delete this campaign event page? The public page will no longer be available.', { confirmLabel: 'Delete' }))) return;
   try { await api('DELETE', '/api/admin/events-campaigns/' + id); toast('Campaign page deleted'); loadCampaignEventSettings(); } catch (e: any) { renderError(e); }
 });
 expose('clearCampaignCache', async function (id: number) {

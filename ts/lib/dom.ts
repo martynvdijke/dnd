@@ -1,5 +1,6 @@
 // @ts-ignore — bootstrap has no type declarations, used for modal handling
 import * as bootstrap from 'bootstrap';
+import { expose } from './expose';
 
 let modalEl: HTMLElement | null = null;
 let loadingCount = 0;
@@ -150,6 +151,294 @@ export function hideModal(): void {
   el.addEventListener('shown.bs.modal', onShown);
   el.addEventListener('hidden.bs.modal', onHidden);
 }
+
+// ─── Accessible confirm dialog ────────────────────────────────────────────────
+//
+// One shared #confirmModal backs every destructive (and occasional positive)
+// question in the app. The dialog is rendered from the static markup in
+// app.html/admin.html when present, and created on demand otherwise so unit
+// tests and any page can call confirmDialog() without shipping markup.
+
+export interface ConfirmDialogOptions {
+  title?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  /** Style the accept button as destructive (btn-danger). Default true. */
+  destructive?: boolean;
+}
+
+// Mirrors the static #confirmModal in static/app.html and static/admin.html.
+const CONFIRM_MODAL_FALLBACK = `
+<div class="modal fade confirm-dialog" id="confirmModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalMessage" data-testid="confirm-dialog">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="confirmModalTitle">Confirm</h2>
+        <button type="button" class="btn-close" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-dialog-message mb-0" id="confirmModalMessage"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" id="confirmModalCancel" data-testid="confirm-dialog-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmModalAccept" data-testid="confirm-dialog-accept">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>`;
+
+let confirmEl: HTMLElement | null = null;
+let confirmInstance: any = null;
+let confirmInstanceEl: HTMLElement | null = null;
+let confirmResolve: ((value: boolean) => void) | null = null;
+let confirmShown = false;
+let confirmReturnFocus: HTMLElement | null = null;
+const wiredConfirmEls = new WeakSet<HTMLElement>();
+
+function focusConfirmCancel(el: HTMLElement): void {
+  const cancel = el.querySelector<HTMLElement>('#confirmModalCancel');
+  if (!cancel) return;
+  try {
+    cancel.focus();
+  } catch {
+    /* element not focusable yet */
+  }
+}
+
+function settleConfirm(value: boolean): void {
+  const resolve = confirmResolve;
+  if (!resolve) return;
+  confirmResolve = null;
+  resolve(value);
+}
+
+function restoreConfirmFocus(): void {
+  const restore = confirmReturnFocus;
+  confirmReturnFocus = null;
+  if (!restore || !restore.isConnected) return;
+  const focusNow = (): void => {
+    try {
+      restore.focus();
+    } catch {
+      /* element gone */
+    }
+  };
+  focusNow();
+  // A browser can hand focus to the dialog on the same tick it gets hidden;
+  // re-assert once the hide has fully settled.
+  setTimeout(() => {
+    if (document.activeElement !== restore && restore.isConnected) focusNow();
+  }, 0);
+}
+
+function hideConfirmModal(): void {
+  const el = confirmEl;
+  if (!el) return;
+  if (confirmInstance) {
+    try {
+      confirmInstance.hide();
+      return;
+    } catch {
+      /* fall through to the manual hide below */
+    }
+  }
+  if (!el.classList.contains('show') && el.style.display === 'none') return;
+  el.classList.remove('show');
+  el.style.display = 'none';
+  document.body.classList.remove('modal-open');
+  el.dispatchEvent(new Event('hidden.bs.modal'));
+}
+
+function showConfirmModal(): void {
+  const el = confirmEl;
+  if (!el) return;
+  if (!el.classList.contains('show')) {
+    if (confirmInstance) {
+      try {
+        confirmInstance.show();
+      } catch {
+        /* ignore — a retry happens on the next lifecycle event */
+      }
+    } else {
+      // No Bootstrap instance (e.g. a bare test page): display it directly.
+      el.style.display = 'block';
+      el.classList.add('show');
+      el.removeAttribute('aria-hidden');
+      document.body.classList.add('modal-open');
+    }
+  }
+  if (el.classList.contains('show')) {
+    if (confirmResolve) confirmShown = true;
+    focusConfirmCancel(el);
+  }
+}
+
+function wireConfirmModal(el: HTMLElement): void {
+  if (wiredConfirmEls.has(el)) return;
+  wiredConfirmEls.add(el);
+
+  el.addEventListener('click', (e) => {
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest('#confirmModalAccept')) {
+      e.preventDefault();
+      settleConfirm(true);
+      hideConfirmModal();
+      return;
+    }
+    if (target.closest('#confirmModalCancel')) {
+      e.preventDefault();
+      settleConfirm(false);
+      hideConfirmModal();
+      return;
+    }
+    // The header close X (and any other bootstrap dismiss control) cancels.
+    // Handling it directly keeps the dialog usable even when a second copy of
+    // Bootstrap (e.g. the admin shell's script tag) owns the data-api.
+    if (target.closest('.btn-close') || target.closest('[data-bs-dismiss="modal"]')) {
+      e.preventDefault();
+      settleConfirm(false);
+      hideConfirmModal();
+      return;
+    }
+    // Clicking the dimmed area outside the dialog resolves as a cancel even
+    // when Bootstrap's own backdrop handler is unavailable.
+    if (target === el) {
+      settleConfirm(false);
+      hideConfirmModal();
+    }
+  });
+
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      settleConfirm(false);
+      hideConfirmModal();
+    }
+  });
+
+  el.addEventListener('shown.bs.modal', () => {
+    if (confirmResolve) {
+      confirmShown = true;
+      focusConfirmCancel(el);
+    } else {
+      // A close was requested while the opening transition was still running;
+      // Bootstrap ignores hide() then, so hide once the show has finished.
+      hideConfirmModal();
+    }
+  });
+
+  el.addEventListener('hidden.bs.modal', () => {
+    if (confirmResolve) {
+      if (confirmShown) {
+        // Escape, the close X, or the backdrop dismissed the dialog with no
+        // explicit choice.
+        confirmShown = false;
+        settleConfirm(false);
+      } else {
+        // A new confirm was requested while the old dialog was still closing;
+        // Bootstrap ignored show(), so open it now that the element is hidden.
+        showConfirmModal();
+        return;
+      }
+    }
+    confirmShown = false;
+    restoreConfirmFocus();
+  });
+}
+
+function ensureConfirmModal(): HTMLElement | null {
+  let el = confirmEl && confirmEl.isConnected ? confirmEl : document.getElementById('confirmModal');
+  if (!el) {
+    if (!document.body) return null;
+    document.body.insertAdjacentHTML('beforeend', CONFIRM_MODAL_FALLBACK);
+    el = document.getElementById('confirmModal');
+  }
+  if (!el) return null;
+  confirmEl = el;
+  // Bootstrap's hide() strips these attributes, so set them on every call.
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-labelledby', 'confirmModalTitle');
+  el.setAttribute('aria-describedby', 'confirmModalMessage');
+  if (!el.getAttribute('data-testid')) el.setAttribute('data-testid', 'confirm-dialog');
+
+  if (!confirmInstance || confirmInstanceEl !== el) {
+    try {
+      confirmInstance = typeof bootstrap.Modal?.getInstance === 'function'
+        ? bootstrap.Modal.getInstance(el)
+        : null;
+      if (!confirmInstance) {
+        confirmInstance = new bootstrap.Modal(el, { backdrop: true, keyboard: true });
+      }
+      confirmInstanceEl = el;
+    } catch {
+      confirmInstance = null;
+      confirmInstanceEl = null;
+    }
+  }
+  wireConfirmModal(el);
+  return el;
+}
+
+/**
+ * Ask the user to confirm an action in the shared accessible modal.
+ * Resolves `true` only when the accept button is chosen; Cancel, Escape, the
+ * close X, a backdrop click, or another confirmDialog() call while this one is
+ * pending all resolve `false`. Focus returns to the element that opened it.
+ */
+export function confirmDialog(message: string, options?: ConfirmDialogOptions): Promise<boolean> {
+  const opts = options ?? {};
+  const el = ensureConfirmModal();
+  const titleEl = el?.querySelector<HTMLElement>('#confirmModalTitle') ?? null;
+  const messageEl = el?.querySelector<HTMLElement>('#confirmModalMessage') ?? null;
+  const cancelBtn = el?.querySelector<HTMLButtonElement>('#confirmModalCancel') ?? null;
+  const acceptBtn = el?.querySelector<HTMLButtonElement>('#confirmModalAccept') ?? null;
+  if (!el || !titleEl || !messageEl || !cancelBtn || !acceptBtn) {
+    // Without the dialog markup there is no styled way to ask; never pretend
+    // the user accepted.
+    return Promise.resolve(false);
+  }
+
+  // A second request replaces an unanswered one: settle the old caller as
+  // cancelled so nothing awaits forever.
+  if (confirmResolve) {
+    const previous = confirmResolve;
+    confirmResolve = null;
+    previous(false);
+  }
+
+  const title = opts.title ?? 'Confirm';
+  const confirmLabel = opts.confirmLabel ?? 'Confirm';
+  const cancelLabel = opts.cancelLabel ?? 'Cancel';
+  const destructive = opts.destructive ?? true;
+
+  // Only capture focus outside the dialog: a re-entrant call while the dialog
+  // is open should still return focus to the original opener.
+  const active = document.activeElement;
+  if (!(active instanceof HTMLElement && el.contains(active))) {
+    confirmReturnFocus = active instanceof HTMLElement && active !== document.body && active.isConnected
+      ? active
+      : null;
+  }
+
+  titleEl.textContent = title;
+  messageEl.textContent = message;
+  cancelBtn.textContent = cancelLabel;
+  acceptBtn.textContent = confirmLabel;
+  cancelBtn.classList.add('btn', 'btn-outline-secondary');
+  acceptBtn.classList.add('btn');
+  acceptBtn.classList.toggle('btn-danger', destructive);
+  acceptBtn.classList.toggle('btn-primary', !destructive);
+
+  confirmShown = false;
+  return new Promise<boolean>((resolve) => {
+    confirmResolve = resolve;
+    showConfirmModal();
+  });
+}
+
+expose('confirmDialog', confirmDialog);
 
 export type ToastOpts = { html?: boolean; isError?: boolean; duration?: number };
 export function toast(msg: string, opts?: ToastOpts | boolean, duration = 5000): void {

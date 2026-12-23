@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, toast, showModal, hideModal } from '../lib/dom';
+import { esc, toast, showModal, hideModal , confirmDialog} from '../lib/dom';
 import { api, schemaEditId, setSchemaEditId } from './state';
 import { renderError } from '../lib/errors';
 expose('showAddSchema', function () {
@@ -98,7 +98,7 @@ expose('saveSchema', async function () {
   }
 });
 expose('deleteSchema', async function (id: number) {
-  if (!confirm('Delete this schema? This cannot be undone.')) return;
+  if (!(await confirmDialog('Delete this schema? This cannot be undone.', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/admin/compendium-schemas/${id}`);
     (window as any).loadUnifiedCompendium?.();

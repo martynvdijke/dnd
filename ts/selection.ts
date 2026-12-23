@@ -12,7 +12,8 @@ import { api } from './lib/api';
 import { esc, toast } from './lib/dom';
 import { expose } from './lib/expose';
 import { setCurrentCampaign, setCurrentChar, currentCampaign, currentChar, currentUser } from './lib/state';
-import { showView } from './navigation';
+import { getCurrentView, showView } from './navigation';
+import type { ViewState } from './types';
 
 const LS_CAMPAIGN = 'villum_campaign';
 const LS_CHARACTER = 'villum_character';
@@ -37,6 +38,9 @@ type PickerSort = 'recent' | 'name' | 'role';
 let pickerCampaigns: any[] = [];
 let pickerQuery = '';
 let pickerSort: PickerSort = 'recent';
+// View the user was on before opening the campaign picker while a campaign
+// was already selected. Used by Back and by DM re-selection to resume there.
+let pickerReturnView: ViewState | null = null;
 
 function readRecency(): Record<string, number> {
   try {
@@ -283,12 +287,35 @@ export function clearSelection(): void {
   setCurrentChar(null);
 }
 
+function updatePickerBackButton(): void {
+  const back = document.getElementById('campaignPickerBackBtn');
+  if (!back) return;
+  back.style.display = (pickerReturnView || currentCampaign) ? '' : 'none';
+}
+
 export async function loadCampaignPicker(): Promise<void> {
   const view = document.getElementById('campaignPickerView');
   if (!view) return;
-  setCurrentCampaign(null);
-  setCurrentChar(null);
+  const activeView = getCurrentView();
+  const isPickerView = activeView === 'campaignPicker' || activeView === 'characterPicker';
+  const hasCampaign = !!currentCampaign;
+  if (!hasCampaign) {
+    // First-run/no-campaign flow keeps the old behaviour: no selection to
+    // preserve and nothing to go back to.
+    pickerReturnView = null;
+    setCurrentCampaign(null);
+    setCurrentChar(null);
+  } else if (!isPickerView) {
+    // Keep the current campaign/character selection; remember where we were
+    // so Back and re-picking a campaign can return there.
+    pickerReturnView = activeView;
+  } else {
+    // Re-entering the picker from another picker view leaves nothing outside
+    // the picker flow to resume.
+    pickerReturnView = null;
+  }
   showView('campaignPicker');
+  updatePickerBackButton();
   const container = document.getElementById('campaignPickerList')!;
   ensureCampaignPickerToolbar(container);
   const toolbar = document.getElementById('campaignPickerToolbar') as HTMLElement | null;
@@ -325,18 +352,31 @@ export async function selectCampaign(id: number): Promise<void> {
       toast('Campaign not found', true);
       return;
     }
+    const resumeView = pickerReturnView;
+    pickerReturnView = null;
     localStorage.setItem(LS_CAMPAIGN, JSON.stringify({ id: camp.id, name: camp.name }));
     touchCampaign(camp.id);
     setCurrentCampaign(camp);
     setCurrentChar(null);
     if (isDmCampaign(camp)) {
-      enterPartyView();
+      const canResume = resumeView
+        && resumeView !== 'campaignPicker'
+        && resumeView !== 'characterPicker'
+        && resumeView !== 'sheet';
+      if (canResume) showView(resumeView);
+      else enterPartyView();
       return;
     }
     await loadCharacterPicker(camp.id);
   } catch (e: any) {
     toast(e.message, true);
   }
+}
+
+export function backFromCampaignPicker(): void {
+  const target = pickerReturnView;
+  pickerReturnView = null;
+  showView(target || 'characters');
 }
 
 export async function loadCharacterPicker(campaignId: number): Promise<void> {
@@ -480,6 +520,7 @@ expose('loadCampaignPicker', loadCampaignPicker);
 expose('loadCharacterPicker', loadCharacterPicker);
 expose('selectCampaign', selectCampaign);
 expose('selectCharacter', selectCharacter);
+expose('backFromCampaignPicker', backFromCampaignPicker);
 expose('validateSelection', validateSelection);
 expose('adoptCampaign', adoptCampaign);
 expose('enterDefaultView', enterDefaultView);

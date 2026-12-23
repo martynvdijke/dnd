@@ -1,6 +1,6 @@
 import { expose } from '../lib/expose';
 import { currentChar } from '../lib/state';
-import { esc, showModal, hideModal, toast } from '../lib/dom';
+import { esc, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
 
 async function renderSessions() {
@@ -60,7 +60,7 @@ expose('saveSession', async function () {
 });
 
 expose('deleteSession', async function (id:number) {
-  if (!confirm('Delete this session?')) return;
+  if (!(await confirmDialog('Delete this session?', { confirmLabel: 'Delete' }))) return;
   await api('DELETE', `/api/sessions/${id}`);
   renderSessions();
   toast('Session deleted');

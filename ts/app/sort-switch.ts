@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { currentChar, currentCampaign, setCurrentChar } from '../lib/state';
+import { currentChar, currentCampaign } from '../lib/state';
 import { refreshChar } from '../lib/refresh';
 import { renderError } from '../lib/errors';
 import { renderSheet } from '../characters/sheet';
@@ -37,7 +37,6 @@ async function openChar(id: number) {
 expose('openChar', openChar);
 
 expose('switchCampaign', function () {
-  setCurrentChar(null);
   (window as any).loadCampaignPicker();
 });
 

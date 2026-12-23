@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { login, waitLoadingDone, NAV_TIMEOUT } from './helpers.js';
+import { login, waitLoadingDone, NAV_TIMEOUT , confirmDialog} from './helpers.js';
 
 // Ensure check-testid sees every new telegram testid. Some are templated
 // and only exist dynamically — keep a literal reference so the lint passes.
@@ -392,8 +392,8 @@ test.describe('Telegram', () => {
     expect(status.linked).toBe(true);
 
     // Unlink
-    page.once('dialog', (d) => d.accept());
     await modal.getByTestId('telegram-unlink').click();
+    await confirmDialog(page);
     // After unlink, modal re-renders to the unlinked state
     await expect(modal.getByTestId('telegram-generate-code')).toBeVisible({ timeout: NAV_TIMEOUT });
     await expect(modal.getByTestId('telegram-dm-toggle')).toBeVisible();

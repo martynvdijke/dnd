@@ -3,7 +3,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { expose } from '../lib/expose';
 import { currentChar } from '../lib/state';
-import { esc, showModal, hideModal, toast } from '../lib/dom';
+import { esc, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
 
 let journalEditor: Editor | null = null;
@@ -143,7 +143,7 @@ expose('saveJournal', async function (editId?: number) {
 });
 
 expose('deleteJournal', async function (id: number) {
-  if (!confirm('Delete this journal entry?')) return;
+  if (!(await confirmDialog('Delete this journal entry?', { confirmLabel: 'Delete' }))) return;
   await api('DELETE', `/api/journal/${id}`);
   renderJournal();
   toast('Journal entry deleted');

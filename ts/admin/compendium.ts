@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, attrEscape, toast, showModal, hideModal } from '../lib/dom';
+import { esc, attrEscape, toast, showModal, hideModal , confirmDialog} from '../lib/dom';
 import { api, currentSchemaId, currentSchemaFields, currentSchemaPage, currentSchemaQuery, currentSchemaName, selectedEntryIds, setCurrentSchemaId, setCurrentSchemaFields, setCurrentSchemaPage, setCurrentSchemaQuery, setCurrentSchemaName } from './state';
 import { renderError } from '../lib/errors';
 
@@ -250,7 +250,7 @@ expose('clearEntrySelection', clearEntrySelection);
 async function batchDeleteEntries() {
   const ids = Array.from(selectedEntryIds);
   if (ids.length === 0) return;
-  if (!confirm('Delete ' + ids.length + ' entries? This cannot be undone.')) return;
+  if (!(await confirmDialog('Delete ' + ids.length + ' entries? This cannot be undone.', { confirmLabel: 'Delete' }))) return;
   try {
     const res = await api('POST', '/api/admin/compendium-entries/batch-delete', { ids });
     toast('Deleted ' + res.deleted + ' entries');

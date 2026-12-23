@@ -1,7 +1,7 @@
 // party-subtabs.ts — campaign tabs (hub/locations/npcs/sessions/quests/graph/analytics)
 // moved from the character sheet into the party view (reorganize-sheet-tabs change).
 import { expose } from './lib/expose';
-import { esc, showModal, hideModal, toast } from './lib/dom';
+import { esc, showModal, hideModal, toast , confirmDialog} from './lib/dom';
 import { api } from './lib/api';
 import { currentCampaign } from './lib/state';
 import { FilePicker } from './file-picker';
@@ -468,7 +468,7 @@ export async function saveHubQuest(id?: number): Promise<void> {
 }
 
 export async function hubDeleteQuest(id: number): Promise<void> {
-  if (typeof confirm === 'function' && !confirm('Delete this shared quest?')) return;
+  if (!(await confirmDialog('Delete this shared quest?', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/campaign-quests/${id}`);
     toast('Quest deleted');
@@ -554,7 +554,7 @@ export async function saveHubNote(id?: number): Promise<void> {
 }
 
 export async function hubDeleteNote(id: number): Promise<void> {
-  if (typeof confirm === 'function' && !confirm('Delete this campaign note?')) return;
+  if (!(await confirmDialog('Delete this campaign note?', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/campaign-notes/${id}`);
     toast('Note deleted');
@@ -717,7 +717,7 @@ export async function activateCampaignMap(mapId: number): Promise<void> {
 }
 
 export async function deleteCampaignMap(id: number): Promise<void> {
-  if (typeof confirm === 'function' && !confirm('Delete this map?')) return;
+  if (!(await confirmDialog('Delete this map?', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/maps/${id}`);
     toast('Map deleted');
@@ -879,7 +879,7 @@ export async function addCampaignMapPin(): Promise<void> {
 
 export async function deleteCampaignMapPin(pinId: number): Promise<void> {
   if (!mapManagerState) return;
-  if (typeof confirm === 'function' && !confirm('Delete this pin?')) return;
+  if (!(await confirmDialog('Delete this pin?', { confirmLabel: 'Delete' }))) return;
   const map = mapManagerState.map;
   try {
     await api('DELETE', `/api/map-pins/${pinId}`);
@@ -1093,7 +1093,7 @@ export async function saveCampaignLocation(entryId?: number): Promise<void> {
 }
 
 export async function deleteCampaignLocation(id: number): Promise<void> {
-  if (typeof confirm === 'function' && !confirm('Remove this location from the campaign travel board?')) return;
+  if (!(await confirmDialog('Remove this location from the campaign travel board?', { confirmLabel: 'Remove' }))) return;
   try {
     await api('DELETE', `/api/campaign-locations/${id}`);
     toast('Campaign location removed');
@@ -1314,7 +1314,7 @@ export async function saveCampaignNpcEdit(id: number): Promise<void> {
 }
 
 export async function unlinkCampaignNpc(id: number): Promise<void> {
-  if (typeof confirm === 'function' && !confirm('Unlink this NPC from the campaign?')) return;
+  if (!(await confirmDialog('Unlink this NPC from the campaign?', { confirmLabel: 'Unlink' }))) return;
   try {
     await api('DELETE', `/api/campaign-npcs/${id}`);
     toast('NPC unlinked');
@@ -1664,7 +1664,7 @@ export async function updateSharedQuestStatus(id: number, status: string): Promi
 }
 
 export async function deleteSharedQuest(id: number): Promise<void> {
-  if (typeof confirm === 'function' && !confirm('Delete this shared quest?')) return;
+  if (!(await confirmDialog('Delete this shared quest?', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/campaign-quests/${id}`);
     toast('Quest deleted');

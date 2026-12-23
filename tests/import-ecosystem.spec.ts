@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { login, NAV_TIMEOUT } from './helpers.js';
+import { login, NAV_TIMEOUT , confirmDialog} from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await login(page);
@@ -83,8 +83,8 @@ test('character dry-run then commit and logs + rollback', async ({ page }) => {
   await expect(page.getByTestId('ext-import-log').first()).toBeVisible({ timeout: NAV_TIMEOUT });
   await expect(page.getByTestId('ext-import-rollback').first()).toBeVisible({ timeout: NAV_TIMEOUT });
 
-  page.once('dialog', (d) => d.accept());
   await page.getByTestId('ext-import-rollback').first().click();
+  await confirmDialog(page);
 
   await page.waitForFunction(async (n) => {
     const chars: any[] = await (window as any).api('GET', '/api/characters');

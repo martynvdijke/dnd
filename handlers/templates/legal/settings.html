@@ -29,14 +29,18 @@
   var button = document.getElementById('deleteAccountButton');
   var status = document.getElementById('deleteAccountStatus');
   var csrf = {{.CSRF}};
-  form.addEventListener('submit', function (ev) {
+  form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
     var confirmValue = document.getElementById('confirm').value.trim();
     if (!confirmValue) {
       status.textContent = 'Type your username to confirm.';
       return;
     }
-    if (!window.confirm('Delete this account permanently? This cannot be undone.')) return;
+    var message = 'Delete this account permanently? This cannot be undone.';
+    var ok = typeof window.confirmDialog === 'function'
+      ? await window.confirmDialog(message, { confirmLabel: 'Delete', destructive: true })
+      : window.confirm(message);
+    if (!ok) return;
     button.disabled = true;
     status.textContent = 'Deleting…';
     fetch('/account/settings/account/delete', {

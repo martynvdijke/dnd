@@ -5,6 +5,7 @@ import { navigate as routerNavigate } from './router';
 import { currentCampaign, currentChar, currentUser } from './lib/state';
 import { expose } from './lib/expose';
 import { applyTranslations, getLocale } from './lib/i18n';
+import { esc } from './lib/dom';
 
 export interface ViewItem {
   id: ViewState;
@@ -35,6 +36,7 @@ const views: ViewItem[] = [
   { id: 'world', divId: 'worldView' },
   { id: 'battlemap', divId: 'battlemapView' },
   { id: 'recaps', divId: 'recapsView' },
+  { id: 'shared', divId: 'sharedView' },
 ];
 
 export let currentView: ViewState = 'characters';
@@ -79,6 +81,7 @@ function switchView(view: ViewState): void {
       encounter: { container: 'encounterContent', fn: 'showEncounterBuilder' },
       rules: { container: 'rulesView', fn: 'showRules' },
       homebrew: { container: 'homebrewView', fn: 'showHomebrew' },
+      shared: { container: 'sharedLinksList', fn: 'showSharedLinks' },
     };
     const target = autoRender[canonical];
     if (target) {
@@ -194,11 +197,21 @@ export function showMoreNav(): void {
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
   const locale = getLocale();
   const canInstall = !!(window as any)._deferredInstallPrompt;
+  const username = currentUser?.username || '';
+  const brand = `
+    <div class="d-flex align-items-center gap-2 mb-3" data-testid="more-sheet-brand">
+      <img src="/static/brand/logo-mark.svg" alt="" class="brand-mark" width="32" height="32">
+      <div class="min-w-0">
+        <div class="fw-bold">villum</div>
+        ${username ? `<div class="small text-muted text-truncate">${esc(username)}</div>` : ''}
+      </div>
+    </div>`;
   const content = `
+    ${brand}
     <div class="d-flex flex-column gap-1">
       <button class="btn btn-outline-primary w-100 text-start" onclick="showSearchOverlay();closeBottomSheet()"><i class="fa-solid fa-magnifying-glass me-2" aria-hidden="true"></i>Search everything</button>
       <button class="btn btn-outline-primary w-100 text-start" onclick="showEncounterBuilder();closeBottomSheet()"><i class="fa-solid fa-crosshairs me-2" aria-hidden="true"></i>Encounters</button>
-      <button class="btn btn-outline-primary w-100 text-start" onclick="openSharedLinks();closeBottomSheet()"><i class="fa-solid fa-share-nodes me-2" aria-hidden="true"></i>Shared Links</button>
+      <button class="btn btn-outline-primary w-100 text-start" onclick="showSharedLinks();closeBottomSheet()"><i class="fa-solid fa-share-nodes me-2" aria-hidden="true"></i>Shared Links</button>
       <button class="btn btn-outline-primary w-100 text-start" onclick="showCombatTracker();closeBottomSheet()" style="${show('combatNavItem')}"><i class="fa-solid fa-swords me-2" aria-hidden="true"></i>Combat</button>
       <button class="btn btn-outline-primary w-100 text-start" onclick="showTimeline();closeBottomSheet()"><i class="fa-solid fa-timeline me-2" aria-hidden="true"></i>Timeline</button>
       <button class="btn btn-outline-primary w-100 text-start" onclick="showWorld();closeBottomSheet()"><i class="fa-solid fa-map me-2" aria-hidden="true"></i>World</button>
@@ -221,6 +234,8 @@ export function showMoreNav(): void {
       </div>
       <button class="btn btn-outline-primary w-100 text-start" onclick="installPwa();closeBottomSheet()"${canInstall ? '' : ' disabled'} title="${canInstall ? 'Install this app' : 'Install is available from supported browsers'}"><i class="fa-solid fa-download me-2" aria-hidden="true"></i>Install App</button>
       <button class="btn btn-outline-primary w-100 text-start" onclick="window.location.href='/admin'" style="${show('adminNavItem')}"><i class="fa-solid fa-shield-halved me-2" aria-hidden="true"></i>Admin</button>
+      <hr class="my-2">
+      <button type="button" class="btn btn-outline-danger w-100 text-start" data-testid="more-sheet-logout" onclick="logout();closeBottomSheet()" aria-label="Log out of your account"><i class="fa-solid fa-right-from-bracket me-2" aria-hidden="true"></i>Logout</button>
     </div>
   `;
   openBottomSheet({ id: 'more-nav', title: 'More', content });

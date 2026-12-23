@@ -44,7 +44,7 @@
         <li class="nav-item" id="combatNavItem" style="display:none"><a class="nav-link" href="#" onclick="showCombatTracker();return false"><i class="fa-solid fa-swords me-1" aria-hidden="true"></i><span data-i18n="nav.combat">Combat</span></a></li>
         <li class="nav-item"><a class="nav-link" href="#" onclick="showTimeline();return false"><i class="fa-solid fa-timeline me-1" aria-hidden="true"></i><span data-i18n="nav.timeline">Timeline</span></a></li>
         <li class="nav-item"><a class="nav-link" href="#" onclick="showWorld();return false"><i class="fa-solid fa-map me-1" aria-hidden="true"></i><span data-i18n="nav.world">World</span></a></li>
-        <li class="nav-item"><a class="nav-link" href="#" onclick="showRecaps();return false" data-testid="nav-recaps"><i class="fa-solid fa-book-open me-1" aria-hidden="true"></i><span data-i18n="nav.sessions">Sessions</span></a></li>
+        <li class="nav-item"><a class="nav-link" href="#" onclick="showRecaps();return false" data-testid="topnav-recaps"><i class="fa-solid fa-book-open me-1" aria-hidden="true"></i><span data-i18n="nav.sessions">Sessions</span></a></li>
         <li class="nav-item" id="factionsNavItem" style="display:none"><a class="nav-link" href="#" onclick="showFactions();return false"><i class="fa-solid fa-flag me-1" aria-hidden="true"></i><span data-i18n="nav.factions">Factions</span></a></li>
         <li class="nav-item" id="shopsNavItem" style="display:none"><a class="nav-link" href="#" onclick="showShops();return false"><i class="fa-solid fa-store me-1" aria-hidden="true"></i><span data-i18n="nav.shops">Shops</span></a></li>
         <li class="nav-item" id="knowledgeNavItem" style="display:none"><a class="nav-link" href="#" onclick="showKnowledge();return false"><i class="fa-solid fa-lightbulb me-1" aria-hidden="true"></i><span data-i18n="nav.knowledge">Knowledge</span></a></li>
@@ -90,7 +90,7 @@
     <ul class="sidebar-nav">
       <li><button class="sidebar-nav-item active" data-nav="characters" data-testid="nav-characters" onclick="showView('characters');loadCharacters()"><i class="fa-solid fa-users" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.characters">Characters</span></button></li>
       <li><button class="sidebar-nav-item" data-nav="party" data-testid="nav-party" onclick="showParty()"><i class="fa-solid fa-flag" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.party">Party View</span></button></li>
-      <li><button class="sidebar-nav-item" data-nav="shared" data-testid="nav-shared" onclick="openSharedLinks()"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.shared">Shared Links</span></button></li>
+      <li><button class="sidebar-nav-item" data-nav="shared" data-testid="nav-shared" onclick="showSharedLinks()"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.shared">Shared Links</span></button></li>
       <li><button class="sidebar-nav-item" data-nav="compendium" data-testid="nav-compendium" onclick="showCompendium()"><i class="fa-solid fa-book" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.compendium">Compendium</span></button></li>
       <li><button class="sidebar-nav-item" data-nav="rules" data-testid="nav-rules" onclick="showRules()"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.rules">Rules</span></button></li>
       <li><button class="sidebar-nav-item" data-nav="homebrew" data-testid="nav-homebrew" onclick="showHomebrew()"><i class="fa-solid fa-flask" aria-hidden="true"></i><span class="sidebar-label" data-i18n="nav.homebrew">Homebrew</span></button></li>
@@ -109,7 +109,7 @@
     </ul>
   </div>
   <div class="sidebar-section" style="margin-top:auto;border-top:1px solid var(--border-light);padding-top:0.5rem">
-    <div class="sidebar-nav-item" style="cursor:default;font-size:0.75rem;color:var(--ink-muted);font-family:var(--font-body)">
+    <div class="sidebar-nav-item" style="cursor:default;font-size:var(--text-xs);color:var(--ink-muted);font-family:var(--font-body)">
       <span class="sidebar-label" id="sidebarUserLabel"></span>
     </div>
   </div>
@@ -118,12 +118,14 @@
 <main id="main" class="container mt-4">
 
 <div id="campaignPickerView" style="display:none" data-testid="campaign-picker-view">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div class="page-header mb-3">
     <div>
-      <h1 class="h2 mb-0">Select a Campaign</h1>
-      <p class="text-muted mb-0">Choose a campaign to see its characters.</p>
+      <h1 class="page-header-title">Select a Campaign</h1>
+      <p class="page-header-subtitle">Choose a campaign to see its characters.</p>
     </div>
-    <button class="btn btn-outline-secondary btn-sm" onclick="logout()" title="Sign out"><i class="fa-solid fa-right-from-bracket me-1" aria-hidden="true"></i>Sign Out</button>
+    <div class="page-header-actions">
+      <button class="btn btn-outline-secondary btn-sm" id="campaignPickerBackBtn" data-testid="campaign-picker-back" onclick="backFromCampaignPicker()" style="display:none"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Back</button>
+    </div>
   </div>
   <div id="campaignPickerToolbar" class="campaign-picker-toolbar" style="display:none">
     <div class="campaign-picker-search-wrap">
@@ -140,12 +142,12 @@
 </div>
 
 <div id="characterPickerView" style="display:none" data-testid="character-picker-view">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div class="page-header mb-3">
     <div>
-      <h1 class="h2 mb-0" id="characterPickerTitle">Select a Character</h1>
-      <p class="text-muted mb-0">Shared characters are read-only; owned characters unlock full editing.</p>
+      <h1 class="page-header-title" id="characterPickerTitle">Select a Character</h1>
+      <p class="page-header-subtitle">Shared characters are read-only; owned characters unlock full editing.</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="page-header-actions">
       <button class="btn btn-gold btn-sm" id="continueAsDmBtn" style="display:none" data-testid="continue-as-dm"><i class="fa-solid fa-crown me-1" aria-hidden="true"></i>Continue as DM</button>
       <button class="btn btn-outline-secondary btn-sm" onclick="loadCampaignPicker()"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Campaigns</button>
       <button class="btn btn-outline-secondary btn-sm" onclick="logout()" title="Sign out"><i class="fa-solid fa-right-from-bracket me-1" aria-hidden="true"></i>Sign Out</button>
@@ -155,12 +157,12 @@
 </div>
 
 <div id="charactersView">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <div class="d-flex align-items-center gap-2">
-      <h1 class="h2 mb-0">Character Folio</h1>
+  <div class="page-header mb-3">
+    <div class="d-flex align-items-center flex-wrap gap-2">
+      <h1 class="page-header-title">Character Folio</h1>
       <button class="btn btn-outline-secondary btn-sm" id="campaignContextBtn" onclick="switchCharacter()" title="Switch character" data-testid="campaign-context-btn"><i class="fa-solid fa-flag me-1" aria-hidden="true"></i><span id="campaignContextLabel"></span></button>
     </div>
-    <div class="d-flex gap-2">
+    <div class="page-header-actions">
       <button class="btn btn-gold btn-sm" onclick="newChar()" data-testid="new-character"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>New Character</button>
       <button class="btn btn-outline-primary btn-sm" onclick="showImport()"><i class="fa-solid fa-file-import me-1" aria-hidden="true"></i>Import</button>
     </div>
@@ -178,12 +180,12 @@
 </div>
 
 <div id="sheetView" style="display:none" data-testid="sheet-view">
-  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+  <div class="page-header mb-2">
     <div>
-      <h1 class="h2 mb-0" id="sheetName"></h1>
-      <p class="text-muted fst-italic mb-0 mt-1" id="sheetSubtitle"></p>
+      <h1 class="page-header-title" id="sheetName"></h1>
+      <p class="page-header-subtitle fst-italic mb-0" id="sheetSubtitle"></p>
     </div>
-    <div class="d-flex gap-2 no-print">
+    <div class="page-header-actions no-print">
       <button class="btn btn-gold btn-sm" id="saveCharBtn" onclick="saveCharacter()"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Save</button>
       <button class="btn btn-outline-primary btn-sm" onclick="printChar()"><i class="fa-solid fa-print me-1" aria-hidden="true"></i>Print</button>
       <button class="btn btn-outline-primary btn-sm" onclick="exportChar()"><i class="fa-solid fa-download me-1" aria-hidden="true"></i>Export</button>
@@ -214,7 +216,11 @@
 </div>
 
 <div id="diceView" style="display:none">
-  <h1 class="h2 mb-3"><i class="fa-solid fa-dice me-2" aria-hidden="true"></i>Dice Roller</h1>
+  <div class="page-header mb-3">
+    <div>
+      <h1 class="page-header-title"><i class="fa-solid fa-dice me-2" aria-hidden="true"></i>Dice Roller</h1>
+    </div>
+  </div>
   <div id="diceViewSection"></div>
 </div>
 
@@ -223,7 +229,11 @@
 </div>
 
 <div id="compendiumView" style="display:none" data-testid="compendium-view">
-  <h1 class="h2 mb-3"><i class="fa-solid fa-book me-2" aria-hidden="true"></i>Compendium</h1>
+  <div class="page-header mb-3">
+    <div>
+      <h1 class="page-header-title"><i class="fa-solid fa-book me-2" aria-hidden="true"></i>Compendium</h1>
+    </div>
+  </div>
   <div class="mb-3">
     <input type="search" class="form-control" id="compendiumGlobalSearch" placeholder="Search compendium..." aria-label="Search compendium"
       hx-get="/htmx/compendium/search" hx-trigger="keyup changed delay:300ms" hx-target="#compendiumGlobalSearchResults" hx-swap="innerHTML">
@@ -254,27 +264,39 @@
 <div id="homebrewView" style="display:none"></div>
 
 <div id="encounterView" style="display:none">
-  <h1 class="h2 mb-3"><i class="fa-solid fa-crosshairs me-2" aria-hidden="true"></i>Encounter Builder</h1>
+  <div class="page-header mb-3">
+    <div>
+      <h1 class="page-header-title"><i class="fa-solid fa-crosshairs me-2" aria-hidden="true"></i>Encounter Builder</h1>
+    </div>
+  </div>
   <div id="encounterContent"></div>
 </div>
 
 
 <div id="timelineView" style="display:none">
-  <h1 class="h2 mb-3"><i class="fa-solid fa-timeline me-2" aria-hidden="true"></i>Campaign Timeline</h1>
+  <div class="page-header mb-3">
+    <div>
+      <h1 class="page-header-title"><i class="fa-solid fa-timeline me-2" aria-hidden="true"></i>Campaign Timeline</h1>
+    </div>
+  </div>
   <div id="timelineContent"></div>
 </div>
 
-<div id="worldView" style="display:none"><div class="container py-3"><h1 class="h2 mb-3"><i class="fa-solid fa-map me-2" aria-hidden="true"></i>World</h1><div id="worldContent"></div></div></div>
-<div id="battlemapView" style="display:none"><div class="container py-3"><h1 class="h2 mb-3"><i class="fa-solid fa-border-all me-2" aria-hidden="true"></i>Battlemap</h1><div id="battlemapContent"></div></div></div>
+<div id="worldView" style="display:none"><div class="container py-3"><div class="page-header mb-3"><div><h1 class="page-header-title"><i class="fa-solid fa-map me-2" aria-hidden="true"></i>World</h1></div></div><div id="worldContent"></div></div></div>
+<div id="battlemapView" style="display:none"><div class="container py-3"><div class="page-header mb-3"><div><h1 class="page-header-title"><i class="fa-solid fa-border-all me-2" aria-hidden="true"></i>Battlemap</h1></div></div><div id="battlemapContent"></div></div></div>
 
-<div id="recapsView" style="display:none"><div class="container py-3"><h1 class="h2 mb-3"><i class="fa-solid fa-book-open me-2" aria-hidden="true"></i>Campaign Sessions</h1><div id="recapsContent"></div></div></div>
+<div id="recapsView" style="display:none"><div class="container py-3"><div class="page-header mb-3"><div><h1 class="page-header-title"><i class="fa-solid fa-book-open me-2" aria-hidden="true"></i>Campaign Sessions</h1></div></div><div id="recapsContent"></div></div></div>
 
 <div id="singleEncounterView" style="display:none">
   <div id="singleEncounterContent"></div>
 </div>
 
 <div id="combatTrackerView" style="display:none">
-  <h1 class="h2 mb-3"><i class="fa-solid fa-swords me-2" aria-hidden="true"></i>Combat Tracker</h1>
+  <div class="page-header mb-3">
+    <div>
+      <h1 class="page-header-title"><i class="fa-solid fa-swords me-2" aria-hidden="true"></i>Combat Tracker</h1>
+    </div>
+  </div>
   <div id="combatTrackerContent"></div>
 </div>
 
@@ -283,24 +305,40 @@
 </div>
 
 <div id="factionsView" style="display:none">
-  <h1 class="h2 mb-3"><i class="fa-solid fa-flag me-2" aria-hidden="true"></i>Factions & Reputation</h1>
+  <div class="page-header mb-3">
+    <div>
+      <h1 class="page-header-title"><i class="fa-solid fa-flag me-2" aria-hidden="true"></i>Factions &amp; Reputation</h1>
+    </div>
+  </div>
   <div id="factionsContent"></div>
 </div>
 
 <div id="shopsView" style="display:none">
-  <h1 class="h2 mb-3"><i class="fa-solid fa-store me-2" aria-hidden="true"></i>Shops & Trading</h1>
+  <div class="page-header mb-3">
+    <div>
+      <h1 class="page-header-title"><i class="fa-solid fa-store me-2" aria-hidden="true"></i>Shops &amp; Trading</h1>
+    </div>
+  </div>
   <div id="shopsContent"></div>
 </div>
 
 <div id="knowledgeView" style="display:none">
-  <h1 class="h2 mb-3"><i class="fa-solid fa-lightbulb me-2" aria-hidden="true"></i>Party Knowledge</h1>
+  <div class="page-header mb-3">
+    <div>
+      <h1 class="page-header-title"><i class="fa-solid fa-lightbulb me-2" aria-hidden="true"></i>Party Knowledge</h1>
+    </div>
+  </div>
   <div id="knowledgeContent"></div>
 </div>
 
-<div id="copilotView" style="display:none" data-testid="copilot-view"><h1 class="h2 mb-3"><i class="fa-solid fa-robot me-2"></i>Campaign Copilot</h1><div id="copilotContent" data-testid="copilot-content"></div></div>
+<div id="copilotView" style="display:none" data-testid="copilot-view"><div class="page-header mb-3"><div><h1 class="page-header-title"><i class="fa-solid fa-robot me-2" aria-hidden="true"></i>Campaign Copilot</h1></div></div><div id="copilotContent" data-testid="copilot-content"></div></div>
 
 <div id="oneshotView" style="display:none">
-  <h1 class="h2 mb-3"><i class="fa-solid fa-scroll me-2" aria-hidden="true"></i>One-Shot Adventures</h1>
+  <div class="page-header mb-3">
+    <div>
+      <h1 class="page-header-title"><i class="fa-solid fa-scroll me-2" aria-hidden="true"></i>One-Shot Adventures</h1>
+    </div>
+  </div>
   <div id="oneshotSection"></div>
 </div>
 
@@ -308,22 +346,32 @@
   <div id="campaignOverviewSection"></div>
 </div>
 
+<div id="sharedView" style="display:none" data-testid="shared-view">
+  <div class="page-header mb-3">
+    <div>
+      <h1 class="page-header-title">Shared Links</h1>
+      <p class="page-header-subtitle">Public links you have created for characters, notes, parties, journals, maps and files.</p>
+    </div>
+  </div>
+  <div id="sharedLinksList" data-testid="shared-links-list"></div>
+</div>
+
 </main>
 
   <div class="bottom-tab-bar" id="bottomTabBar">
-    <button class="bottom-tab-item active" data-nav="characters" data-testid="nav-characters" onclick="showView('characters');loadCharacters()">
+    <button class="bottom-tab-item active" data-nav="characters" data-testid="mobilenav-characters" onclick="showView('characters');loadCharacters()">
       <i class="fa-solid fa-users" aria-hidden="true"></i>
       <span data-i18n="nav.characters">Characters</span>
     </button>
-    <button class="bottom-tab-item" data-nav="party" data-testid="nav-party" onclick="showParty()">
+    <button class="bottom-tab-item" data-nav="party" data-testid="mobilenav-party" onclick="showParty()">
       <i class="fa-solid fa-flag" aria-hidden="true"></i>
       <span data-i18n="nav.partyShort">Party</span>
     </button>
-    <button class="bottom-tab-item" data-nav="dice" data-testid="nav-dice" onclick="showView('dice');renderDiceTab()">
+    <button class="bottom-tab-item" data-nav="dice" data-testid="mobilenav-dice" onclick="showView('dice');renderDiceTab()">
       <i class="fa-solid fa-dice" aria-hidden="true"></i>
       <span data-i18n="nav.dice">Dice</span>
     </button>
-    <button class="bottom-tab-item" data-nav="compendium" data-testid="nav-compendium" onclick="showCompendium()">
+    <button class="bottom-tab-item" data-nav="compendium" data-testid="mobilenav-compendium" onclick="showCompendium()">
       <i class="fa-solid fa-book" aria-hidden="true"></i>
       <span data-i18n="nav.compendium">Compendium</span>
     </button>
@@ -367,7 +415,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="aiGenModalTitle">Generate with AI</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" data-testid="modal-close" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="aiGenTargetId" value="">
@@ -413,7 +461,7 @@
         <h5 class="modal-title" id="aiDraftModalTitle">Draft Studio</h5>
         <div class="d-flex gap-1">
           <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetAIDraft()" title="Start over" aria-label="Start over"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" data-testid="modal-close" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
       </div>
       <div class="modal-body">
@@ -469,6 +517,25 @@
   </div>
 </div>
 
+<!-- Accessible confirm dialog (shared; ts/lib/dom.ts confirmDialog() drives it) -->
+<div class="modal fade confirm-dialog" id="confirmModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalMessage" data-testid="confirm-dialog">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="confirmModalTitle">Confirm</h2>
+        <button type="button" class="btn-close" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-dialog-message mb-0" id="confirmModalMessage"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" id="confirmModalCancel" data-testid="confirm-dialog-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmModalAccept" data-testid="confirm-dialog-accept">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>document.getElementById('sidebarUserLabel').textContent = document.getElementById('userName')?.textContent || '';</script>
 <script>
 // Offline indicator
@@ -492,7 +559,7 @@
         <h5 class="modal-title" id="pdfViewerTitle">PDF Viewer</h5>
         <div class="d-flex gap-1">
           <button class="btn btn-sm btn-outline-secondary" onclick="pdfViewerDownload()" title="Download PDF" aria-label="Download PDF"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-testid="modal-close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
       </div>
       <div class="modal-body d-flex flex-column align-items-center justify-content-center bg-dark" id="pdfViewerBody">

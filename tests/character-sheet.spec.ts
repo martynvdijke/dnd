@@ -1,5 +1,5 @@
 import { test, expect, type Page } from './fixtures.js';
-import { ensureNavOpen, waitLoadingDone, waitModalClosed, isMobile, clickNavItem, login, NAV_TIMEOUT } from './helpers.js';
+import { ensureNavOpen, waitLoadingDone, waitModalClosed, isMobile, clickNavItem, login, NAV_TIMEOUT , confirmDialog} from './helpers.js';
 
 const uniqueName = () => `Test-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -169,8 +169,8 @@ test.describe('Campaign management UI', () => {
     await page.locator('.character-card').filter({ hasText: name }).click();
     await waitLoadingDone(page);
 
-    page.on('dialog', dialog => dialog.accept());
     await page.click('text=Delete');
+    await confirmDialog(page);
     await expect(page.locator('#charGrid')).toBeVisible({ timeout: 10000 });
 
     await expect(page.locator('.character-card').filter({ hasText: name })).toHaveCount(0);
@@ -427,8 +427,8 @@ test.describe('Import/export edge cases', () => {
     await expect(kiRow).toContainText('+5 LR');
 
     // Remove the resource
-    page.once('dialog', dialog => dialog.accept());
     await kiRow.locator('button[title="Remove"]').click();
+    await confirmDialog(page);
     await expect(kiRow).not.toBeVisible({ timeout: NAV_TIMEOUT });
   });
 });

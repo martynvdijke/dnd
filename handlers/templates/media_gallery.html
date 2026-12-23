@@ -129,8 +129,12 @@ function copyMediaUrl(url) {
   });
 }
 
-function deleteMedia(linkId, ownerType, ownerID) {
-  if (!confirm("Remove this file from the gallery?")) return;
+async function deleteMedia(linkId, ownerType, ownerID) {
+  var message = "Remove this file from the gallery?";
+  var ok = typeof window.confirmDialog === "function"
+    ? await window.confirmDialog(message, { confirmLabel: "Delete", destructive: true })
+    : confirm(message);
+  if (!ok) return;
   var xhr = new XMLHttpRequest();
   xhr.open("DELETE", "/api/upload-links/" + linkId, true);
   xhr.setRequestHeader("X-CSRF-Token", document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '');

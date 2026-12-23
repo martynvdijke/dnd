@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { clickNavItem, login, NAV_TIMEOUT } from './helpers.js';
+import { clickNavItem, login, NAV_TIMEOUT , confirmDialog} from './helpers.js';
 
 const uniqueName = () => `Roster-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -184,7 +184,16 @@ test.describe('Campaign roster management', () => {
 
     // Edit DM notes via the manage form and confirm persistence.
     await page.fill('#editCampaignDmNotes', 'Updated lair notes');
-    await page.getByRole('button', { name: 'Save Settings' }).click();
+    await Promise.all([
+      page.waitForResponse(
+        (r) =>
+          r.url().includes(`/api/campaigns/${campaignId}`) &&
+          r.request().method() === 'PUT' &&
+          r.ok(),
+        { timeout: NAV_TIMEOUT },
+      ),
+      page.getByRole('button', { name: 'Save Settings' }).click(),
+    ]);
     const saved = await page.evaluate(async () => {
       return window.api('GET', '/api/campaigns');
     });
@@ -194,8 +203,8 @@ test.describe('Campaign roster management', () => {
     // Remove the external character from the roster.
     await page.locator('#partyContent .card').filter({ hasText: name }).getByRole('button', { name: 'Manage' }).click();
     await expect(page.getByTestId(`roster-member-${ch.id}`)).toBeVisible({ timeout: NAV_TIMEOUT });
-    page.once('dialog', (d) => d.accept());
     await page.getByTestId(`roster-remove-${ch.id}`).click();
+    await confirmDialog(page);
     await expect(page.getByTestId(`roster-member-${ch.id}`)).toHaveCount(0, { timeout: NAV_TIMEOUT });
 
     const roster = await page.evaluate(async (cid) => {

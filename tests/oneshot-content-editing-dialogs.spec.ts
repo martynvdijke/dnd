@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { waitLoadingDone, clickSecondaryNavItem, login, NAV_TIMEOUT } from './helpers.js';
+import { waitLoadingDone, clickSecondaryNavItem, login, NAV_TIMEOUT , confirmDialog} from './helpers.js';
 
 const uniqueName = () => `OSC-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -381,9 +381,9 @@ test.describe('One-Shot Content Features', () => {
       await expect(page.locator('#genericModalBody')).toContainText(speaker, { timeout: NAV_TIMEOUT });
 
       // Click delete button (handle hx-confirm dialog)
-      page.once('dialog', dialog => dialog.accept());
       const delBtn = page.locator(`.dialog-card[data-id="${dialogId}"] .btn-outline-danger`).first();
       await delBtn.click();
+      await confirmDialog(page);
       await expect(page.locator('body')).toBeVisible({ timeout: 2000 });
 
       // Verify deleted - speaker should no longer be visible
@@ -422,8 +422,8 @@ test.describe('One-Shot Content Features', () => {
       expect(linked.length).toBe(1);
 
       // Unlink (accept hx-confirm)
-      page.once('dialog', dialog => dialog.accept());
       await page.locator('#genericModalBody .list-group-item button').first().click();
+      await confirmDialog(page);
       await expect(page.locator('#genericModalBody .list-group-item')).toHaveCount(0, { timeout: NAV_TIMEOUT });
 
       const after = await page.evaluate(async (id) => {

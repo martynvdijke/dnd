@@ -177,6 +177,14 @@ func canShareUpload(uid int64, uploadID int64) bool {
 	return false
 }
 
+func shareLinkURL(c *gin.Context, token string) string {
+	protocol := "http"
+	if c.Request.TLS != nil {
+		protocol = "https"
+	}
+	return fmt.Sprintf("%s://%s/api/share/%s", protocol, c.Request.Host, token)
+}
+
 func CreateShareLink(c *gin.Context) {
 	var req ShareLinkRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -212,11 +220,7 @@ func CreateShareLink(c *gin.Context) {
 		return
 	}
 
-	protocol := "http"
-	if c.Request.TLS != nil {
-		protocol = "https"
-	}
-	url := fmt.Sprintf("%s://%s/api/share/%s", protocol, c.Request.Host, token)
+	url := shareLinkURL(c, token)
 
 	resp := ShareLinkResponse{
 		Token:      token,
@@ -582,6 +586,7 @@ func ListShareLinks(c *gin.Context) {
 		var createdBy int64
 		var expiresAt string
 		rows.Scan(&sl.Token, &sl.EntityType, &sl.EntityID, &createdBy, &sl.CreatedAt, &expiresAt)
+		sl.URL = shareLinkURL(c, sl.Token)
 		sl.Label = shareEntityLabel(sl.EntityType, sl.EntityID)
 		if expiresAt != "" {
 			sl.ExpiresAt = expiresAt

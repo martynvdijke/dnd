@@ -1,5 +1,5 @@
 import { showView } from './navigation';
-import { esc, attrEscape, showModal, hideModal, toast } from './lib/dom';
+import { esc, attrEscape, showModal, hideModal, toast , confirmDialog} from './lib/dom';
 import { api } from './lib/api';
 import { expose } from './lib/expose';
 import { compendiumSearchModal } from './compendium-search';
@@ -100,20 +100,20 @@ expose('showEncounterDetail', async function (id: number): Promise<void> {
     const monsters = e.monsters || [];
     const totalCount = monsters.reduce((s, m) => s + m.count, 0);
     el.innerHTML = `
-      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+      <div class="page-header mb-2">
         <div>
-          <h1 class="h2 mb-0">${esc(e.name)}</h1>
-          <p class="text-muted fst-italic mb-0 mt-1">
+          <h1 class="page-header-title">${esc(e.name)}</h1>
+          <p class="page-header-subtitle fst-italic mb-0 mt-1">
             <span class="badge badge-gold">${esc(e.difficulty)}</span>
             ${e.environment ? `<span class="badge badge-muted ms-1">${esc(e.environment)}</span>` : ''}
             <span class="badge badge-blood ms-1">${e.total_xp} XP</span>
           </p>
         </div>
-    <div class="d-flex gap-2 flex-wrap">
-      <button class="btn btn-gold btn-sm" onclick="showEncounterMonsterPicker(${id})"><i class="fa-solid fa-plus me-1"></i>Add Monster</button>
-      <button class="btn btn-outline-primary btn-sm" id="compareBtn" onclick="toggleCompareMode()"><i class="fa-solid fa-arrow-right-arrow-left me-1"></i>Compare</button>
-      <button class="btn btn-outline-primary btn-sm" onclick="showImport()"><i class="fa-solid fa-file-import me-1"></i>Import</button>
-    </div>
+        <div class="page-header-actions">
+          <button class="btn btn-gold btn-sm" onclick="showEncounterMonsterPicker(${id})"><i class="fa-solid fa-plus me-1"></i>Add Monster</button>
+          <button class="btn btn-outline-primary btn-sm" id="compareBtn" onclick="toggleCompareMode()"><i class="fa-solid fa-arrow-right-arrow-left me-1"></i>Compare</button>
+          <button class="btn btn-outline-primary btn-sm" onclick="showImport()"><i class="fa-solid fa-file-import me-1"></i>Import</button>
+        </div>
       </div>
       ${e.description ? `<p class="text-muted">${esc(e.description)}</p>` : ''}
       <div class="ornament my-2">✧</div>
@@ -158,7 +158,7 @@ expose('showEncounterDetail', async function (id: number): Promise<void> {
 expose('editEncounter', function (_id: number): void { window.showEncounterBuilder(); });
 
 expose('deleteEncounter', async function (id: number): Promise<void> {
-  if (!confirm('Delete this encounter?')) return;
+  if (!(await confirmDialog('Delete this encounter?', { confirmLabel: 'Delete' }))) return;
   await api('DELETE', `/api/encounters/${id}`);
   window.showEncounterBuilder();
   toast('Encounter deleted');
@@ -200,8 +200,8 @@ expose('editEncounterMonster', function (mid: number, eid: number, cid: number):
   showModal('Edit Monster', `<div hx-get="/htmx/encounters/${eid}/monsters/${mid}/edit?campaign_id=${cid}" hx-trigger="load" hx-swap="innerHTML"><div class="text-center py-3"><i class="fa-solid fa-spinner fa-spin me-1"></i>Loading...</div></div>`);
 });
 
-expose('deleteEncounterMonster', function (mid: number, eid: number, cid: number): void {
-  if (!confirm('Remove this monster from the encounter?')) return;
+expose('deleteEncounterMonster', async function (mid: number, eid: number, cid: number): Promise<void> {
+  if (!(await confirmDialog('Remove this monster from the encounter?', { confirmLabel: 'Remove' }))) return;
   const card = document.getElementById('campaignEncountersSection') as HTMLElement | null;
   if (!card) return;
   window.htmx.ajax('DELETE', `/htmx/encounters/${eid}/monsters/${mid}?campaign_id=${cid}`, { target: card, swap: 'innerHTML' });
@@ -250,7 +250,7 @@ expose('importCompendiumMonsterToEncounter', async function (monsterId: number, 
 });
 
 expose('deleteMonster', async function (eid: number, mid: number): Promise<void> {
-  if (!confirm('Remove this monster?')) return;
+  if (!(await confirmDialog('Remove this monster?', { confirmLabel: 'Remove' }))) return;
   await api('DELETE', `/api/encounter-monsters/${mid}`);
   window.showEncounterDetail(eid);
   toast('Monster removed');

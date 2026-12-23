@@ -1,7 +1,7 @@
 // Extracted from app.ts — Locations section (address-tech-debt-and-ux)
 import { expose } from '../lib/expose';
 import { currentChar, allLocations, setAllLocations } from '../lib/state';
-import { esc, attrEscape, showModal, hideModal, toast } from '../lib/dom';
+import { esc, attrEscape, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
 import L from 'leaflet';
 
@@ -280,7 +280,7 @@ expose('saveEditLocation', async function (locId: number) {
 });
 
 expose('deleteLocation', async function (locId: number) {
-  if (!confirm('Delete this location?')) return;
+  if (!(await confirmDialog('Delete this location?', { confirmLabel: 'Delete' }))) return;
   await api('DELETE', `/api/locations/${locId}`);
   hideModal();
   setAllLocations(await api('GET', '/api/locations'));

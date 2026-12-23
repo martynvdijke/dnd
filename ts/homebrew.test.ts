@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   showModal: vi.fn(),
   hideModal: vi.fn(),
   toast: vi.fn(),
+  confirmDialog: vi.fn(),
 }));
 
 vi.mock('./lib/api', () => ({ api: mocks.api }));
@@ -27,6 +28,7 @@ vi.mock('./lib/dom', () => ({
   showModal: mocks.showModal,
   hideModal: mocks.hideModal,
   toast: mocks.toast,
+  confirmDialog: mocks.confirmDialog,
 }));
 vi.mock('./lib/expose', () => ({ expose: () => {} }));
 vi.mock('./navigation', () => ({ showView: vi.fn() }));
@@ -88,15 +90,13 @@ async function settle(): Promise<void> {
   for (let i = 0; i < 12; i++) await Promise.resolve();
 }
 
-const confirmMock = vi.fn();
-
 beforeEach(() => {
   mocks.api.mockReset();
   mocks.showModal.mockReset();
   mocks.hideModal.mockReset();
   mocks.toast.mockReset();
-  confirmMock.mockReset();
-  vi.stubGlobal('confirm', confirmMock);
+  mocks.confirmDialog.mockReset();
+  mocks.confirmDialog.mockResolvedValue(true);
   installModalMock();
   setupDom();
 });
@@ -553,18 +553,18 @@ describe('homebrew edit and delete', () => {
     await showHomebrew();
 
     // Cancelled confirm: no DELETE.
-    confirmMock.mockReturnValueOnce(false);
+    mocks.confirmDialog.mockResolvedValueOnce(false);
     document.querySelector<HTMLElement>('[data-testid="homebrew-delete"]')!.click();
     await settle();
     expect(mocks.api.mock.calls.some((c) => c[0] === 'DELETE')).toBe(false);
     expect(listEl().querySelectorAll('[data-testid="homebrew-row"]')).toHaveLength(2);
 
     // Confirmed: DELETE then refresh.
-    confirmMock.mockReturnValueOnce(true);
+    mocks.confirmDialog.mockResolvedValueOnce(true);
     document.querySelector<HTMLElement>('[data-testid="homebrew-delete"]')!.click();
     await settle();
 
-    expect(confirmMock).toHaveBeenCalledWith(expect.stringContaining('Alpha'));
+    expect(mocks.confirmDialog).toHaveBeenCalledWith(expect.stringContaining('Alpha'), expect.objectContaining({ confirmLabel: 'Delete' }));
     const deleteCall = mocks.api.mock.calls.find((c) => c[0] === 'DELETE');
     expect(deleteCall).toBeDefined();
     expect(deleteCall![1]).toBe('/api/homebrew/races/1');
@@ -584,7 +584,7 @@ describe('homebrew edit and delete', () => {
       return Promise.resolve({});
     });
     await showHomebrew();
-    confirmMock.mockReturnValueOnce(true);
+    mocks.confirmDialog.mockResolvedValueOnce(true);
     document.querySelector<HTMLElement>('[data-testid="homebrew-delete"]')!.click();
     await settle();
 

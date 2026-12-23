@@ -119,3 +119,17 @@ export async function clickBottomTabForce(page: Page, nav: string) {
   await page.locator(`.bottom-tab-item[data-nav="${nav}"]`).click({ force: true });
   await page.waitForFunction(() => (window as any).__apiReady === true, { timeout: 2000 }).catch(() => {});
 }
+
+/**
+ * Handle the app's styled confirm dialog (#confirmModal). Waits for it to
+ * appear and clicks Accept or Cancel, then waits for it to close.
+ */
+export async function confirmDialog(page: Page, accept = true) {
+  const modal = page.locator('[data-testid="confirm-dialog"]');
+  await expect(modal).toBeVisible({ timeout: NAV_TIMEOUT });
+  await modal.getByTestId(accept ? 'confirm-dialog-accept' : 'confirm-dialog-cancel').click();
+  await expect(modal).toBeHidden({ timeout: NAV_TIMEOUT });
+}
+
+export const acceptConfirmDialog = (page: Page) => confirmDialog(page, true);
+export const cancelConfirmDialog = (page: Page) => confirmDialog(page, false);

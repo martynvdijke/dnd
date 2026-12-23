@@ -1,6 +1,6 @@
 import { showView } from './navigation';
 import { api } from './lib/api';
-import { esc, showModal, hideModal, toast } from './lib/dom';
+import { esc, showModal, hideModal, toast , confirmDialog} from './lib/dom';
 import { expose } from './lib/expose';
 import { currentCampaign } from './lib/state';
 import { FilePicker } from './file-picker';
@@ -245,7 +245,7 @@ export async function saveWorldLocation(id?: number): Promise<void> {
 }
 
 export async function deleteWorldLocation(id: number): Promise<void> {
-  if (typeof confirm === 'function' && !confirm('Delete this place? This cannot be undone.')) return;
+  if (!(await confirmDialog('Delete this place? This cannot be undone.', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/locations/${id}`);
     toast('Place deleted');

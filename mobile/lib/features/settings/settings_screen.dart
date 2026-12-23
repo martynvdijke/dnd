@@ -11,6 +11,7 @@ import '../../core/auth_repository.dart';
 import '../../core/providers.dart';
 import '../../src/notifications/push_config.dart';
 import '../shared/app_version_label.dart';
+import '../shared/confirm_dialog.dart';
 import '../shared/section_header.dart';
 
 /// App-wide preferences and account controls, pushed above the five-tab shell
@@ -453,28 +454,16 @@ class _AccountCard extends ConsumerWidget {
 
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
     final controller = ref.read(authControllerProvider.notifier);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
+    final confirmed = await showVillumConfirmDialog(
+      context,
+      title: 'Sign out?',
+      message:
           'You will be returned to the sign-in screen and this device will '
           'stop receiving notifications for this account.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const Key('settings-sign-out-confirm'),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Sign out'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Sign out',
+      confirmKey: const Key('settings-sign-out-confirm'),
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     try {
       // AuthController clears the session and the router's redirect listener
       // moves the app to /onboarding.

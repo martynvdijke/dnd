@@ -6,7 +6,7 @@
  */
 import { expose } from './lib/expose';
 import { api } from './lib/api';
-import { esc, showModal, hideModal, toast } from './lib/dom';
+import { esc, showModal, hideModal, toast , confirmDialog} from './lib/dom';
 import { showView } from './navigation';
 import { currentCampaign } from './lib/state';
 import { computeVisibilityPolygon, polygonPath, type Segment } from './lib/vision';
@@ -180,7 +180,7 @@ function renderBoard(): void {
     ${toolbar(lastCid, map, lastData.tokens)}
     ${!map ? '<p class="text-muted">No map yet — add one in the World view first.</p>' : ''}
     <div id="battlemapBoard" data-testid="battlemap-board"
-         style="position:relative;width:100%;aspect-ratio:${map?.width || 1000}/${map?.height || 800};${bg};border:1px solid var(--bs-border-color);border-radius:8px;overflow:hidden">
+         style="position:relative;width:100%;aspect-ratio:${map?.width || 1000}/${map?.height || 800};${bg};border:1px solid var(--border);border-radius:8px;overflow:hidden">
       ${map ? gridOverlay(map) : ''}
       ${map ? fogOverlay(map) : ''}
       ${map ? overlaySvg(map, lastData.tokens) : ''}
@@ -349,7 +349,7 @@ expose('battlemapSaveToken', async function (campaignId: number) {
 });
 
 expose('battlemapRemoveToken', async function (tokenId: number) {
-  if (!confirm('Remove this token? The combat entry is not deleted.')) return;
+  if (!(await confirmDialog('Remove this token? The combat entry is not deleted.', { confirmLabel: 'Remove' }))) return;
   try {
     await api('DELETE', `/api/battlemap-tokens/${tokenId}`);
     const cid = campaignId();

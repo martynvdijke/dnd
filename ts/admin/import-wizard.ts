@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, toast } from '../lib/dom';
+import { esc, toast , confirmDialog} from '../lib/dom';
 import { api, importJsonData, importMapping, setImportJsonData, setImportMapping } from './state';
 import { renderError } from '../lib/errors';
 async function loadImportSchemas() {
@@ -41,7 +41,7 @@ async function loadImportLogs() {
 expose('loadImportSchemas', loadImportSchemas);
 expose('loadImportLogs', loadImportLogs);
 expose('rollbackImport', async function (id: number) {
-  if (!confirm('Roll back this import? This will delete imported entries. Cannot be undone.')) return;
+  if (!(await confirmDialog('Roll back this import? This will delete imported entries. Cannot be undone.', { confirmLabel: 'Roll back' }))) return;
   try {
     await api('POST', `/api/admin/compendium-import-logs/${id}/rollback`);
     toast('Import rolled back');

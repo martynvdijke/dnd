@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, capitalize, showModal, hideModal, toast } from '../lib/dom';
+import { esc, capitalize, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
 import { currentChar, setCurrentChar } from '../lib/state';
 import { renderInventory } from '../characters/inventory';
@@ -64,7 +64,7 @@ expose('saveEditInventory', async function (id:number, btn:HTMLElement) {
 });
 
 expose('deleteInventory', async function (id:number) {
-  if (!confirm('Remove this item?')) return;
+  if (!(await confirmDialog('Remove this item?', { confirmLabel: 'Remove' }))) return;
   await api('DELETE', `/api/inventory/${id}`);
   setCurrentChar(await api('GET', `/api/characters/${currentChar.id}`));
   renderInventory();
@@ -166,7 +166,7 @@ expose('saveEditSpell', async function (id:number, btn:HTMLElement) {
 });
 
 expose('deleteSpell', async function (id:number) {
-  if (!confirm('Remove this spell?')) return;
+  if (!(await confirmDialog('Remove this spell?', { confirmLabel: 'Remove' }))) return;
   await api('DELETE', `/api/spells/${id}`);
   setCurrentChar(await api('GET', `/api/characters/${currentChar.id}`));
   renderSpells();

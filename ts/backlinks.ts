@@ -4,7 +4,7 @@
  * Renders a collapsible panel listing links to/from the current entity,
  * with delete capability for manually-created links.
  */
-import { esc, toast } from './lib/dom';
+import { esc, toast , confirmDialog} from './lib/dom';
 import { api } from './lib/api';
 import { navigate } from './router';
 import type { ViewState } from './types';
@@ -97,7 +97,7 @@ export async function renderBacklinks(
           e.stopPropagation();
           const linkId = parseInt((btn as HTMLElement).dataset.linkId || '0', 10);
           if (!linkId) return;
-          if (!confirm('Remove this link?')) return;
+          if (!(await confirmDialog('Remove this link?', { confirmLabel: 'Remove' }))) return;
           try {
             await api('DELETE', `/api/links/${linkId}`);
             toast('Link removed');

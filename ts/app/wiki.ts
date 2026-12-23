@@ -1,6 +1,6 @@
 import * as bootstrap from 'bootstrap';
 import { expose } from '../lib/expose';
-import { esc, attrEscape, showModal, hideModal, toast } from '../lib/dom';
+import { esc, attrEscape, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
 import { showView } from '../navigation';
 import { renderMarkdown } from '../lib/markdown';
@@ -180,7 +180,7 @@ expose('saveEditWikiPage', async function (id: number) {
 });
 
 expose('deleteWikiPage', async function (id: number) {
-  if (!confirm('Delete this wiki page?')) return;
+  if (!(await confirmDialog('Delete this wiki page?', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/wiki/${id}`);
     const cid = await api('GET', '/api/campaigns').then((cs: any[]) => cs[0]?.id);

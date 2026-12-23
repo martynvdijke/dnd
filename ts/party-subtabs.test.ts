@@ -7,6 +7,7 @@ const { exposed, state, mocks } = vi.hoisted(() => ({
     api: vi.fn(),
     pick: vi.fn(),
     toast: vi.fn(),
+    confirmDialog: vi.fn(async (..._args: any[]) => true),
     hideModal: vi.fn(),
     showModal: vi.fn((title: string, body: string) => {
       let bodyEl = document.getElementById('genericModalBody');
@@ -35,6 +36,7 @@ vi.mock('./lib/dom', () => ({
   showModal: (title: string, body: string) => mocks.showModal(title, body),
   hideModal: () => mocks.hideModal(),
   toast: (...args: any[]) => mocks.toast(...args),
+  confirmDialog: (...args: any[]) => mocks.confirmDialog(...args),
 }));
 vi.mock('./lib/api', () => ({
   api: (...args: any[]) => mocks.api(...args),
@@ -90,9 +92,10 @@ beforeEach(() => {
   mocks.toast.mockReset();
   mocks.pick.mockReset();
   mocks.hideModal.mockReset();
+  mocks.confirmDialog.mockReset();
+  mocks.confirmDialog.mockResolvedValue(true);
   mocks.showModal.mockClear();
   state.currentCampaign = { id: 5, name: 'Storm King', my_role: 'dm' };
-  vi.stubGlobal('confirm', vi.fn(() => true));
   setupDom();
 });
 

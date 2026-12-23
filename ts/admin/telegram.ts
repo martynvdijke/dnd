@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, toast } from '../lib/dom';
+import { esc, toast , confirmDialog} from '../lib/dom';
 import { api } from './state';
 import { renderError } from '../lib/errors';
 import {
@@ -138,7 +138,7 @@ async function testTelegramSettings() {
 }
 
 async function clearTelegramToken() {
-  if (!confirm('Clear the bot token? Telegram delivery will stop until a new token is saved.')) return;
+  if (!(await confirmDialog('Clear the bot token? Telegram delivery will stop until a new token is saved.', { confirmLabel: 'Clear' }))) return;
   try {
     const s = await saveAdminTelegramSettings({ clear_token: true } as any);
     const tokenInput = document.getElementById('telegramToken') as HTMLInputElement | null;

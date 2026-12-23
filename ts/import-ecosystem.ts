@@ -1,5 +1,5 @@
 import { expose } from './lib/expose';
-import { esc, showModal, toast } from './lib/dom';
+import { esc, showModal, toast , confirmDialog} from './lib/dom';
 import { api } from './lib/api';
 
 let lastRows: any[] = [];
@@ -161,7 +161,7 @@ expose('showExternalImportLogs', async function () {
 });
 
 expose('rollbackExternalImport', async function (id: number) {
-  if (!confirm('Rollback this import?')) return;
+  if (!(await confirmDialog('Rollback this import?', { confirmLabel: 'Roll back' }))) return;
   try {
     const res = await api('POST', `/api/import/external/logs/${id}/rollback`);
     toast(`Rolled back ${res.rolled_back ?? 0} item(s)`);

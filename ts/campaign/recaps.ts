@@ -2,7 +2,7 @@ import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { api } from '../lib/api';
-import { esc, showModal, hideModal, toast } from '../lib/dom';
+import { esc, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { expose } from '../lib/expose';
 import { showView } from '../navigation';
 import { currentCampaign } from '../lib/state';
@@ -203,7 +203,7 @@ export async function saveRecap(): Promise<void> {
 }
 
 export async function deleteRecap(id: number): Promise<void> {
-  if (!confirm('Delete this recap?')) return;
+  if (!(await confirmDialog('Delete this recap?', { confirmLabel: 'Delete' }))) return;
   await api('DELETE', `/api/recaps/${id}`);
   toast('Recap deleted'); renderRecaps();
 }
