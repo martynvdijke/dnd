@@ -7,7 +7,7 @@ require (
 	github.com/SherClockHolmes/webpush-go v1.4.0
 	github.com/agext/levenshtein v1.2.3
 	github.com/coreos/go-oidc/v3 v3.22.0
-	github.com/dop251/goja v0.0.0-20261220122146-9812e7653544
+	github.com/dop251/goja v0.0.0-20261223170002-9bf72d1ec554
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-telegram/bot v1.32.0
 	github.com/gorilla/websocket v1.5.3
