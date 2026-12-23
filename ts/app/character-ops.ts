@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, showModal, hideModal, toast } from '../lib/dom';
+import { esc, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api, getCsrfToken, getApiToken, clearApiToken } from '../lib/api';
 import { currentChar, currentUser, setCurrentChar } from '../lib/state';
 import { refreshChar } from '../lib/refresh';
@@ -138,7 +138,7 @@ expose('exportPdf', function () {
 
 expose('deleteChar', async function () {
   if (!currentChar) return;
-  if (!confirm('Delete this character?')) return;
+  if (!(await confirmDialog('Delete this character?', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/characters/${currentChar.id}`);
     setCurrentChar(null);

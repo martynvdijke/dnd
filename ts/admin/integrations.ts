@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, attrEscape, toast } from '../lib/dom';
+import { esc, attrEscape, toast , confirmDialog} from '../lib/dom';
 import { api, aiEndpointEditId, setAiEndpointEditId } from './state';
 import { renderError } from '../lib/errors';
 async function loadBackupSettings() {
@@ -336,7 +336,7 @@ expose('saveAIEndpoint', async function () {
   } catch (e: any) { renderError(e); }
 });
 expose('deleteAIEndpoint', async function (id: number) {
-  if (!confirm('Delete this AI endpoint? This cannot be undone.')) return;
+  if (!(await confirmDialog('Delete this AI endpoint? This cannot be undone.', { confirmLabel: 'Delete' }))) return;
   try { await api('DELETE', `/api/admin/ai-endpoints/${id}`); loadAIEndpoints(); toast('Endpoint deleted'); } catch (e: any) { renderError(e); }
 });
 expose('testAIEndpoint', async function (id: number) {

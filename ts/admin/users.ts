@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, attrEscape, toast, showModal, hideModal } from '../lib/dom';
+import { esc, attrEscape, toast, showModal, hideModal , confirmDialog} from '../lib/dom';
 import { api } from './state';
 import { renderError } from '../lib/errors';
 async function loadUsers() {
@@ -86,7 +86,7 @@ expose('saveEditUser', async function (id: number) {
   }
 });
 expose('deleteUser', async function (id: number) {
-  if (!confirm('Delete this user?')) return;
+  if (!(await confirmDialog('Delete this user?', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/admin/users/${id}`);
     loadUsers();

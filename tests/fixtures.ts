@@ -98,6 +98,11 @@ type WorkerData = {
 
 // Worker-scoped fixture: starts a Go server per worker with isolated DB.
 export const test = base.extend<{}, { workerData: WorkerData }>({
+  // Resolve the worker's server port as a fixture so every test file — including
+  // files run in a fresh worker after a retry — targets that worker's server.
+  baseURL: async ({ workerData }, use) => {
+    await use(`http://localhost:${workerData.port}`);
+  },
   workerData: [
     async ({}, use, workerInfo) => {
       const port = BASE_PORT + workerInfo.workerIndex;
@@ -163,11 +168,4 @@ export const test = base.extend<{}, { workerData: WorkerData }>({
     },
     { scope: 'worker' },
   ],
-});
-
-// Override baseURL so every test in this worker uses the correct server port.
-test.use({
-  baseURL: async ({ workerData }, use) => {
-    await use(`http://localhost:${workerData.port}`);
-  },
 });

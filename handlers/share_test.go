@@ -43,13 +43,18 @@ func TestShareLinks(t *testing.T) {
 		testutil.AssertStatus(t, w, 201)
 	})
 
-	t.Run("list share links returns 200", func(t *testing.T) {
+	t.Run("list share links returns 200 with shareable urls", func(t *testing.T) {
 		w := testutil.Get(t, r, "/api/share")
 		testutil.AssertStatus(t, w, 200)
-		var links []any
+		var links []map[string]any
 		testutil.ParseJSON(t, w, &links)
 		if len(links) < 2 {
 			t.Fatalf("expected >=2 links, got %d", len(links))
+		}
+		token, _ := links[0]["token"].(string)
+		url, _ := links[0]["url"].(string)
+		if token == "" || !strings.Contains(url, "/api/share/"+token) {
+			t.Fatalf("expected list url to contain token %q, got %q", token, url)
 		}
 	})
 

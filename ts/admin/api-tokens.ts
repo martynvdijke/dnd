@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, toast } from '../lib/dom';
+import { esc, toast , confirmDialog} from '../lib/dom';
 import { api } from './state';
 import { renderError } from '../lib/errors';
 
@@ -72,7 +72,7 @@ async function createApiToken() {
   }
 }
 async function revokeApiToken(id: number) {
-  if (!confirm('Revoke this API token? It will stop working immediately.')) return;
+  if (!(await confirmDialog('Revoke this API token? It will stop working immediately.', { confirmLabel: 'Revoke' }))) return;
   try {
     await api('DELETE', `/api/tokens/${id}`);
     toast('Token revoked');
@@ -82,7 +82,7 @@ async function revokeApiToken(id: number) {
   }
 }
 async function rotateApiToken(id: number) {
-  if (!confirm('Rotate this API token? The current secret will stop working immediately.')) return;
+  if (!(await confirmDialog('Rotate this API token? The current secret will stop working immediately.', { confirmLabel: 'Rotate' }))) return;
   try {
     const res = await api('POST', `/api/tokens/${id}/rotate`);
     const secretEl = document.getElementById('newTokenSecretValue') as HTMLInputElement | null;

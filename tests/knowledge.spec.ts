@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { login, NAV_TIMEOUT } from './helpers.js';
+import { login, NAV_TIMEOUT , confirmDialog} from './helpers.js';
 
 const uniqueName = () => `Know-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -214,9 +214,9 @@ test.describe('Party Knowledge', () => {
 
     await page.evaluate((kid) => { (window as any).__bulkKid = kid; }, result.kid);
 
-    // handle confirm dialog then click bulk reveal
-    page.once('dialog', (d) => d.accept());
+    // click bulk reveal, then accept the styled confirm dialog
     await page.getByTestId('bulk-reveal-btn').click();
+    await confirmDialog(page);
 
     // wait for API side-effect: shared flag
     await page.waitForFunction(async () => {

@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { waitLoadingDone, waitModalClosed, login } from './helpers.js';
+import { waitLoadingDone, waitModalClosed, login , confirmDialog} from './helpers.js';
 
 // Acceptance: user-imported compendium entries (generic schema layer) must be
 // linkable from character sheet inventory / spells / features — not just the
@@ -110,8 +110,8 @@ test.describe('Compendium entry linking', () => {
     await expect(page.locator('#spellsSection')).toContainText(spellName);
     await expect(page.locator('#spellsSection .badge').filter({ hasText: 'Compendium' })).toBeVisible();
 
-    page.once('dialog', (d) => d.accept());
     await page.locator('#spellsSection button[hx-delete*="compendium-unlink"]').click();
+    await confirmDialog(page);
     await expect(page.locator('#spellsSection')).toContainText(spellName);
     await expect(page.locator('#spellsSection .badge').filter({ hasText: 'Compendium' })).toHaveCount(0);
 
@@ -128,8 +128,8 @@ test.describe('Compendium entry linking', () => {
     await expect(page.locator('#featuresSection')).toContainText(featName);
     await expect(page.locator('#featuresSection .badge').filter({ hasText: 'Compendium' })).toBeVisible();
 
-    page.once('dialog', (d) => d.accept());
     await page.locator('#featuresSection button[hx-delete*="compendium-unlink"]').click();
+    await confirmDialog(page);
     await expect(page.locator('#featuresSection')).toContainText(featName);
     await expect(page.locator('#featuresSection .badge').filter({ hasText: 'Compendium' })).toHaveCount(0);
   });

@@ -5,7 +5,7 @@ import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { expose } from './lib/expose';
-import { esc, showModal, hideModal, toast } from './lib/dom';
+import { esc, showModal, hideModal, toast , confirmDialog} from './lib/dom';
 import { api } from './lib/api';
 import { showView } from './navigation';
 import { currentCampaign, currentUser, setCurrentCampaign } from './lib/state';
@@ -190,7 +190,7 @@ expose('toggleKnowledgeShare', async function (kid: number, shared: boolean) {
 });
 
 expose('bulkRevealKnowledge', async function (kid: number) {
-  if (!confirm('Reveal this to the whole party? Every character is marked as knowing it.')) return;
+  if (!(await confirmDialog('Reveal this to the whole party? Every character is marked as knowing it.', { confirmLabel: 'Reveal' }))) return;
   try {
     await api('POST', `/api/knowledge/${kid}/reveal`, {});
     toast('Revealed to party');
@@ -317,7 +317,7 @@ expose('saveKnowledge', async function (editId?: number) {
 });
 
 expose('deleteKnowledge', async function (kid: number) {
-  if (!confirm('Delete this knowledge entry?')) return;
+  if (!(await confirmDialog('Delete this knowledge entry?', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/knowledge/${kid}`);
     if (activeKnowledgeId === kid) activeKnowledgeId = 0;

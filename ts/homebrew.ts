@@ -7,7 +7,7 @@
  * monsters. Entries are saved with source=homebrew by the API.
  */
 import { api } from './lib/api';
-import { esc, attrEscape, showModal, hideModal, toast } from './lib/dom';
+import { esc, attrEscape, showModal, hideModal, toast , confirmDialog} from './lib/dom';
 import { expose } from './lib/expose';
 import { showView } from './navigation';
 
@@ -827,7 +827,7 @@ async function deleteRow(type: HbTypeKey, id: number): Promise<void> {
   const def = typeDef(type);
   const row = (cache[type] ?? []).find((r) => Number(r.id) === id);
   const name = row && typeof row.name === 'string' && row.name.trim() ? row.name.trim() : 'this entry';
-  if (!confirm(`Delete "${name}" from homebrew? This cannot be undone.`)) return;
+  if (!(await confirmDialog(`Delete "${name}" from homebrew? This cannot be undone.`, { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/homebrew/${type}/${id}`);
     toast(`${def.singular} deleted`);

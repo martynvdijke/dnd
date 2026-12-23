@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { login, waitLoadingDone, waitModalClosed, NAV_TIMEOUT } from './helpers.js';
+import { login, waitLoadingDone, waitModalClosed, NAV_TIMEOUT , confirmDialog} from './helpers.js';
 
 const unique = () => `W-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
@@ -224,8 +224,8 @@ test.describe('World Overview and place↔timeline linking', () => {
     expect(found.type).toBe('city');
     expect(found.description).toBe('Created from e2e');
 
-    page.once('dialog', (dialog) => dialog.accept());
     await page.getByTestId('world-location-delete').click();
+    await confirmDialog(page);
     await page.waitForFunction((name: string) => {
       const el = document.getElementById('worldContent');
       return !!el && !el.textContent?.includes(name);

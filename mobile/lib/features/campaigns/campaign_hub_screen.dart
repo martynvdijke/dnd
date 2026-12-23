@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../data/api/campaign_api.dart';
 import '../../data/models/campaign_hub.dart';
 import '../shared/badge.dart';
+import '../shared/confirm_dialog.dart';
 import '../shared/metric_tile.dart';
 import '../shared/section_header.dart';
 import '../shared/states.dart';
@@ -60,32 +61,6 @@ String _shortDate(String? raw) {
   if (raw == null || raw.isEmpty) return '';
   final t = raw.indexOf('T');
   return t > 0 ? raw.substring(0, t) : raw;
-}
-
-Future<bool?> _confirm(
-  BuildContext context, {
-  required String title,
-  required String message,
-  required String confirmLabel,
-}) {
-  return showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          key: const Key('confirm-delete'),
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(confirmLabel),
-        ),
-      ],
-    ),
-  );
 }
 
 class CampaignHubScreen extends ConsumerStatefulWidget {
@@ -535,13 +510,14 @@ class _QuestsTabState extends ConsumerState<_QuestsTab> {
   }
 
   Future<void> _deleteQuest(CampaignQuest quest) async {
-    final ok = await _confirm(
+    final ok = await showVillumConfirmDialog(
       context,
       title: 'Delete quest?',
       message: 'Delete "${quest.name}"? This cannot be undone.',
       confirmLabel: 'Delete',
+      confirmKey: const Key('confirm-delete'),
     );
-    if (ok != true) return;
+    if (!ok) return;
     await _mutate(() async {
       await _api.deleteQuest(quest.id);
     });
@@ -1331,13 +1307,14 @@ class _LocationsTabState extends ConsumerState<_LocationsTab> {
     final name = location.locationName.isNotEmpty
         ? location.locationName
         : 'Location #${location.locationId}';
-    final ok = await _confirm(
+    final ok = await showVillumConfirmDialog(
       context,
       title: 'Remove location?',
       message: 'Remove "$name" from this campaign? This cannot be undone.',
       confirmLabel: 'Remove',
+      confirmKey: const Key('confirm-delete'),
     );
-    if (ok != true) return;
+    if (!ok) return;
     await _mutate(() async {
       await _api.deleteLocation(location.id);
     });
@@ -1376,13 +1353,14 @@ class _LocationsTabState extends ConsumerState<_LocationsTab> {
   }
 
   Future<void> _deleteMap(CampaignMap map) async {
-    final ok = await _confirm(
+    final ok = await showVillumConfirmDialog(
       context,
       title: 'Delete map?',
       message: 'Delete "${map.name}"? This cannot be undone.',
       confirmLabel: 'Delete',
+      confirmKey: const Key('confirm-delete'),
     );
-    if (ok != true) return;
+    if (!ok) return;
     await _mutate(() async {
       await _api.deleteMap(map.id);
     });
@@ -2670,13 +2648,14 @@ class _NpcsTabState extends ConsumerState<_NpcsTab> {
   }
 
   Future<void> _unlinkNpc(CampaignNpc npc) async {
-    final ok = await _confirm(
+    final ok = await showVillumConfirmDialog(
       context,
       title: 'Unlink NPC?',
       message: 'Unlink "${npc.displayName}" from this campaign?',
       confirmLabel: 'Unlink',
+      confirmKey: const Key('confirm-delete'),
     );
-    if (ok != true) return;
+    if (!ok) return;
     await _mutate(() async {
       await _api.unlinkCampaignNpc(npc.id);
     });
@@ -3214,13 +3193,14 @@ class _NotesTabState extends ConsumerState<_NotesTab> {
   }
 
   Future<void> _deleteNote(CampaignNote note) async {
-    final ok = await _confirm(
+    final ok = await showVillumConfirmDialog(
       context,
       title: 'Delete note?',
       message: 'Delete "${note.title}"? This cannot be undone.',
       confirmLabel: 'Delete',
+      confirmKey: const Key('confirm-delete'),
     );
-    if (ok != true) return;
+    if (!ok) return;
     await _mutate(() async {
       await _api.deleteNote(note.id);
     });

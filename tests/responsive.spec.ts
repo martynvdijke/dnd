@@ -192,7 +192,7 @@ test.describe('Responsive design', () => {
     await expect(page.locator('#sheetName')).toBeVisible();
 
     const result = await page.evaluate(() => {
-      const strip = document.querySelector('#sheetView .d-flex.gap-2.no-print');
+      const strip = document.querySelector('#sheetView .page-header-actions.no-print');
       if (!strip) return null;
       const rows = new Set(
         [...strip.querySelectorAll('.btn')].map((b) => Math.round(b.getBoundingClientRect().top))

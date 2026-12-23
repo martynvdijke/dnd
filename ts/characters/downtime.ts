@@ -4,7 +4,7 @@
  */
 import { expose } from '../lib/expose';
 import { currentChar } from '../lib/state';
-import { esc, toast, showModal, hideModal } from '../lib/dom';
+import { esc, toast, showModal, hideModal , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
 
 const DOWNTIME_TYPES = ['training', 'crafting', 'research', 'carousing', 'pit_fighting', 'crime', 'religious', 'scribing', 'gambling', 'other'];
@@ -107,7 +107,7 @@ expose('advanceDowntime', async function (id: number) {
 });
 
 expose('deleteDowntime', async function (id: number) {
-  if (!confirm('Delete this downtime activity?')) return;
+  if (!(await confirmDialog('Delete this downtime activity?', { confirmLabel: 'Delete' }))) return;
   try {
     await api('DELETE', `/api/downtime/${id}`);
     toast('Activity deleted');

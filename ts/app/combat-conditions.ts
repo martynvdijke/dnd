@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, capitalize, showModal, hideModal, toast } from '../lib/dom';
+import { esc, capitalize, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api, getCsrfToken, getApiToken } from '../lib/api';
 import { currentChar, setCurrentChar } from '../lib/state';
 import { refreshChar } from '../lib/refresh';
@@ -221,7 +221,7 @@ expose('saveFeat', async function () {
   renderFeats();
 });
 expose('deleteFeat', async function (id: number) {
-  if (!confirm('Remove this feat?')) return;
+  if (!(await confirmDialog('Remove this feat?', { confirmLabel: 'Remove' }))) return;
   await api('DELETE', `/api/feats/${id}`);
   renderFeats();
   toast('Feat removed');
@@ -422,7 +422,7 @@ expose('saveEditCompanion', async function (id: number) {
   toast('Companion updated');
 });
 expose('deleteCompanion', async function (id: number) {
-  if (!confirm('Remove this companion?')) return;
+  if (!(await confirmDialog('Remove this companion?', { confirmLabel: 'Remove' }))) return;
   await api('DELETE', `/api/companions/${id}`);
   renderCompanions();
   toast('Companion removed');

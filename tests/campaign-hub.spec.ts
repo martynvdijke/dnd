@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js';
 import type { Page } from './fixtures.js';
-import { NAV_TIMEOUT, login, waitModalClosed } from './helpers.js';
+import { NAV_TIMEOUT, login, waitModalClosed , confirmDialog} from './helpers.js';
 
 // The app registers a service worker, which bypasses page.route for API
 // fetches (see tests/rules-homebrew.spec.ts). Patch window.fetch instead so
@@ -293,8 +293,8 @@ test.describe('Campaign hub frontend', () => {
     await page.getByTestId('campaign-npc-save').click();
     await waitModalClosed(page);
 
-    page.once('dialog', (dialog) => dialog.accept());
     await page.locator('[data-testid="campaign-npc-unlink"]').nth(1).click();
+    await confirmDialog(page);
     await page.waitForFunction(() => ((window as any).__reqLog || []).some((r: any) => r.method === 'DELETE' && r.url.includes('/api/campaign-npcs/72')));
 
     const log = await getRequests(page);
@@ -361,8 +361,8 @@ test.describe('Campaign hub frontend', () => {
     await page.getByTestId('campaign-map-save').click();
     await waitModalClosed(page);
 
-    page.once('dialog', (dialog) => dialog.accept());
     await page.locator('[data-testid="campaign-map-card"]').filter({ hasText: 'World Map' }).getByTestId('campaign-map-delete').click();
+    await confirmDialog(page);
     await page.waitForFunction(() => ((window as any).__reqLog || []).some((r: any) => r.method === 'DELETE' && r.url.includes('/api/maps/81')));
 
     await page.locator('[data-testid="campaign-map-card"]').filter({ hasText: 'Cave' }).getByTestId('campaign-map-manage').click();
@@ -377,8 +377,8 @@ test.describe('Campaign hub frontend', () => {
     await page.locator('#campaignMapPinHidden').check();
     await page.getByTestId('campaign-map-pin-add').click();
     await page.waitForFunction(() => ((window as any).__reqLog || []).some((r: any) => r.method === 'POST' && r.url.includes('/api/maps/82/pins')));
-    page.once('dialog', (dialog) => dialog.accept());
     await page.getByTestId('campaign-map-pin-delete').first().click();
+    await confirmDialog(page);
     await page.waitForFunction(() => ((window as any).__reqLog || []).some((r: any) => r.method === 'DELETE' && r.url.includes('/api/map-pins/55')));
 
     await page.locator('[data-testid="campaign-map-fog-cell"][data-fog-row="0"][data-fog-col="0"]').click();

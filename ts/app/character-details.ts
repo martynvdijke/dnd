@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, capitalize, showModal, hideModal, toast } from '../lib/dom';
+import { esc, capitalize, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
 import { currentChar } from '../lib/state';
 import { refreshChar } from '../lib/refresh';
@@ -275,7 +275,7 @@ expose('saveEditClass', async function (id: number) {
   toast('Class updated');
 });
 expose('deleteClass', async function (id: number) {
-  if (!confirm('Remove this class?')) return;
+  if (!(await confirmDialog('Remove this class?', { confirmLabel: 'Remove' }))) return;
   await api('DELETE', `/api/classes/${id}`);
   await refreshChar();
   renderSheet();

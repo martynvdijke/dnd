@@ -1,6 +1,7 @@
-import { esc, showModal, toast } from './lib/dom';
+import { confirmDialog, esc, showModal, toast } from './lib/dom';
 import { api } from './lib/api';
 import { expose } from './lib/expose';
+import { showView } from './navigation';
 
 interface ShareLink {
   token: string;
@@ -54,7 +55,12 @@ export async function shareEntity(entityType: string, entityId: number, entityNa
 
 function renderLinkList(links: ShareLink[]): string {
   if (!links.length) {
-    return '<p class="text-muted mb-0">No shared links yet. Use the share button on a character, party, note, journal, map, or file to create one.</p>';
+    return `
+      <div class="empty-state text-center py-5">
+        <i class="fa-solid fa-share-nodes fa-3x mb-2 d-block text-muted" aria-hidden="true"></i>
+        <p class="fw-bold mb-1">No Shared Links Yet</p>
+        <p class="small text-muted mb-0">Use the share button on a character, party, note, journal, map, or file to create one.</p>
+      </div>`;
   }
   return links.map((l) => `
     <div class="d-flex justify-content-between align-items-center border-bottom py-2" data-testid="share-link-row">
@@ -62,33 +68,45 @@ function renderLinkList(links: ShareLink[]): string {
         <div class="text-truncate"><strong>${esc(l.label || l.url)}</strong> <span class="badge badge-muted ms-1">${typeLabel(l.entity_type)}</span></div>
         <a class="small text-break" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.url)}</a>
       </div>
-      <button class="btn btn-sm btn-outline-danger ms-2 flex-shrink-0" onclick="revokeShareLink('${l.token}')" title="Revoke link" aria-label="Revoke link"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+      <button type="button" class="btn btn-sm btn-outline-danger ms-2 flex-shrink-0" onclick="revokeShareLink('${l.token}')" title="Revoke link" aria-label="Revoke link"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
     </div>
   `).join('');
 }
 
-// openSharedLinks shows the management dialog for all links the user created.
-export async function openSharedLinks(): Promise<void> {
+// showSharedLinks renders the routed Shared Links view with every link the user
+// has created. It is used by the sidebar/More-sheet entries and the router.
+export async function showSharedLinks(): Promise<void> {
+  showView('shared');
+  const container = document.getElementById('sharedLinksList');
+  if (!container) return;
+  container.innerHTML = '<div class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading shared links...</div>';
   try {
     const links = await api('GET', '/api/share') as ShareLink[];
-    showModal('Shared Links', `
-      <div id="shareLinkList" data-testid="shared-links-list">${renderLinkList(links)}</div>
-    `);
+    container.innerHTML = renderLinkList(Array.isArray(links) ? links : []);
   } catch (e: any) {
+    container.innerHTML = `<div class="alert alert-danger mb-0" role="alert">${esc(e.message || 'Could not load shared links.')}</div>`;
     toast(e.message, true);
   }
 }
 
-// revokeShareLink deletes a link and re-renders the management dialog.
+// Back-compat alias for callers that still open the old management dialog.
+export async function openSharedLinks(): Promise<void> {
+  return showSharedLinks();
+}
+
+// revokeShareLink confirms, deletes a link and refreshes the Shared Links view.
 export async function revokeShareLink(token: string): Promise<void> {
+  const ok = await confirmDialog('Revoke this link? It will stop working immediately.', { confirmLabel: 'Revoke' });
+  if (!ok) return;
   try {
     await api('DELETE', '/api/share/' + encodeURIComponent(token));
-    await openSharedLinks();
+    await showSharedLinks();
   } catch (e: any) {
     toast(e.message, true);
   }
 }
 
 expose('shareEntity', shareEntity);
+expose('showSharedLinks', showSharedLinks);
 expose('openSharedLinks', openSharedLinks);
 expose('revokeShareLink', revokeShareLink);

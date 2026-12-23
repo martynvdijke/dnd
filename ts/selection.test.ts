@@ -3,16 +3,31 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const apiMock = vi.fn();
 vi.mock('./lib/api', () => ({ api: (...args: unknown[]) => apiMock(...args) }));
 vi.mock('./lib/expose', () => ({ expose: () => {} }));
-const showViewMock = vi.fn();
-vi.mock('./navigation', () => ({ showView: (...args: unknown[]) => showViewMock(...args) }));
+let activeView = 'characters';
+const showViewMock = vi.fn((view?: unknown) => {
+  if (typeof view === 'string') activeView = view;
+});
+const getCurrentViewMock = vi.fn(() => activeView);
+vi.mock('./navigation', () => ({
+  showView: (...args: unknown[]) => showViewMock(...args),
+  getCurrentView: () => getCurrentViewMock(),
+}));
 const toastMock = vi.fn();
 vi.mock('./lib/dom', async (importOriginal) => {
   const orig: any = await importOriginal();
   return { ...orig, toast: (...a: unknown[]) => toastMock(...a) };
 });
 
-import { enterDefaultView, continueAsDm, selectCampaign, loadCampaignPicker, clearCampaignPickerSearch, adoptCampaign } from './selection';
-import { setCurrentCampaign, setCurrentChar, currentChar } from './lib/state';
+import {
+  enterDefaultView,
+  continueAsDm,
+  selectCampaign,
+  loadCampaignPicker,
+  backFromCampaignPicker,
+  clearCampaignPickerSearch,
+  adoptCampaign,
+} from './selection';
+import { setCurrentCampaign, setCurrentChar, currentCampaign, currentChar } from './lib/state';
 
 const storage: Record<string, string> = {};
 vi.stubGlobal('localStorage', {
@@ -25,12 +40,18 @@ vi.stubGlobal('localStorage', {
 beforeEach(() => {
   apiMock.mockReset();
   showViewMock.mockReset();
+  showViewMock.mockImplementation((view?: unknown) => {
+    if (typeof view === 'string') activeView = view;
+  });
+  getCurrentViewMock.mockReset();
+  getCurrentViewMock.mockImplementation(() => activeView);
+  activeView = 'characters';
   toastMock.mockReset();
   localStorage.clear();
   setCurrentCampaign(null);
   setCurrentChar(null);
   delete (window as any).showParty;
-  document.body.innerHTML = '<div id="campaignPickerView"><div id="campaignPickerList"></div></div><div id="characterPickerList"></div><button id="continueAsDmBtn"></button>';
+  document.body.innerHTML = '<div id="campaignPickerView"><button id="campaignPickerBackBtn" style="display:none"></button><div id="campaignPickerList"></div></div><div id="characterPickerList"></div><button id="continueAsDmBtn"></button>';
 });
 
 describe('role-aware campaign selection', () => {
@@ -171,5 +192,81 @@ describe('campaign picker toolbar, cards and sorting', () => {
     (window as any).showParty = vi.fn();
     await selectCampaign(7);
     expect(JSON.parse(localStorage.getItem('villum_campaign_recency')!)['7']).toBeGreaterThan(0);
+  });
+});
+
+describe('campaign picker back and resume behaviour', () => {
+  const backBtn = () => document.getElementById('campaignPickerBackBtn') as HTMLElement;
+
+  it('hides Back when no campaign is selected (first-run flow)', async () => {
+    apiMock.mockResolvedValue([]);
+    await loadCampaignPicker();
+    expect(backBtn().style.display).toBe('none');
+  });
+
+  it('remembers the active view and preserves selection when opened with a campaign', async () => {
+    activeView = 'world';
+    setCurrentCampaign({ id: 9, name: 'Camp', my_role: 'dm' });
+    setCurrentChar({ id: 3, name: 'Aria' });
+    apiMock.mockResolvedValue([{ id: 9, name: 'Camp', my_role: 'dm' }]);
+    await loadCampaignPicker();
+
+    expect(currentCampaign?.id).toBe(9);
+    expect(currentChar?.id).toBe(3);
+    expect(backBtn().style.display).toBe('');
+
+    backFromCampaignPicker();
+    expect(showViewMock).toHaveBeenLastCalledWith('world');
+    expect(currentCampaign?.id).toBe(9);
+    expect(currentChar?.id).toBe(3);
+  });
+
+  it('returns to characters when Back is used without a remembered view', async () => {
+    activeView = 'characterPicker';
+    setCurrentCampaign({ id: 5, name: 'Camp', my_role: 'player' });
+    apiMock.mockResolvedValue([]);
+    await loadCampaignPicker();
+    expect(backBtn().style.display).toBe('');
+
+    backFromCampaignPicker();
+    expect(showViewMock).toHaveBeenLastCalledWith('characters');
+    expect(currentCampaign?.id).toBe(5);
+  });
+
+  it('resumes the remembered view for a DM re-picking a campaign', async () => {
+    activeView = 'encounter';
+    setCurrentCampaign({ id: 1, name: 'First', my_role: 'dm' });
+    apiMock.mockResolvedValue([{ id: 1, name: 'First', my_role: 'dm' }]);
+    await loadCampaignPicker();
+
+    apiMock.mockResolvedValue([{ id: 2, name: 'Second', my_role: 'dm' }]);
+    (window as any).showParty = vi.fn();
+    await selectCampaign(2);
+    expect(showViewMock).toHaveBeenLastCalledWith('encounter');
+    expect((window as any).showParty).not.toHaveBeenCalled();
+    expect(currentCampaign?.id).toBe(2);
+  });
+
+  it('falls back to Party View when a DM picks with no remembered view', async () => {
+    activeView = 'characters';
+    apiMock.mockResolvedValue([{ id: 2, name: 'Second', my_role: 'dm' }]);
+    (window as any).showParty = vi.fn();
+    await selectCampaign(2);
+    expect((window as any).showParty).toHaveBeenCalled();
+  });
+
+  it('does not resume a remembered view for a player (character picker flow)', async () => {
+    activeView = 'world';
+    setCurrentCampaign({ id: 1, name: 'First', my_role: 'player' });
+    apiMock.mockResolvedValue([{ id: 3, name: 'Tomb', my_role: 'player' }]);
+    await loadCampaignPicker();
+
+    apiMock.mockImplementation((_method: string, path: string) => {
+      if (path === '/api/campaigns/mine') return Promise.resolve([{ id: 3, name: 'Tomb', my_role: 'player' }]);
+      return Promise.resolve([]);
+    });
+    await selectCampaign(3);
+    expect(showViewMock).toHaveBeenCalledWith('characterPicker');
+    expect(showViewMock).not.toHaveBeenCalledWith('world');
   });
 });

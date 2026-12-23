@@ -21,6 +21,7 @@ export type ViewState =
   | 'world'
   | 'battlemap'
   | 'recaps'
+  | 'shared'
   | 'rules'
   | 'homebrew';
 

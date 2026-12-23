@@ -8,6 +8,7 @@ import '../../core/api_client.dart';
 import '../../core/providers.dart';
 import '../../data/api/ink_api.dart';
 import '../../data/models/ink_capture.dart';
+import '../shared/confirm_dialog.dart';
 import 'ink_canvas.dart';
 import 'ink_queue.dart';
 
@@ -232,29 +233,15 @@ class _InkScreenState extends ConsumerState<InkScreen> {
   }
 
   Future<void> _delete(InkCapture capture) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: _paper,
-        title: const Text('Delete capture?'),
-        content: const Text('The page images stay in the media library.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: _ink,
-              foregroundColor: _paper,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final ok = await showVillumConfirmDialog(
+      context,
+      title: 'Delete capture?',
+      message: 'The page images stay in the media library.',
+      confirmLabel: 'Delete',
+      backgroundColor: _paper,
+      foregroundColor: _ink,
     );
-    if (ok != true) return;
+    if (!ok) return;
     try {
       await InkApi(ref.read(apiClientProvider)).delete(capture.id);
       await _loadCaptures();

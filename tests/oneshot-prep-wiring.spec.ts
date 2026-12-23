@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { clickSecondaryNavItem, login, waitLoadingDone, NAV_TIMEOUT } from './helpers.js';
+import { clickSecondaryNavItem, login, waitLoadingDone, NAV_TIMEOUT , confirmDialog} from './helpers.js';
 
 const uniqueName = () => `OSP-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -140,9 +140,9 @@ test.describe('One-shot prep wiring', () => {
     await page.locator('#pregenForm button[type="submit"]').click();
     await expect(page.locator('#pregenList')).toContainText(edited, { timeout: NAV_TIMEOUT });
 
-    page.once('dialog', (d) => d.accept());
     await page.locator('#pregenList [data-pregen-id]').filter({ hasText: edited }).first()
       .locator('[data-testid="pregen-delete"]').click();
+    await confirmDialog(page);
     await expect(page.locator('#pregenList')).not.toContainText(edited, { timeout: NAV_TIMEOUT });
   });
 

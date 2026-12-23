@@ -1,5 +1,5 @@
 import { test, expect, type Page } from './fixtures.js';
-import { login, waitModalClosed, NAV_TIMEOUT } from './helpers.js';
+import { login, waitModalClosed, NAV_TIMEOUT , confirmDialog} from './helpers.js';
 
 // Simulate one failed API GET by wrapping window.fetch (page.route does not
 // reliably intercept fetches made by a service-worker-controlled page).
@@ -190,8 +190,8 @@ test.describe('Homebrew Manager', () => {
     await expect(rowFor(updatedName)).toBeVisible();
 
     // Delete (accept the confirm dialog) and verify removal.
-    page.once('dialog', (dialog) => dialog.accept());
     await rowFor(updatedName).getByTestId('homebrew-delete').click();
+    await confirmDialog(page);
     await expect(rowFor(updatedName)).toHaveCount(0, { timeout: NAV_TIMEOUT });
     await expect(page.getByTestId('homebrew-list')).not.toContainText(updatedName);
 

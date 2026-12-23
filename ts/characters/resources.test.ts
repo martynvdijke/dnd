@@ -16,9 +16,10 @@ vi.mock('../lib/api', () => ({ api: (...args: unknown[]) => apiMock(...args) }))
 const toastMock = vi.fn();
 const showModalMock = vi.fn();
 const hideModalMock = vi.fn();
+const confirmDialogMock = vi.fn();
 vi.mock('../lib/dom', async (importOriginal) => {
   const orig: any = await importOriginal();
-  return { ...orig, toast: (...a: unknown[]) => toastMock(...a), showModal: (...a: unknown[]) => showModalMock(...a), hideModal: (...a: unknown[]) => hideModalMock(...a) };
+  return { ...orig, toast: (...a: unknown[]) => toastMock(...a), showModal: (...a: unknown[]) => showModalMock(...a), hideModal: (...a: unknown[]) => hideModalMock(...a), confirmDialog: (...a: unknown[]) => confirmDialogMock(...a) };
 });
 vi.mock('../lib/expose', () => ({ expose: () => {} }));
 
@@ -31,6 +32,8 @@ describe('characters/resources', () => {
     toastMock.mockReset();
     showModalMock.mockReset();
     hideModalMock.mockReset();
+    confirmDialogMock.mockReset();
+    confirmDialogMock.mockResolvedValue(true);
     setCurrentChar({ id: 1, name: 'Test', race: 'Human', class: 'Wizard', level: 1, currency: { gp: 10, sp: 5 } } as any);
     setBody('<div id="resourcesSection"></div>');
   });
@@ -182,11 +185,11 @@ describe('characters/resources', () => {
   });
 
   it('deleteResource requires confirmation and reports failures', async () => {
-    vi.stubGlobal('confirm', () => false);
+    confirmDialogMock.mockResolvedValueOnce(false);
     await deleteResource(1);
     expect(apiMock).not.toHaveBeenCalled();
 
-    vi.stubGlobal('confirm', () => true);
+    confirmDialogMock.mockResolvedValueOnce(true);
     apiMock.mockResolvedValueOnce({ ok: true });
     await deleteResource(1);
     expect(apiMock).toHaveBeenCalledWith('DELETE', '/api/resources/1');

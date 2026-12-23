@@ -567,8 +567,39 @@ func HtmxDeleteJournal(c *gin.Context) {
 // ─── Timeline ───
 
 type htmxTimelineData struct {
-	Event  *models.TimelineEvent
-	Events []models.TimelineEvent
+	Event      *models.TimelineEvent
+	Events     []models.TimelineEvent
+	CampaignID int64
+}
+
+// timelineCampaignID extracts the acting campaign id from the query string or
+// the submitted form, returning 0 when neither carries a valid id.
+func timelineCampaignID(c *gin.Context) int64 {
+	raw := c.PostForm("campaign_id")
+	if raw == "" {
+		raw = c.Query("campaign_id")
+	}
+	if raw == "" {
+		return 0
+	}
+	id, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || id < 0 {
+		return 0
+	}
+	return id
+}
+
+// setTimelineCampaignQuery makes sure the list re-render after a write carries
+// the acting campaign context even when only the form supplied it.
+func setTimelineCampaignQuery(c *gin.Context, campaignID int64) {
+	if campaignID <= 0 {
+		return
+	}
+	q := c.Request.URL.Query()
+	if q.Get("campaign_id") == "" {
+		q.Set("campaign_id", strconv.FormatInt(campaignID, 10))
+		c.Request.URL.RawQuery = q.Encode()
+	}
 }
 
 func HtmxListTimeline(c *gin.Context) {
@@ -592,11 +623,11 @@ func HtmxListTimeline(c *gin.Context) {
 		rows.Scan(&e.ID, &e.CampaignID, &e.Title, &e.Description, &e.EventDate, &e.EventType, &e.Importance, &e.Icon, &e.LinkedEntityType, &e.LinkedEntityID, &e.CreatedAt)
 		events = append(events, e)
 	}
-	renderTemplate(c, "timeline_list.html", htmxTimelineData{Events: events})
+	renderTemplate(c, "timeline_list.html", htmxTimelineData{Events: events, CampaignID: timelineCampaignID(c)})
 }
 
 func HtmxNewTimelineForm(c *gin.Context) {
-	renderTemplate(c, "timeline_form.html", htmxTimelineData{})
+	renderTemplate(c, "timeline_form.html", htmxTimelineData{CampaignID: timelineCampaignID(c)})
 }
 
 func HtmxEditTimelineForm(c *gin.Context) {
@@ -614,16 +645,18 @@ func HtmxEditTimelineForm(c *gin.Context) {
 func HtmxCreateTimeline(c *gin.Context) {
 	linkedType := c.PostForm("linked_entity_type")
 	linkedID := c.PostForm("linked_entity_id")
-	var lt *string
 	var li *int64
 	if linkedType != "" && linkedID != "" {
-		lt = &linkedType
 		if v, err := strconv.ParseInt(linkedID, 10, 64); err == nil {
 			li = &v
 		}
+	} else {
+		linkedType = ""
 	}
+	campaignID := int64(getIntParam(c, "campaign_id", 1))
 	db.DB.Exec("INSERT INTO campaign_timeline_events(campaign_id,title,description,event_date,event_type,linked_entity_type,linked_entity_id) VALUES(?,?,?,?,?,?,?)",
-		getIntParam(c, "campaign_id", 1), c.PostForm("title"), c.PostForm("description"), c.PostForm("event_date"), c.PostForm("event_type"), lt, li)
+		campaignID, c.PostForm("title"), c.PostForm("description"), c.PostForm("event_date"), c.PostForm("event_type"), linkedType, li)
+	setTimelineCampaignQuery(c, campaignID)
 	HtmxListTimeline(c)
 }
 
@@ -642,8 +675,14 @@ func HtmxUpdateTimeline(c *gin.Context) {
 		empty := ""
 		lt = &empty
 	}
+	campaignID := timelineCampaignID(c)
+	if campaignID <= 0 {
+		// Keep the event's existing campaign when the form omits it.
+		_ = db.DB.QueryRow("SELECT campaign_id FROM campaign_timeline_events WHERE id=?", id).Scan(&campaignID)
+	}
 	db.DB.Exec("UPDATE campaign_timeline_events SET title=?, description=?, event_date=?, event_type=?, campaign_id=?, linked_entity_type=?, linked_entity_id=? WHERE id=?",
-		c.PostForm("title"), c.PostForm("description"), c.PostForm("event_date"), c.PostForm("event_type"), getIntParam(c, "campaign_id", 1), lt, li, id)
+		c.PostForm("title"), c.PostForm("description"), c.PostForm("event_date"), c.PostForm("event_type"), campaignID, lt, li, id)
+	setTimelineCampaignQuery(c, campaignID)
 	HtmxListTimeline(c)
 }
 

@@ -1,4 +1,4 @@
-import { esc, attrEscape, showModal, hideModal, toast } from './lib/dom';
+import { esc, attrEscape, showModal, hideModal, toast , confirmDialog} from './lib/dom';
 import { api } from './lib/api';
 import { showView } from './navigation';
 import { animateHpChange, animateTurnChange } from './lib/animations';
@@ -46,9 +46,9 @@ expose('showCombatTracker', async function (): Promise<void> {
       <div class="d-flex gap-2">
         <button class="btn btn-gold btn-sm" onclick="showAddCombatEntry()"><i class="fa-solid fa-plus me-1"></i>Add</button>
         <button class="btn btn-outline-primary btn-sm" onclick="rollAllInitiative()"><i class="fa-solid fa-dice me-1"></i>Roll Init</button>
-        <button class="btn btn-outline-secondary btn-sm" onclick="advanceCombatTurn()"><i class="fa-solid fa-forward me-1"></i>Next Turn</button>
-        <button class="btn btn-outline-warning btn-sm" onclick="showCastSpellModal()"><i class="fa-solid fa-wand-sparkles me-1"></i>Cast</button>
-        <button class="btn btn-outline-success btn-sm" data-testid="combat-end-encounter-btn" onclick="showEndEncounterModal()"><i class="fa-solid fa-flag-checkered me-1"></i>End Encounter</button>
+        <button class="btn btn-outline-primary btn-sm" onclick="advanceCombatTurn()"><i class="fa-solid fa-forward me-1"></i>Next Turn</button>
+        <button class="btn btn-outline-primary btn-sm" onclick="showCastSpellModal()"><i class="fa-solid fa-wand-sparkles me-1"></i>Cast</button>
+        <button class="btn btn-outline-primary btn-sm" data-testid="combat-end-encounter-btn" onclick="showEndEncounterModal()"><i class="fa-solid fa-flag-checkered me-1"></i>End Encounter</button>
       </div>
     </div>
     <div class="table-responsive">
@@ -68,8 +68,8 @@ expose('showCombatTracker', async function (): Promise<void> {
     for (const entry of sorted) {
       const active = entry.is_active;
       const hpPct = entry.hp_max > 0 ? Math.round((entry.hp_current / entry.hp_max) * 100) : 0;
-      const hpColor = hpPct > 50 ? 'var(--bs-success)' : hpPct > 25 ? 'var(--gold)' : 'var(--bs-danger)';
-      const rowClass = active ? 'table-active fw-bold' : '';
+      const hpColor = hpPct > 50 ? 'var(--success)' : hpPct > 25 ? 'var(--gold)' : 'var(--danger)';
+      const rowClass = active ? 'combat-active fw-bold' : '';
       const icon = entry.type === 'character' ? 'fa-user' : entry.type === 'monster' ? 'fa-dragon' : 'fa-user-group';
       html += `<tr class="${rowClass}" draggable="true" id="ce-${entry.id}"
         ondragstart="dragCombatEntry(event, ${entry.id})"
@@ -190,7 +190,7 @@ expose('toggleCombatActive', async function (id: number): Promise<void> {
 });
 
 expose('deleteCombatEntry', async function (id: number): Promise<void> {
-  if (!confirm('Remove this combatant?')) return;
+  if (!(await confirmDialog('Remove this combatant?', { confirmLabel: 'Remove' }))) return;
   try {
     await api('DELETE', '/api/combat/' + id);
     window.showCombatTracker();
@@ -213,10 +213,10 @@ expose('rollAllInitiative', async function (): Promise<void> {
 
 expose('advanceCombatTurn', async function (): Promise<void> {
   try {
-    const prevActiveRow = document.querySelector('tr.table-active') as HTMLElement | null;
+    const prevActiveRow = document.querySelector('tr.combat-active') as HTMLElement | null;
     const result = await api<{ current_entry?: { name: string } }>('POST', '/api/combat/next-turn');
     await window.showCombatTracker();
-    const nextActiveRow = document.querySelector('tr.table-active') as HTMLElement | null;
+    const nextActiveRow = document.querySelector('tr.combat-active') as HTMLElement | null;
     if (nextActiveRow) {
       const isMonster = nextActiveRow.querySelector('.fa-dragon') !== null;
       animateTurnChange(prevActiveRow, nextActiveRow, isMonster);

@@ -14,7 +14,7 @@ import { initBridge } from './lib/bridge';
 import { initTheme } from './lib/theme';
 import { initShortcuts } from './lib/shortcuts';
 import { api, setCsrfToken, getCsrfToken, setApiToken, getApiToken, clearApiToken, setUnauthorizedHandler } from './lib/api';
-import { showLoading, hideLoading, toast } from './lib/dom';
+import { showLoading, hideLoading, toast, confirmDialog } from './lib/dom';
 import { initSearch } from './search';
 import { initAIClickHandler, setAIEnabled } from './ai';
 import { initPdfViewerCleanup } from './pdf-viewer';
@@ -167,6 +167,16 @@ export function initHtmxErrorHandling(): void {
   document.body.addEventListener('htmx:responseError', (e) => showHtmxError(e, 'response'));
   document.body.addEventListener('htmx:sendError', (e) => showHtmxError(e, 'network'));
   document.body.addEventListener('htmx:timeout', (e) => showHtmxError(e, 'timeout'));
+  // Intercept HTMX's native confirm (hx-confirm) and route it through the
+  // styled confirm dialog. `question` is set only when hx-confirm is present;
+  // issueRequest(true) skips HTMX's built-in window.confirm.
+  document.body.addEventListener('htmx:confirm', async (e: any) => {
+    const question = e.detail?.question;
+    if (!question) return;
+    e.preventDefault();
+    const ok = await confirmDialog(String(question), { confirmLabel: 'Confirm' });
+    if (ok) e.detail.issueRequest(true);
+  });
 }
 
 // ─── Init — called from app.ts after imports ───

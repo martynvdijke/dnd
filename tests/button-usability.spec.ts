@@ -265,6 +265,12 @@ test.describe('Button usability and accessibility', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('resize')));
     await expect(page.locator('#charactersView')).toBeVisible({ timeout: NAV_TIMEOUT });
 
+    const tabBoxes = await measureHeights(page, '.bottom-tab-item');
+    expect(tabBoxes.length).toBeGreaterThanOrEqual(5);
+    for (const b of tabBoxes) {
+      expect(b.height, `bottom tab ${b.id} mobile height`).toBeGreaterThanOrEqual(44);
+    }
+
     // The top navbar is hidden on mobile; primary actions live in the view
     // header and the theme/locale controls move into the More sheet.
     const controls = [
@@ -282,6 +288,15 @@ test.describe('Button usability and accessibility', () => {
     await page.locator('[data-testid="nav-more"]').click();
     const sheet = page.locator('#bottom-sheet-more-nav');
     await expect(sheet).toBeVisible({ timeout: 5000 });
+
+    const brand = sheet.getByTestId('more-sheet-brand');
+    await expect(brand).toBeVisible();
+    await expect(brand).toContainText('villum');
+    await expect(brand.locator('img')).toBeVisible();
+
+    const logout = sheet.getByTestId('more-sheet-logout');
+    await expect(logout).toBeVisible();
+    await expect(logout).toContainText('Logout');
 
     const sheetButtons = await sheet.locator('.bottom-sheet-body .btn').evaluateAll((els) =>
       els
@@ -309,5 +324,26 @@ test.describe('Button usability and accessibility', () => {
     await expect(sheetSelect).toBeVisible();
     const selectHeight = await sheetSelect.evaluate((el) => el.getBoundingClientRect().height);
     expect(selectHeight, 'More sheet locale select height').toBeGreaterThanOrEqual(44);
+
+    // World map zoom controls also meet the touch floor when the map renders.
+    await sheet.locator('.bottom-sheet-body button').filter({ hasText: 'World' }).click();
+    await expect(page.locator('#worldView')).toBeVisible({ timeout: NAV_TIMEOUT });
+    const zoomLinks = page.locator('.leaflet-control-zoom a');
+    await expect(zoomLinks.first()).toBeVisible({ timeout: NAV_TIMEOUT });
+    const zoomBoxes = await measureHeights(page, '.leaflet-control-zoom a');
+    expect(zoomBoxes.length).toBeGreaterThanOrEqual(2);
+    for (const b of zoomBoxes) {
+      expect(b.height, `leaflet zoom ${b.id} mobile height`).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test('mobile More sheet Logout signs out and returns to login', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('[data-testid="nav-more"]').click();
+    const sheet = page.locator('#bottom-sheet-more-nav');
+    await expect(sheet).toBeVisible({ timeout: 5000 });
+    await sheet.getByTestId('more-sheet-logout').click();
+    await expect(page).toHaveURL(/\/login/, { timeout: NAV_TIMEOUT });
+    await expect(page.locator('#username')).toBeVisible({ timeout: NAV_TIMEOUT });
   });
 });

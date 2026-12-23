@@ -1,5 +1,5 @@
 import { expose } from '../lib/expose';
-import { esc, toast, showModal, hideModal } from '../lib/dom';
+import { esc, toast, showModal, hideModal , confirmDialog} from '../lib/dom';
 import { api, currentSchemaId, entryModalSchemaId, entryModalSchemaFields, entryModalEditId, selectedEntryIds, setEntryModalSchemaId, setEntryModalSchemaFields, setEntryModalEditId } from './state';
 import { renderError } from '../lib/errors';
 
@@ -81,8 +81,8 @@ async function duplicateSchemaEntry(entryId: number, schemaId: number) {
   }
 }
 expose('duplicateSchemaEntry', duplicateSchemaEntry);
-function deleteSchemaEntryById(entryId: number) {
-  if (!confirm('Delete this entry?')) return;
+async function deleteSchemaEntryById(entryId: number) {
+  if (!(await confirmDialog('Delete this entry?', { confirmLabel: 'Delete' }))) return;
   api('DELETE', '/api/admin/compendium-entries/' + entryId).then(() => {
     toast('Entry deleted');
     selectedEntryIds.delete(entryId);
