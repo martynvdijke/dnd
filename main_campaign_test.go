@@ -786,7 +786,7 @@ func TestTimelineEvents(t *testing.T) {
 	resp = tc.put(fmt.Sprintf("/api/timeline/%d", eid), map[string]any{
 		"campaign_id": cid, "title": "Party meets at crossroads",
 		"event_date": "1491-03-01", "event_type": "milestone",
-		"importance": 4, "icon": "fa-crossroads",
+		"importance": 4, "icon": "fa-signs-post",
 	})
 	if resp.Code != 200 {
 		t.Fatalf("update timeline failed: %d", resp.Code)

@@ -61,8 +61,8 @@ var Entities = map[string]EntityInfo{
 	"recap":      {Type: "recap", Label: "Session Recaps", Icon: "fa-feather", Table: "campaign_recaps", Ownership: OwnerCampaign, Searchable: true, Transferable: false, Linkable: true},
 	"timeline":   {Type: "timeline", Label: "Timeline Events", Icon: "fa-timeline", Table: "campaign_timeline_events", Ownership: OwnerCampaign, Searchable: true, Transferable: true, Linkable: true},
 	"knowledge":  {Type: "knowledge", Label: "Knowledge", Icon: "fa-lightbulb", Table: "campaign_knowledge", Ownership: OwnerCampaignShared, Searchable: true, Transferable: true, Linkable: true},
-	"item":       {Type: "item", Label: "Items", Icon: "fa-backpack", Table: "oneshot_items", Ownership: OwnerAdventure, Searchable: true, Transferable: false, Linkable: true},
-	"compendium": {Type: "compendium", Label: "Compendium", Icon: "fa-spell-book", Table: "compendium_entries", Ownership: OwnerGlobal, Searchable: true, Transferable: false, Linkable: true},
+	"item":       {Type: "item", Label: "Items", Icon: "fa-suitcase", Table: "oneshot_items", Ownership: OwnerAdventure, Searchable: true, Transferable: false, Linkable: true},
+	"compendium": {Type: "compendium", Label: "Compendium", Icon: "fa-book", Table: "compendium_entries", Ownership: OwnerGlobal, Searchable: true, Transferable: false, Linkable: true},
 }
 
 // Get returns the EntityInfo for a type and whether it exists.

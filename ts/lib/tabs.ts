@@ -22,7 +22,7 @@ export const sections = [
 // Font Awesome icon per section, rendered before the tab label.
 export const sectionIcons: Record<string, string> = {
   stats: 'fa-chart-simple',
-  combat: 'fa-swords',
+  combat: 'fa-burst',
   spells: 'fa-wand-magic-sparkles',
   inventory: 'fa-bag-shopping',
   resources: 'fa-gauge-high',

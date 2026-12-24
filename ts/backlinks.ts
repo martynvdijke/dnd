@@ -44,7 +44,7 @@ const TYPE_ICONS: Record<string, string> = {
   encounter: 'fa-crosshairs',
   monster: 'fa-dragon',
   spell: 'fa-wand-sparkles',
-  equipment: 'fa-backpack',
+  equipment: 'fa-suitcase',
   race: 'fa-person',
   class: 'fa-graduation-cap',
   feat: 'fa-star',

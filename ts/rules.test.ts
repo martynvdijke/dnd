@@ -39,7 +39,7 @@ const SAMPLE = [
   },
   {
     title: 'Combat',
-    icon: 'fa-solid fa-swords',
+    icon: 'fa-solid fa-burst',
     entries: [
       { name: 'Shove', description: 'Push a creature 5 feet away using Strength.', source: 'PHB' },
       { name: 'Grapple', description: 'Grab a creature so it cannot move.', source: '' },

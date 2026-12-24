@@ -160,6 +160,26 @@ test.describe('Self-hosted vendor assets', () => {
     expect(log.external).toEqual([]);
   });
 
+  test('combat icon class renders a glyph from the self-hosted FontAwesome font', async ({ page }) => {
+    await login(page);
+    await waitFonts(page);
+    const glyph = await page.evaluate(() => {
+      const probe = document.createElement('i');
+      probe.className = 'fa-solid fa-burst';
+      probe.style.position = 'fixed';
+      probe.style.left = '-9999px';
+      document.body.appendChild(probe);
+      const before = getComputedStyle(probe, '::before');
+      const style = getComputedStyle(probe);
+      const result = { content: before.content, family: style.fontFamily };
+      probe.remove();
+      return result;
+    });
+    expect(glyph.content, 'fa-burst must define a ::before glyph').not.toBe('none');
+    expect(glyph.content.replace(/["']/g, '').trim().length).toBeGreaterThan(0);
+    expect(glyph.family).toMatch(/Font Awesome/i);
+  });
+
   test('service worker shell caches vendor assets and has no CDN origins', async ({ request }) => {
     const resp = await request.get('/static/sw.js');
     expect(resp.status()).toBe(200);
