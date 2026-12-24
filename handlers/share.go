@@ -204,6 +204,7 @@ func CreateShareLink(c *gin.Context) {
 
 	userID, _ := c.Get("user_id")
 	token := generateToken()
+	createdAt := time.Now().UTC().Format("2006-01-02 15:04:05")
 
 	var expiresAt *string
 	if req.ExpiresIn != nil && *req.ExpiresIn > 0 {
@@ -212,8 +213,8 @@ func CreateShareLink(c *gin.Context) {
 	}
 
 	_, err := db.DB.Exec(
-		"INSERT INTO share_links (token, entity_type, entity_id, created_by, expires_at) VALUES (?, ?, ?, ?, ?)",
-		token, req.EntityType, req.EntityID, userID, expiresAt)
+		"INSERT INTO share_links (token, entity_type, entity_id, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
+		token, req.EntityType, req.EntityID, userID, createdAt, expiresAt)
 	if err != nil {
 		InternalError(c, err)
 		c.Abort()
@@ -228,7 +229,7 @@ func CreateShareLink(c *gin.Context) {
 		EntityType: req.EntityType,
 		EntityID:   req.EntityID,
 		Label:      shareEntityLabel(req.EntityType, req.EntityID),
-		CreatedAt:  time.Now().UTC().Format("2006-01-02 15:04:05"),
+		CreatedAt:  createdAt,
 	}
 	if expiresAt != nil {
 		resp.ExpiresAt = *expiresAt

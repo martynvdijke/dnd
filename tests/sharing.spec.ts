@@ -45,6 +45,26 @@ test.describe('Public Sharing', () => {
     const row = page.locator('#sharedLinksList [data-testid="share-link-row"]').filter({ hasText: name });
     await expect(row).toHaveCount(1, { timeout: NAV_TIMEOUT });
     await expect(row).toContainText(url);
+    await expect(row).toContainText('Created');
+    await expect(row).toContainText('Character');
+    await expect(row.getByTestId('share-link-meta')).toContainText('Created');
+    await expect(row.getByTestId('share-link-actions')).toBeVisible();
+
+    // Copy link uses the browser clipboard API and confirms with a toast.
+    await page.evaluate(() => {
+      (window as any).__copiedText = '';
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => { (window as any).__copiedText = text; },
+        },
+      });
+    });
+    const copyBtn = row.getByRole('button', { name: 'Copy link' });
+    await expect(copyBtn).toBeVisible();
+    await copyBtn.click();
+    await expect(page.locator('#toastContainer')).toContainText('Link copied', { timeout: NAV_TIMEOUT });
+    expect(await page.evaluate(() => (window as any).__copiedText)).toBe(url);
 
     // Revoking goes through the confirm dialog.
     await row.getByRole('button', { name: 'Revoke link' }).click();
@@ -54,6 +74,33 @@ test.describe('Public Sharing', () => {
     await expect(page.getByTestId('confirm-dialog')).toBeHidden({ timeout: NAV_TIMEOUT });
     await expect(row).toHaveCount(0, { timeout: NAV_TIMEOUT });
     await expect(page.locator('.modal-backdrop')).toHaveCount(0);
+  });
+
+  test('shared view shows expiry metadata for a link with expires_in', async ({ page }) => {
+    const name = uniqueName();
+    const share = await page.evaluate(async (charName) => {
+      const ch = await (window as any).api('POST', '/api/characters', {
+        name: charName,
+        race: 'Human',
+        class: 'Fighter',
+      });
+      return await (window as any).api('POST', '/api/share', {
+        entity_type: 'character',
+        entity_id: ch.id,
+        expires_in: 24,
+      });
+    }, name);
+    expect(share.url).toContain('/api/share/');
+    expect(share.expires_at).toBeTruthy();
+
+    await clickSecondaryNavItem(page, 'shared', 'more-nav', 'Shared Links');
+    await expect(page.getByTestId('shared-view')).toBeVisible({ timeout: NAV_TIMEOUT });
+    const row = page.locator('#sharedLinksList [data-testid="share-link-row"]').filter({ hasText: name });
+    await expect(row).toHaveCount(1, { timeout: NAV_TIMEOUT });
+    await expect(row).toContainText('Created');
+    await expect(row).toContainText('Expires');
+    await expect(row).toContainText(share.url);
+    await expect(row).not.toContainText('Expired');
   });
 
   test('shared view shows an empty state when there are no links', async ({ page }) => {

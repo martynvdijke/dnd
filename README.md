@@ -4,7 +4,7 @@
   <img src="https://img.shields.io/badge/Go-1.26-00ADD8?style=flat&logo=go" alt="Go">
   <img src="https://img.shields.io/badge/Gin-1.12-00ADD8?style=flat&logo=go" alt="Gin">
   <img src="https://img.shields.io/badge/SQLite3_FTS5-003B57?style=flat&logo=sqlite" alt="SQLite FTS5">
-  <img src="https://img.shields.io/badge/version-3.9.3-blue" alt="Version">
+  <img src="https://img.shields.io/github/v/release/martynvdijke/dnd?style=flat&label=version&color=blue" alt="Version">
   <img src="https://img.shields.io/badge/docker-ready-2496ED?style=flat&logo=docker" alt="Docker">
 </p>
 

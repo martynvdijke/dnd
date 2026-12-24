@@ -56,6 +56,10 @@ func TestShareLinks(t *testing.T) {
 		if token == "" || !strings.Contains(url, "/api/share/"+token) {
 			t.Fatalf("expected list url to contain token %q, got %q", token, url)
 		}
+		createdAt, _ := links[0]["created_at"].(string)
+		if createdAt == "" {
+			t.Fatal("expected list created_at to be populated")
+		}
 	})
 
 	t.Run("delete non-existent returns 200 (idempotent)", func(t *testing.T) {

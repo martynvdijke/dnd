@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY tsconfig.json vite.config.ts ./
+COPY scripts/build-vendor.mjs scripts/build-vendor.mjs
 COPY ts/ ts/
 COPY dice/roller-entry.js dice/roller-entry.js
 RUN npm run build:ts
@@ -14,6 +15,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 COPY --from=ts-builder /app/static/js ./static/js
+COPY --from=ts-builder /app/static/vendor ./static/vendor
 COPY --from=ts-builder /app/dice/bundle.js ./dice/bundle.js
 ARG VERSION=0.0.0-dev
 RUN CGO_ENABLED=0 GOOS=linux go build -tags sqlite_fts5 -ldflags "-X main.Version=${VERSION}" -o villum-server .

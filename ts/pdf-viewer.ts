@@ -21,9 +21,9 @@ function pdfViewerLoadLib(callback: () => void) {
   if (pdfViewerLoading) { pdfViewerQueue.push(callback); return; }
   pdfViewerLoading = true;
   const s = document.createElement('script');
-  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  s.src = '/static/vendor/pdfjs/pdf.min.js';
   s.onload = () => {
-    (window as any).pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    (window as any).pdfjsLib.GlobalWorkerOptions.workerSrc = '/static/vendor/pdfjs/pdf.worker.min.js';
     pdfViewerLoaded = true;
     pdfViewerLoading = false;
     callback();

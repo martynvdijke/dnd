@@ -4,20 +4,20 @@
 // and install the updated service worker instead of serving the old
 // cached bundle forever.
 const CACHE_NAME = 'villum-v3-{{VERSION}}';
-const CDN_CACHE = 'villum-cdn-v1';
-
-// CDN origins to cache-first
-const CDN_ORIGINS = [
-  'cdn.jsdelivr.net',
-  'cdnjs.cloudflare.com',
-  'fonts.googleapis.com',
-  'fonts.gstatic.com',
-  'unpkg.com',
-];
 
 const APP_SHELL = [
   '/static/style.css',
   '/static/js/app.js',
+  '/static/vendor/bootstrap/bootstrap.min.css',
+  '/static/vendor/bootstrap/bootstrap.bundle.min.js',
+  '/static/vendor/fontawesome/css/all.min.css',
+  '/static/vendor/fontawesome/webfonts/fa-brands-400.woff2',
+  '/static/vendor/fontawesome/webfonts/fa-regular-400.woff2',
+  '/static/vendor/fontawesome/webfonts/fa-solid-900.woff2',
+  '/static/vendor/fontawesome/webfonts/fa-v4compatibility.woff2',
+  '/static/vendor/leaflet/leaflet.css',
+  '/static/vendor/htmx.min.js',
+  '/static/vendor/sortable.min.js',
 ];
 
 self.addEventListener('install', (event) => {
@@ -34,7 +34,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys
-          .filter((k) => k !== CACHE_NAME && k !== CDN_CACHE)
+          .filter((k) => k !== CACHE_NAME)
           .map((k) => caches.delete(k))
       );
     })
@@ -45,23 +45,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET') return;
-
-  // CDN cache-first: try cache, fetch & update, fallback to stale
-  if (CDN_ORIGINS.some(o => url.hostname === o)) {
-    event.respondWith(
-      caches.open(CDN_CACHE).then((cache) => {
-        return cache.match(event.request).then((cached) => {
-          const fetchPromise = fetch(event.request).then((response) => {
-            if (response.ok) cache.put(event.request, response.clone());
-            return response;
-          }).catch(() => cached);
-          // Return cached immediately if available, else wait for fetch
-          return cached || fetchPromise;
-        });
-      })
-    );
-    return;
-  }
 
   // Character detail: network-first with cache fallback
   if (url.pathname.startsWith('/api/characters/') && url.pathname.match(/^\/api\/characters\/\d+$/)) {
