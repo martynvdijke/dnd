@@ -1,3 +1,10 @@
+# [3.20.0](https://github.com/martynvdijke/dnd/compare/v3.19.1...v3.20.0) (2026-12-24)
+
+
+### Features
+
+* **web:** surface campaign wiki and dedupe openChar ([#312](https://github.com/martynvdijke/dnd/issues/312)) ([7664bed](https://github.com/martynvdijke/dnd/commit/7664bed2e8bd45cffe0a998d5a62e3e3040f9634))
+
 ## [3.19.1](https://github.com/martynvdijke/dnd/compare/v3.19.0...v3.19.1) (2026-12-24)
 
 
