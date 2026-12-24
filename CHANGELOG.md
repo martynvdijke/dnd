@@ -1,3 +1,10 @@
+# [3.21.0](https://github.com/martynvdijke/dnd/compare/v3.20.2...v3.21.0) (2026-12-24)
+
+
+### Features
+
+* **mcp:** add personal MCP server ([#317](https://github.com/martynvdijke/dnd/issues/317)) ([150aeb1](https://github.com/martynvdijke/dnd/commit/150aeb1e0ecf21eead4b60dff2349bd14b3befc0))
+
 ## [3.20.2](https://github.com/martynvdijke/dnd/compare/v3.20.1...v3.20.2) (2026-12-24)
 
 
