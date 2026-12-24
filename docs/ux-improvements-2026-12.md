@@ -29,7 +29,9 @@ confirm-dialog parity.
 Implemented in the follow-up self-hosted-assets batch: P2 self-hosted shell
 assets (Bootstrap, FontAwesome, Leaflet, HTMX, SortableJS and PDF.js — no
 runtime CDN dependencies remain), Shared Links copy/expiry polish, and a
-dynamic README release badge. Still open: route-level code splitting, i18n
+dynamic README release badge. Leaflet and D3 now load lazily in named chunks
+(off the initial app bundle) with the duplicate campaign/character global
+registrations removed. Still open: full route-level code splitting, i18n
 finish-or-hide, remaining helper dedupe, and the feature opportunities below.
 
 ## Remaining UI/UX fixes (this sweep)
@@ -82,7 +84,7 @@ finish-or-hide, remaining helper dedupe, and the feature opportunities below.
 - Hide or finish the i18n stub (locale selector covers nav chrome only).
 - Self-host the login/setup/reset/admin shell assets (currently CDN-dependent
   precisely on the page an offline/PWA user needs).
-- Route-level code splitting for d3/leaflet and the view modules.
+- Route-level code splitting for the view modules (d3/leaflet are now lazy-loaded).
 - Deduplicate remaining helpers (API-token bootstrap, logout, character switch).
 - Refresh the README version badge.
 
