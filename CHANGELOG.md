@@ -1,3 +1,10 @@
+## [3.20.1](https://github.com/martynvdijke/dnd/compare/v3.20.0...v3.20.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **web:** replace Pro-only FontAwesome icons with Free equivalents ([#313](https://github.com/martynvdijke/dnd/issues/313)) ([3ae0bad](https://github.com/martynvdijke/dnd/commit/3ae0bad86771bd44a62bda1dbbd5652ebfd1bb0d))
+
 # [3.20.0](https://github.com/martynvdijke/dnd/compare/v3.19.1...v3.20.0) (2026-12-24)
 
 
