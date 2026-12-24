@@ -56,6 +56,11 @@ func setupRouter(mediaPath string) (*gin.Engine, func()) {
 	handlers.RegisterTelegramPublicRoutes(r)
 	handlers.RegisterLegalRoutes(r)
 
+	// Personal MCP server (Streamable HTTP, JSON-RPC 2.0). Registered outside
+	// the session/CSRF/API-token stack: the handler authenticates its own
+	// MCP_TOKEN bearer secret and scopes every read-only tool to one user.
+	handlers.RegisterMCPRoutes(r)
+
 	// Signed-in HTML pages: account settings and account closure. The group
 	// supplies auth + CSRF; the JSON equivalent lives under /api.
 	accountPages := r.Group("/")
