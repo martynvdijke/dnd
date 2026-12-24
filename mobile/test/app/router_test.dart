@@ -145,4 +145,81 @@ void main() {
       expect(find.byType(CharacterSheetScreen), findsOneWidget);
     },
   );
+
+  testWidgets('/tv route stays outside the phone shell and gates auth', (
+    tester,
+  ) async {
+    final fake = FakeApi();
+    final auth = InMemoryAuthStore();
+    late GoRouter router;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: baseOverrides(
+          fake: fake,
+          store: auth,
+          selectionStore: InMemorySelectionStore(),
+          authState: const AuthUnauthenticated(),
+        ),
+        child: Consumer(
+          builder: (context, ref, _) {
+            router = ref.watch(goRouterProvider);
+            return MaterialApp.router(theme: testTheme(), routerConfig: router);
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    router.go('/tv');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Unauthenticated /tv shows the TV login, not phone onboarding.
+    expect(find.byKey(const Key('tv-login-screen')), findsOneWidget);
+    expect(find.byType(OnboardingScreen), findsNothing);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(VillumShell), findsNothing);
+  });
+
+  testWidgets('signed-in /tv shows the TV campaign list outside the shell', (
+    tester,
+  ) async {
+    final fake = FakeApi();
+    final store = InMemoryAuthStore();
+    fake.onGet('/api/campaigns', (o) async => jsonBody([_campaignJson()], 200));
+    late GoRouter router;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: baseOverrides(
+          fake: fake,
+          store: store,
+          selectionStore: InMemorySelectionStore(),
+          authState: const AuthAuthenticated(
+            UserSession(id: 1, username: 'alice', role: 'player'),
+            'http://localhost:6270',
+          ),
+        ),
+        child: Consumer(
+          builder: (context, ref, _) {
+            router = ref.watch(goRouterProvider);
+            return MaterialApp.router(theme: testTheme(), routerConfig: router);
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    router.go('/tv');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 150));
+
+    expect(find.byKey(const Key('tv-campaign-list')), findsOneWidget);
+    expect(find.byType(OverviewScreen), findsNothing);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(CharacterSheetScreen), findsNothing);
+  });
 }
