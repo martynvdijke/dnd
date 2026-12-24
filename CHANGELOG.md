@@ -1,3 +1,11 @@
+# [3.22.0](https://github.com/martynvdijke/dnd/compare/v3.21.0...v3.22.0) (2026-12-24)
+
+
+### Features
+
+* **auth:** add 6-character device pairing login ([#319](https://github.com/martynvdijke/dnd/issues/319)) ([618cb27](https://github.com/martynvdijke/dnd/commit/618cb27f41b4ffbcb8a63d2e5157346d5987f10c))
+* **tv:** add Android TV leanback table viewer ([#318](https://github.com/martynvdijke/dnd/issues/318)) ([8f928be](https://github.com/martynvdijke/dnd/commit/8f928beb12daee402d8755804c561f7a78cc08a7))
+
 # [3.21.0](https://github.com/martynvdijke/dnd/compare/v3.20.2...v3.21.0) (2026-12-24)
 
 
