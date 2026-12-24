@@ -19,14 +19,18 @@ opportunities surfaced by the audit.
   `aria-modal`/`aria-labelledby` + focus return; shared theme toggle; sheet tab
   category filters.
 
-## Status (2026-12-23)
+## Status (2026-12-24)
 
-Implemented in the `2026-12-23-ui-ux-full-sweep` change: the P0 flow/trust
-items below (#1–#6), the P1 design-system items (#1–#6 plus admin heading
-hierarchy), P2 touch targets (bottom tabs, Leaflet zoom), and Android
-confirm-dialog parity. Still open: self-hosted login/shell assets, route-level
-code splitting, i18n finish-or-hide, remaining helper dedupe, README badge
-refresh, and the feature opportunities below.
+Implemented in `2026-12-23-ui-ux-full-sweep` (PR #309, released 3.18.0): the P0
+flow/trust items below (#1–#6), the P1 design-system items (#1–#6 plus admin
+heading hierarchy), P2 touch targets (bottom tabs, Leaflet zoom), and Android
+confirm-dialog parity.
+
+Implemented in the follow-up self-hosted-assets batch: P2 self-hosted shell
+assets (Bootstrap, FontAwesome, Leaflet, HTMX, SortableJS and PDF.js — no
+runtime CDN dependencies remain), Shared Links copy/expiry polish, and a
+dynamic README release badge. Still open: route-level code splitting, i18n
+finish-or-hide, remaining helper dedupe, and the feature opportunities below.
 
 ## Remaining UI/UX fixes (this sweep)
 

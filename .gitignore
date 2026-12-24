@@ -17,6 +17,7 @@ data/*.db-wal
 *.db
 tmp/*
 coverage.out
+static/vendor/
 static/js/*.js
 static/js/*.js.map
 static/js/chunks/

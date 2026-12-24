@@ -730,6 +730,67 @@ func TestStaticFileServing(t *testing.T) {
 	t.Logf("sw.js served successfully (%d bytes)", len(body))
 }
 
+func TestStaticVendorAssetsServed(t *testing.T) {
+	tc := newTestClient()
+	setupAdmin(t, tc)
+
+	vendorAssets := []string{
+		"/static/vendor/bootstrap/bootstrap.min.css",
+		"/static/vendor/bootstrap/bootstrap.bundle.min.js",
+		"/static/vendor/fontawesome/css/all.min.css",
+		"/static/vendor/fontawesome/webfonts/fa-solid-900.woff2",
+		"/static/vendor/leaflet/leaflet.css",
+		"/static/vendor/htmx.min.js",
+		"/static/vendor/sortable.min.js",
+		"/static/vendor/pdfjs/pdf.min.js",
+		"/static/vendor/pdfjs/pdf.worker.min.js",
+	}
+	for _, asset := range vendorAssets {
+		resp := tc.get(asset, nil)
+		if resp.Code != 200 {
+			t.Fatalf("%s serving failed: %d", asset, resp.Code)
+		}
+		if resp.Body.Len() == 0 {
+			t.Fatalf("%s served empty body", asset)
+		}
+	}
+
+	for _, page := range []string{"/", "/login", "/setup", "/admin"} {
+		resp := tc.get(page, nil)
+		if resp.Code != 200 {
+			t.Fatalf("%s serving failed: %d", page, resp.Code)
+		}
+		body := resp.Body.String()
+		for _, needle := range []string{"cdn.jsdelivr", "cdnjs", "unpkg", "fonts.googleapis"} {
+			if strings.Contains(body, needle) {
+				t.Fatalf("%s still references external CDN %q", page, needle)
+			}
+		}
+	}
+
+	// The service worker shell must list the self-hosted vendor assets and
+	// no longer mention external CDN origins.
+	swResp := tc.get("/static/sw.js", nil)
+	if swResp.Code != 200 {
+		t.Fatalf("sw.js serving failed: %d", swResp.Code)
+	}
+	swBody := swResp.Body.String()
+	for _, asset := range vendorAssets {
+		// PDF.js is loaded on demand and intentionally not pre-cached at install.
+		if strings.Contains(asset, "/pdfjs/") {
+			continue
+		}
+		if !strings.Contains(swBody, asset) {
+			t.Fatalf("sw.js APP_SHELL missing %s", asset)
+		}
+	}
+	for _, needle := range []string{"cdn.jsdelivr", "cdnjs", "unpkg", "fonts.googleapis"} {
+		if strings.Contains(swBody, needle) {
+			t.Fatalf("sw.js still references external CDN %q", needle)
+		}
+	}
+}
+
 // ─── HTML Structure Tests ───
 
 func TestMainHTMLNewNavigation(t *testing.T) {

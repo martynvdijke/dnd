@@ -13,6 +13,8 @@ test.describe('Full application smoke test', () => {
       '/static/style.css',
       '/static/js/app.js',
       '/static/js/login.js',
+      '/static/vendor/bootstrap/bootstrap.min.css',
+      '/static/vendor/htmx.min.js',
     ];
     for (const asset of assets) {
       const resp = await page.goto(asset, { waitUntil: 'domcontentloaded' });
