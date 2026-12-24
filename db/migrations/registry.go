@@ -86,6 +86,7 @@ var Registry = []Migration{
 	{Version: 70, SQL: migration070SQL},
 	{Version: 71, SQL: migration071SQL},
 	{Version: 72, SQL: migration072SQL},
+	{Version: 73, SQL: migration073SQL},
 }
 
 // Migrate applies pending migrations to the given DB.

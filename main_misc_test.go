@@ -707,6 +707,11 @@ func TestSetupRouter(t *testing.T) {
 		"GET /admin",
 		"GET /api/compendium/races",
 		"GET /api/encounters",
+		"POST /auth/device/start",
+		"POST /auth/device/poll",
+		"GET /auth/device",
+		"POST /auth/device/approve",
+		"POST /auth/device/deny",
 	}
 	for _, want := range required {
 		if !routeSet[want] {

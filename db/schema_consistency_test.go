@@ -43,6 +43,7 @@ var rawOnlyTables = map[string]string{
 	"compendium_entries_fts_data":    "FTS5 shadow table for compendium_entries_fts",
 	"compendium_entries_fts_docsize": "FTS5 shadow table for compendium_entries_fts",
 	"compendium_entries_fts_idx":     "FTS5 shadow table for compendium_entries_fts",
+	"device_authorizations":          "raw-managed via db/migrations — 6-character device pairing authorizations",
 	"compendium_import_logs":         "raw-managed via db/migrations — compendium import history",
 	"compendium_monsters":            "raw-managed via db/migrations — compendium monster data",
 	"compendium_schemas":             "raw-managed via db/migrations — dynamic compendium schemas",

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>villum — Pair a device</title>
+<link href="/static/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/eink.css">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✧</text></svg>">
+</head>
+<body>
+<div class="login-container">
+  <div class="card position-relative">
+    <div class="card-body p-4 p-md-5">
+      <h1 class="h3 mb-1 brand-lockup brand-lockup-centered"><img src="/static/brand/logo-mark.svg" alt="" class="brand-mark"> <span>villum</span></h1>
+      <p class="text-center text-muted fst-italic mb-4">Pair a device</p>
+
+      {{if eq .State "pending"}}
+        <h2 class="h4">Approve this sign-in</h2>
+        <p class="text-muted">Check that this code matches the one shown on your device, then approve the sign-in.</p>
+        <p class="text-center my-3"><strong class="font-monospace" style="font-size:2rem;letter-spacing:0.2em">{{.CodeDisplay}}</strong></p>
+        <dl class="row small">
+          <dt class="col-4">Device</dt><dd class="col-8">{{.DeviceName}}</dd>
+          {{if .IP}}<dt class="col-4">Requesting IP</dt><dd class="col-8">{{.IP}}</dd>{{end}}
+          {{if .CreatedAt}}<dt class="col-4">Requested</dt><dd class="col-8">{{.CreatedAt}}</dd>{{end}}
+          {{if .ExpiresAt}}<dt class="col-4">Expires</dt><dd class="col-8">{{.ExpiresAt}}</dd>{{end}}
+          <dt class="col-4">Signed in as</dt><dd class="col-8">{{.SignedInName}}{{if .Email}} ({{.Email}}){{end}}</dd>
+        </dl>
+        <div class="alert alert-warning small" role="alert">
+          <strong>Only approve if you started this sign-in from your own device.</strong>
+          Anyone with this code can ask you to sign in their device. Never approve a code you did not request.
+        </div>
+      {{else if eq .State "approved"}}
+        <div class="alert alert-success" role="status">{{if .Message}}{{.Message}}{{else}}You're signed in. Return to the Villum app; you can close this tab.{{end}}</div>
+        {{if .CodeDisplay}}<p class="text-center text-muted small">Code: <span class="font-monospace">{{.CodeDisplay}}</span></p>{{end}}
+      {{else if eq .State "denied"}}
+        <div class="alert alert-secondary" role="status">{{if .Message}}{{.Message}}{{else}}This sign-in request was cancelled. Nothing was approved.{{end}}</div>
+      {{else if eq .State "expired"}}
+        <div class="alert alert-warning" role="alert">{{if .Message}}{{.Message}}{{else}}This sign-in request has expired. Start again from the Villum app.{{end}}</div>
+      {{else if eq .State "invalid"}}
+        <div class="alert alert-danger" role="alert">{{if .Message}}{{.Message}}{{else}}That sign-in code is not valid or is no longer available. Enter the 6-character code shown on your device.{{end}}</div>
+      {{else}}
+        <p class="text-muted">Enter the 6-character code shown on the device you want to sign in.</p>
+      {{end}}
+
+      {{if .Message}}{{if eq .State "pending"}}<p class="text-muted small">{{.Message}}</p>{{end}}{{end}}
+
+      {{if not (or (eq .State "approved") (eq .State "denied"))}}
+      <form method="post" action="/auth/device/approve" class="mb-3">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <div class="mb-2">
+          <label for="approve-code" class="form-label">6-character code</label>
+          <input id="approve-code" type="text" name="code" class="form-control font-monospace" maxlength="9" autocomplete="off" placeholder="ABC123" value="{{.Code}}" required>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Approve sign-in</button>
+      </form>
+      <form method="post" action="/auth/device/deny">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <div class="mb-2">
+          <label for="deny-code" class="form-label">6-character code</label>
+          <input id="deny-code" type="text" name="code" class="form-control font-monospace" maxlength="9" autocomplete="off" placeholder="ABC123" value="{{.Code}}" required>
+        </div>
+        <button type="submit" class="btn btn-outline-secondary w-100">Deny</button>
+      </form>
+      {{end}}
+      <p class="text-center mt-3 mb-0"><a href="/" class="small text-muted">Back to Villum</a></p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

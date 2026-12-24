@@ -56,14 +56,15 @@ class FakeApi {
   }
 
   Future<ResponseBody> Function(RequestOptions)? match(RequestOptions opts) {
-    final key = '${opts.method.toUpperCase()} ${opts.path}';
+    final path = opts.uri.path;
+    final key = '${opts.method.toUpperCase()} $path';
     // exact then prefix match
     if (routes.containsKey(key)) return routes[key];
     for (final entry in routes.entries) {
       final parts = entry.key.split(' ');
       final m = parts[0];
       final prefix = parts.sublist(1).join(' ');
-      if (m == opts.method.toUpperCase() && opts.path.startsWith(prefix)) {
+      if (m == opts.method.toUpperCase() && path.startsWith(prefix)) {
         return entry.value;
       }
     }
@@ -83,7 +84,7 @@ class _RecordingAdapter implements HttpClientAdapter {
     api.requests.add(
       RecordedRequest(
         method: options.method,
-        path: options.path,
+        path: options.uri.path,
         headers: Map<String, dynamic>.from(options.headers),
         body: options.data,
         queryParams: options.queryParameters.isEmpty

@@ -1,15 +1,18 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_repository.dart';
 import '../../core/config.dart';
+import '../../core/device_pairing.dart';
 import '../../core/providers.dart';
 import '../../core/server_url.dart';
 import 'oidc_mobile.dart';
@@ -39,15 +42,21 @@ Future<String> _defaultOidcBrowserAuth({
   );
 }
 
+/// Builds the pairing client for a chosen server. Overridable so widget tests
+/// can route the public pair endpoints through their fake HTTP adapter.
+typedef PairingClientFactory = DevicePairingClient Function(String serverUrl);
+
 class OnboardingScreen extends ConsumerStatefulWidget {
   final bool forceSetup;
   final SsoSessionLauncher? ssoLauncher;
   final OidcBrowserAuthenticator? browserAuthenticator;
+  final PairingClientFactory? pairingClientFactory;
   const OnboardingScreen({
     super.key,
     this.forceSetup = false,
     this.ssoLauncher,
     this.browserAuthenticator,
+    this.pairingClientFactory,
   });
 
   @override
@@ -70,6 +79,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Timer? _probeTimer;
   String? _probedUrl;
   int _probeEpoch = 0;
+
+  // 6-character device pairing state.
+  bool _pairingOpen = false;
+  bool _pairingStarting = false;
+  PairingStart? _pairing;
+  String? _pairingError;
+  Timer? _pairingTimer;
+  Duration _pairingInterval = const Duration(seconds: 2);
+  DateTime? _pairingDeadline;
+  int _pairingGen = 0;
 
   @override
   void initState() {
@@ -103,6 +122,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   void dispose() {
     _probeTimer?.cancel();
+    _pairingTimer?.cancel();
+    _pairingGen++;
     _urlCtrl.removeListener(_scheduleProbe);
     _urlCtrl.dispose();
     _userCtrl.dispose();
@@ -210,6 +231,175 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     } finally {
       if (mounted) setState(() => _ssoBusy = false);
     }
+  }
+
+  DevicePairingClient _pairingClientFor(String url) {
+    final factory = widget.pairingClientFactory;
+    if (factory != null) return factory(url);
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: url,
+        validateStatus: (_) => true,
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 15),
+      ),
+    );
+    return DevicePairingClient(dio, url);
+  }
+
+  Future<void> _openPairing() async {
+    _probeTimer?.cancel();
+    final invalid = serverUrlError(_urlCtrl.text);
+    if (invalid != null) {
+      setState(() => _error = invalid);
+      return;
+    }
+    final url = normalizeServerUrl(_urlCtrl.text);
+    _pairingTimer?.cancel();
+    final gen = ++_pairingGen;
+    setState(() {
+      _pairingOpen = true;
+      _pairingStarting = true;
+      _pairing = null;
+      _pairingError = null;
+      _error = null;
+    });
+    final client = _pairingClientFor(url);
+    try {
+      final start = await client.start(deviceName: 'Villum Android');
+      if (!mounted || gen != _pairingGen) return;
+      setState(() {
+        _pairing = start;
+        _pairingStarting = false;
+        _pairingInterval = Duration(seconds: start.interval);
+        _pairingDeadline = DateTime.now().add(
+          Duration(seconds: start.expiresIn),
+        );
+      });
+      _schedulePairingPoll(client, url, start, gen);
+    } catch (e) {
+      if (!mounted || gen != _pairingGen) return;
+      setState(() {
+        _pairingStarting = false;
+        _pairingError = e is PairingException ? e.message : _friendlyError(e);
+      });
+    }
+  }
+
+  void _schedulePairingPoll(
+    DevicePairingClient client,
+    String url,
+    PairingStart start,
+    int gen,
+  ) {
+    if (!mounted || gen != _pairingGen) return;
+    _pairingTimer?.cancel();
+    _pairingTimer = Timer(
+      _pairingInterval,
+      () => _pollPairing(client, url, start, gen),
+    );
+  }
+
+  Future<void> _pollPairing(
+    DevicePairingClient client,
+    String url,
+    PairingStart start,
+    int gen,
+  ) async {
+    if (!mounted || gen != _pairingGen) return;
+    final deadline = _pairingDeadline;
+    if (deadline != null && DateTime.now().isAfter(deadline)) {
+      _failPairing('The sign-in code expired. Start again to get a new code.');
+      return;
+    }
+    PairingPollResult result;
+    try {
+      result = await client.poll(start.deviceCode);
+    } catch (_) {
+      if (!mounted || gen != _pairingGen) return;
+      // Transient network failure: back off and retry until the deadline.
+      final next = _pairingInterval.inSeconds + 2;
+      _pairingInterval = Duration(seconds: next.clamp(2, 10));
+      _schedulePairingPoll(client, url, start, gen);
+      return;
+    }
+    if (!mounted || gen != _pairingGen) return;
+    if (result is PairingPending) {
+      _schedulePairingPoll(client, url, start, gen);
+      return;
+    }
+    if (result is PairingSlowDown) {
+      _pairingInterval += const Duration(seconds: 5);
+      _schedulePairingPoll(client, url, start, gen);
+      return;
+    }
+    if (result is PairingApproved) {
+      _pairingTimer?.cancel();
+      try {
+        await ref
+            .read(authControllerProvider.notifier)
+            .loginWithSession(serverUrl: url, sessionId: result.session);
+        if (!mounted) return;
+        HapticFeedback.mediumImpact();
+        setState(() {
+          _pairingOpen = false;
+          _pairingStarting = false;
+          _pairing = null;
+          _pairingError = null;
+        });
+      } catch (e) {
+        if (!mounted || gen != _pairingGen) return;
+        _failPairing(_friendlyError(e));
+      }
+      return;
+    }
+    if (result is PairingFailure) {
+      _failPairing(pairingErrorMessage(result.code, result.description));
+    }
+  }
+
+  void _failPairing(String message) {
+    if (!mounted) return;
+    _pairingTimer?.cancel();
+    _pairingGen++;
+    setState(() {
+      _pairingStarting = false;
+      _pairing = null;
+      _pairingError = message;
+    });
+  }
+
+  void _cancelPairing() {
+    _pairingTimer?.cancel();
+    _pairingGen++;
+    if (!mounted) return;
+    setState(() {
+      _pairingOpen = false;
+      _pairingStarting = false;
+      _pairing = null;
+      _pairingError = null;
+    });
+  }
+
+  Future<void> _openPairingBrowser(PairingStart start) async {
+    final target = Uri.tryParse(start.verificationUriComplete);
+    if (target == null) return;
+    try {
+      await launchUrl(target, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (!mounted) return;
+      setState(
+        () => _pairingError =
+            'Could not open the browser. Visit ${start.verificationUri} and enter ${start.displayCode}.',
+      );
+    }
+  }
+
+  Future<void> _copyPairingCode(PairingStart start) async {
+    await Clipboard.setData(ClipboardData(text: start.userCode));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Code copied')));
   }
 
   Future<void> _login() async {
@@ -600,6 +790,108 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     onPressed: busy ? null : _oidcLogin,
                     icon: const Icon(Icons.shield_outlined, size: 18),
                     label: const Text('Sign in with Authelia'),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const Key('device-pairing-toggle'),
+                onPressed: busy
+                    ? null
+                    : (_pairingOpen ? _cancelPairing : _openPairing),
+                icon: const Icon(Icons.devices_outlined, size: 18),
+                label: Text(
+                  _pairingOpen ? 'Hide code sign-in' : 'Sign in with code',
+                ),
+              ),
+              if (_pairingOpen) ...[
+                const SizedBox(height: 10),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Pair this device',
+                          style: GoogleFonts.cinzel(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (_pairingStarting)
+                          const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(12),
+                              child: CircularProgressIndicator(),
+                            ),
+                          ),
+                        if (_pairing != null) ...[
+                          Text(
+                            'On a signed-in phone or computer, open '
+                            '${_pairing!.verificationUri} and enter this code.',
+                            style: GoogleFonts.lora(
+                              fontSize: 12,
+                              color: p.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          SelectableText(
+                            _pairing!.displayCode,
+                            key: const Key('pairing-code'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 32,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 4,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Waiting for approval…',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.lora(
+                              fontSize: 11,
+                              color: p.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            key: const Key('pairing-open-browser'),
+                            onPressed: () => _openPairingBrowser(_pairing!),
+                            icon: const Icon(Icons.open_in_browser, size: 18),
+                            label: const Text('Open browser'),
+                          ),
+                          const SizedBox(height: 6),
+                          OutlinedButton.icon(
+                            key: const Key('pairing-copy-code'),
+                            onPressed: () => _copyPairingCode(_pairing!),
+                            icon: const Icon(Icons.copy, size: 18),
+                            label: const Text('Copy code'),
+                          ),
+                        ],
+                        if (_pairingError != null) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            _pairingError!,
+                            style: GoogleFonts.lora(
+                              fontSize: 12,
+                              color: p.hpDying,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 6),
+                        TextButton(
+                          key: const Key('pairing-cancel'),
+                          onPressed: _cancelPairing,
+                          child: const Text('Cancel'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
