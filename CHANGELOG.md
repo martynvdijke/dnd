@@ -1,3 +1,10 @@
+## [3.19.1](https://github.com/martynvdijke/dnd/compare/v3.19.0...v3.19.1) (2026-12-24)
+
+
+### Performance Improvements
+
+* **web:** split Leaflet and D3 out of the initial app bundle ([#311](https://github.com/martynvdijke/dnd/issues/311)) ([2a233af](https://github.com/martynvdijke/dnd/commit/2a233af0da127e88175a855f5bbe0142cba0284b))
+
 # [3.19.0](https://github.com/martynvdijke/dnd/compare/v3.18.0...v3.19.0) (2026-12-24)
 
 
