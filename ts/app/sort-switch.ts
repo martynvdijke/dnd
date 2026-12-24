@@ -1,11 +1,5 @@
 import { expose } from '../lib/expose';
-import { currentChar, currentCampaign } from '../lib/state';
-import { refreshChar } from '../lib/refresh';
-import { renderError } from '../lib/errors';
-import { renderSheet } from '../characters/sheet';
-import { setCurrentTab } from '../lib/state';
-import { showView } from '../navigation';
-import { loadCharacters } from '../characters/list';
+import { currentCampaign } from '../lib/state';
 
 function sortList(key: string, order: 'asc' | 'desc' = 'asc') {
   const container = document.getElementById(key + 'List');
@@ -22,20 +16,6 @@ function sortList(key: string, order: 'asc' | 'desc' = 'asc') {
 }
 expose('sortList', sortList);
 
-async function openChar(id: number) {
-  try {
-    await refreshChar(String(id));
-    expose('currentChar', currentChar);
-    expose('canEditCharacter', !!(currentChar as any).can_edit);
-    setCurrentTab('stats');
-    showView('sheet');
-    renderSheet();
-  } catch (e: any) {
-    renderError(e);
-  }
-}
-expose('openChar', openChar);
-
 expose('switchCampaign', function () {
   (window as any).loadCampaignPicker();
 });
@@ -50,4 +30,4 @@ expose('switchCharacter', function () {
 
 expose('getCurrentCampaign', () => currentCampaign);
 
-export { sortList, openChar };
+export { sortList };

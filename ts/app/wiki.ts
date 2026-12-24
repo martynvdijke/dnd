@@ -2,6 +2,7 @@ import * as bootstrap from 'bootstrap';
 import { expose } from '../lib/expose';
 import { esc, attrEscape, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
+import { currentCampaign } from '../lib/state';
 import { showView } from '../navigation';
 import { renderMarkdown } from '../lib/markdown';
 
@@ -17,7 +18,13 @@ expose('showWiki', async function (campaignId?: number) {
       el.innerHTML = '<div class="empty-state"><i class="fa-solid fa-book fa-3x mb-2 d-block text-muted"></i><p class="fw-bold">No Campaigns</p><p class="small text-muted">Create a campaign to start building your campaign wiki.</p></div>';
       return;
     }
-    const cid = campaignId || campaigns[0].id;
+    const activeId = (currentCampaign as any)?.id;
+    // Prefer an explicit campaign id, then the active campaign, then the first
+    // campaign — but never select an id that isn't in the fetched list.
+    const candidates: Array<number | undefined> = [campaignId, activeId, campaigns[0].id];
+    const cid = candidates.find(
+      (id) => typeof id === 'number' && campaigns.some((c: any) => c.id === id),
+    ) as number;
     const camp = campaigns.find((c: any) => c.id === cid);
     const pages = await api('GET', `/api/campaigns/${cid}/wiki`);
 
@@ -37,27 +44,26 @@ expose('showWiki', async function (campaignId?: number) {
     }
     sidebarHtml += '</div>';
 
-    if (!rootPages.length) {
-      el.innerHTML = `
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h4 class="mb-0"><i class="fa-solid fa-book me-2"></i>${esc(camp?.name || 'Wiki')}</h4>
-          <div class="d-flex gap-1">
-            <button class="btn btn-gold btn-sm" onclick="showAddWikiPage(${cid})"><i class="fa-solid fa-plus me-1"></i>New Page</button>
-            <button class="btn btn-outline-gold btn-sm" onclick="showCampaignGraph(${cid})"><i class="fa-solid fa-project-diagram me-1"></i>Graph</button>
-          </div>
+    const headerHtml = `
+      <div class="page-header mb-3">
+        <div>
+          <h1 class="page-header-title"><i class="fa-solid fa-book-open me-2" aria-hidden="true"></i>${esc(camp?.name || 'Campaign')} Wiki</h1>
+          <p class="page-header-subtitle">Lore, notes and worldbuilding pages for this campaign.</p>
         </div>
+        <div class="page-header-actions">
+          <button class="btn btn-gold btn-sm" onclick="showAddWikiPage(${cid})"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>New Page</button>
+          <button class="btn btn-outline-gold btn-sm" onclick="showCampaignGraph(${cid})"><i class="fa-solid fa-project-diagram me-1" aria-hidden="true"></i>Graph</button>
+        </div>
+      </div>`;
+
+    if (!rootPages.length) {
+      el.innerHTML = `${headerHtml}
         <div class="empty-state"><i class="fa-solid fa-book-open fa-3x mb-2 d-block text-muted"></i><p class="fw-bold">Empty Wiki</p><p class="small text-muted">Start building your campaign lore by creating pages.</p></div>`;
       return;
     }
 
     el.innerHTML = `
-      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <h4 class="mb-0"><i class="fa-solid fa-book me-2"></i>${esc(camp?.name || 'Wiki')}</h4>
-        <div class="d-flex gap-1">
-          <button class="btn btn-gold btn-sm" onclick="showAddWikiPage(${cid})"><i class="fa-solid fa-plus me-1"></i>New Page</button>
-          <button class="btn btn-outline-gold btn-sm" onclick="showCampaignGraph(${cid})"><i class="fa-solid fa-project-diagram me-1"></i>Graph</button>
-        </div>
-      </div>
+      ${headerHtml}
       <div class="row g-0" style="min-height:500px">
         <div class="col-md-3 d-none d-md-block" style="overflow-y:auto;max-height:70vh;border-right:1px solid var(--border)">
           <div class="p-2"><small class="fw-bold text-muted">PAGES</small></div>
