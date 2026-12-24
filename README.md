@@ -306,8 +306,10 @@ To publish, set the `TRMNL_API_KEY` GitHub secret (stored as `TRML_TOKEN` in the
 
 ## MCP Server
 
-Villum exposes a personal, read-only [Model Context Protocol](https://modelcontextprotocol.io/)
-server over Streamable HTTP at `POST /api/mcp`. It speaks JSON-RPC 2.0 with
+Villum exposes a personal [Model Context Protocol](https://modelcontextprotocol.io/)
+server over Streamable HTTP at `POST /api/mcp`. It exposes read tools plus
+write tools for campaign quests and campaign locations, scoped to the primary
+user and campaigns they own or play in. It speaks JSON-RPC 2.0 with
 stdlib-only Go code (no MCP SDK) and supports MCP protocol revisions
 `2024-11-05`, `2025-03-26`, `2025-06-18` and `2025-11-25` (default/latest).
 
@@ -321,9 +323,10 @@ stdlib-only Go code (no MCP SDK) and supports MCP protocol revisions
 - Every tool is scoped to one primary user: `MCP_USER_ID` if set, otherwise the
   oldest admin/owner account in the database (falling back to the oldest user).
   Set `MCP_USER_ID` to pin the server to a specific player or DM account.
-- The endpoint is read-only and never returns API tokens, passwords or other
-  credentials. It is separate from the session/CSRF/API-token routes used by
-  the web app; existing auth is unchanged.
+- The endpoint never returns API tokens, passwords or other credentials. Writes
+  are limited to campaign quests and campaign locations for the primary user
+  (including creating personal locations). It is separate from the
+  session/CSRF/API-token routes used by the web app; existing auth is unchanged.
 
 Available tools:
 
@@ -337,6 +340,10 @@ Available tools:
 | `list_encounters` | Saved encounter templates with difficulty, XP budget and monster count; optional `campaign_id`, `limit` |
 | `list_combat_encounters` | Combat tracker entries for the user's campaigns and characters (initiative, HP, AC, turn order, active flag); optional `campaign_id`, `active_only`, `limit` |
 | `search_compendium` | Search the shared compendium (spells, equipment, monsters, races, classes, feats, backgrounds); required `q`, optional `type`, `class`, `level`, `school`, `cr`, `category`, `monster_type`, `limit` |
+| `list_campaign_quests` | Shared campaign quests for campaigns the user owns or plays in (name, status, objectives, rewards, due date, linked IDs); optional `campaign_id`, `campaign`, `status`, `limit` |
+| `create_campaign_quest` | Add a shared campaign quest; required `name`, campaign by `campaign_id` or `campaign`, optional `description`, `status` (default `open`), `notes`, `objectives`, `rewards`, `due_date`, `linked_npc_ids`, `linked_location_ids` |
+| `list_campaign_locations` | Campaign locations and travel states (location name/type/description, relationship, notes, coordinates, `visited_at`); optional `campaign_id`, `campaign`, `relationship`, `limit` |
+| `create_campaign_location` | Add a location to a campaign by existing `location_id` or `name` (reused or created for the user); optional `type`, `description`, `parent_id`, `latitude`, `longitude`, `relationship` (default `visited`), `notes` |
 
 List tools return at most 100 items by default and accept `limit` up to 500.
 Transport rules: `POST` only (`405` + `Allow: POST` otherwise), 4 MiB body cap

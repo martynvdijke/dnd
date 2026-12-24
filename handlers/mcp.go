@@ -12,21 +12,27 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"villum/db"
 	"villum/ent"
 	"villum/ent/campaign"
+	"villum/ent/campaignlocationstate"
 	"villum/ent/campaignmember"
+	"villum/ent/campaignquest"
 	"villum/ent/character"
+	"villum/ent/location"
 	"villum/search"
 )
 
 // MCP server protocol constants. The server speaks JSON-RPC 2.0 over the MCP
-// Streamable HTTP transport (POST only) and is strictly read-only.
+// Streamable HTTP transport (POST only). It exposes read tools plus write tools
+// for campaign quests and campaign locations.
 const (
 	mcpServerName       = "dnd-mcp"
 	mcpServerVersion    = "1.0.0"
@@ -46,11 +52,13 @@ var mcpSupportedProtocols = []string{
 	"2025-11-25",
 }
 
-// MCPHandler serves a personal, read-only Model Context Protocol server for the
-// dnd (Villum) campaign manager. Access is authenticated by the shared
-// MCP_TOKEN bearer secret, and every tool is scoped to one primary user: the
-// user id in MCP_USER_ID when set, otherwise the oldest admin/owner account in
-// the database. It never returns tokens, password hashes or other credentials.
+// MCPHandler serves a personal Model Context Protocol server for the dnd
+// (Villum) campaign manager: read tools for the primary user's data plus write
+// tools to add campaign quests and campaign locations. Access is authenticated
+// by the shared MCP_TOKEN bearer secret, and every tool is scoped to one
+// primary user: the user id in MCP_USER_ID when set, otherwise the oldest
+// admin/owner account in the database. It never returns tokens, password hashes
+// or other credentials.
 type MCPHandler struct{}
 
 // NewMCPHandler returns a handler for POST /api/mcp.
@@ -244,7 +252,7 @@ func (h *MCPHandler) dispatch(ctx context.Context, req rpcRequest) (any, *rpcErr
 				"name":    mcpServerName,
 				"version": mcpServerVersion,
 			},
-			"instructions": "Read-only access to one user's Villum/D&D data: characters, campaigns, one-shot adventures, encounter templates, combat entries, and the shared compendium. Use list_characters/get_character for characters, list_campaigns/get_campaign for campaigns the user owns or plays in, list_oneshot_adventures, list_encounters and list_combat_encounters for DM prep and active combat, and search_compendium for spells, monsters, equipment, races, classes, feats and backgrounds. Nothing here modifies data.",
+			"instructions": "Access to one user's Villum/D&D data: characters, campaigns, one-shot adventures, encounter templates, combat entries, the shared compendium, and write tools for campaign quests and campaign locations. Use list_characters/get_character for characters, list_campaigns/get_campaign for campaigns the user owns or plays in, list_oneshot_adventures, list_encounters and list_combat_encounters for DM prep and active combat, search_compendium for spells, monsters, equipment, races, classes, feats and backgrounds, and list_campaign_quests/create_campaign_quest plus list_campaign_locations/create_campaign_location to read and add campaign quests and locations. Writes are limited to campaign quests and campaign locations; nothing else is modified.",
 		}, nil
 
 	case "ping":
@@ -397,6 +405,69 @@ func mcpToolDefinitions() []map[string]any {
 				"limit":        mcpLimitSchema(),
 			}, "q"),
 		},
+		{
+			"name":        "list_campaign_quests",
+			"description": "List shared campaign quests for campaigns the primary user owns or plays in, with name, description, status, objectives, rewards, due date and linked NPC/location ids. Filter by campaign and/or status; without a campaign filter, lists across all owned/member campaigns.",
+			"inputSchema": mcpInputSchema(map[string]any{
+				"campaign_id": map[string]any{"type": "integer", "minimum": 1, "description": "Only quests in this campaign ID."},
+				"campaign":    map[string]any{"type": "string", "description": "Campaign name (case-insensitive, alternative to campaign_id)."},
+				"status":      map[string]any{"type": "string", "enum": []string{"open", "in_progress", "done", "failed"}, "description": "Only quests with this status."},
+				"limit":       mcpLimitSchema(),
+			}),
+		},
+		{
+			"name":        "create_campaign_quest",
+			"description": "Create a shared quest in a campaign the primary user owns or plays in. Returns the created quest with decoded objectives and linked ids.",
+			"inputSchema": mcpInputSchema(map[string]any{
+				"campaign_id": map[string]any{"type": "integer", "minimum": 1, "description": "Campaign ID (alternative to campaign)."},
+				"campaign":    map[string]any{"type": "string", "description": "Campaign name (case-insensitive, alternative to campaign_id)."},
+				"name":        map[string]any{"type": "string", "description": "Quest name (required)."},
+				"description": map[string]any{"type": "string", "description": "Quest description."},
+				"status":      map[string]any{"type": "string", "enum": []string{"open", "in_progress", "done", "failed"}, "description": "Quest status (default open)."},
+				"notes":       map[string]any{"type": "string", "description": "DM notes."},
+				"objectives": map[string]any{
+					"type":        "array",
+					"description": "Quest objectives, each with text and done.",
+					"items": map[string]any{
+						"type":                 "object",
+						"properties":           map[string]any{"text": map[string]any{"type": "string"}, "done": map[string]any{"type": "boolean"}},
+						"required":             []string{"text"},
+						"additionalProperties": false,
+					},
+				},
+				"rewards":             map[string]any{"type": "string", "description": "Quest rewards."},
+				"due_date":            map[string]any{"type": "string", "description": "Due date as YYYY-MM-DD."},
+				"linked_npc_ids":      map[string]any{"type": "array", "items": map[string]any{"type": "integer", "minimum": 1}, "description": "Linked NPC IDs."},
+				"linked_location_ids": map[string]any{"type": "array", "items": map[string]any{"type": "integer", "minimum": 1}, "description": "Linked location IDs."},
+			}, "name"),
+		},
+		{
+			"name":        "list_campaign_locations",
+			"description": "List campaign locations and travel states for campaigns the primary user owns or plays in, with location name, type, description, relationship, notes, coordinates and visited_at. Filter by campaign and/or relationship.",
+			"inputSchema": mcpInputSchema(map[string]any{
+				"campaign_id":  map[string]any{"type": "integer", "minimum": 1, "description": "Only locations in this campaign ID."},
+				"campaign":     map[string]any{"type": "string", "description": "Campaign name (case-insensitive, alternative to campaign_id)."},
+				"relationship": map[string]any{"type": "string", "enum": []string{"current", "visited", "plan", "quest", "other"}, "description": "Only locations with this relationship."},
+				"limit":        mcpLimitSchema(),
+			}),
+		},
+		{
+			"name":        "create_campaign_location",
+			"description": "Add a location to a campaign the primary user owns or plays in: link an existing user location by location_id, or reuse/create one by name. Sets the campaign relationship (default visited) and demotes any other current location when relationship is current.",
+			"inputSchema": mcpInputSchema(map[string]any{
+				"campaign_id":  map[string]any{"type": "integer", "minimum": 1, "description": "Campaign ID (alternative to campaign)."},
+				"campaign":     map[string]any{"type": "string", "description": "Campaign name (case-insensitive, alternative to campaign_id)."},
+				"location_id":  map[string]any{"type": "integer", "minimum": 1, "description": "Existing location owned by the primary user (alternative to name)."},
+				"name":         map[string]any{"type": "string", "description": "Location name; reuses an existing user location with this name or creates one."},
+				"type":         map[string]any{"type": "string", "description": "Location type for a newly created location (default region)."},
+				"description":  map[string]any{"type": "string", "description": "Description for a newly created location."},
+				"parent_id":    map[string]any{"type": "integer", "minimum": 1, "description": "Parent location ID for a newly created location."},
+				"latitude":     map[string]any{"type": "number", "description": "Latitude for a newly created location."},
+				"longitude":    map[string]any{"type": "number", "description": "Longitude for a newly created location."},
+				"relationship": map[string]any{"type": "string", "enum": []string{"current", "visited", "plan", "quest", "other"}, "description": "Campaign relationship (default visited)."},
+				"notes":        map[string]any{"type": "string", "description": "Notes on the campaign location state."},
+			}),
+		},
 	}
 }
 
@@ -489,6 +560,14 @@ func (h *MCPHandler) callTool(ctx context.Context, name string, rawArgs json.Raw
 		return h.toolListCombatEncounters(ctx, userID, rawArgs)
 	case "search_compendium":
 		return h.toolSearchCompendium(ctx, rawArgs)
+	case "list_campaign_quests":
+		return h.toolListCampaignQuests(ctx, userID, rawArgs)
+	case "create_campaign_quest":
+		return h.toolCreateCampaignQuest(ctx, userID, rawArgs)
+	case "list_campaign_locations":
+		return h.toolListCampaignLocations(ctx, userID, rawArgs)
+	case "create_campaign_location":
+		return h.toolCreateCampaignLocation(ctx, userID, rawArgs)
 	default:
 		return nil, fmt.Errorf("unknown tool: %s", name)
 	}
@@ -1237,6 +1316,560 @@ func (h *MCPHandler) toolListCombatEncounters(ctx context.Context, userID int64,
 		"combat_entries": items,
 		"count":          len(items),
 	}, nil
+}
+
+// ─── Campaign quests and locations ───
+
+type mcpQuestObjective struct {
+	Text string `json:"text"`
+	Done bool   `json:"done"`
+}
+
+type mcpCampaignQuest struct {
+	ID                int64               `json:"id"`
+	CampaignID        int64               `json:"campaign_id"`
+	CampaignName      string              `json:"campaign_name,omitempty"`
+	Name              string              `json:"name"`
+	Description       string              `json:"description,omitempty"`
+	Status            string              `json:"status"`
+	Notes             string              `json:"notes,omitempty"`
+	Objectives        []mcpQuestObjective `json:"objectives"`
+	Rewards           string              `json:"rewards,omitempty"`
+	DueDate           string              `json:"due_date,omitempty"`
+	LinkedNPCIDs      []int64             `json:"linked_npc_ids"`
+	LinkedLocationIDs []int64             `json:"linked_location_ids"`
+	CreatedAt         string              `json:"created_at"`
+	UpdatedAt         string              `json:"updated_at"`
+}
+
+func mcpDecodeQuestObjectives(raw string) []mcpQuestObjective {
+	out := make([]mcpQuestObjective, 0)
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return out
+	}
+	var items []mcpQuestObjective
+	if err := json.Unmarshal([]byte(trimmed), &items); err != nil || items == nil {
+		return out
+	}
+	return items
+}
+
+func mcpDecodeLinkedIDs(raw string) []int64 {
+	out := make([]int64, 0)
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return out
+	}
+	var items []int64
+	if err := json.Unmarshal([]byte(trimmed), &items); err != nil || items == nil {
+		return out
+	}
+	return items
+}
+
+func mcpQuestFromEnt(q *ent.CampaignQuest, campaignName string) mcpCampaignQuest {
+	return mcpCampaignQuest{
+		ID:                q.ID,
+		CampaignID:        q.CampaignID,
+		CampaignName:      campaignName,
+		Name:              q.Name,
+		Description:       q.Description,
+		Status:            q.Status,
+		Notes:             q.Notes,
+		Objectives:        mcpDecodeQuestObjectives(q.Objectives),
+		Rewards:           q.Rewards,
+		DueDate:           q.DueDate,
+		LinkedNPCIDs:      mcpDecodeLinkedIDs(q.LinkedNpcIds),
+		LinkedLocationIDs: mcpDecodeLinkedIDs(q.LinkedLocationIds),
+		CreatedAt:         q.CreatedAt,
+		UpdatedAt:         q.UpdatedAt,
+	}
+}
+
+type mcpCampaignLocation struct {
+	ID           int64    `json:"id"`
+	CampaignID   int64    `json:"campaign_id"`
+	CampaignName string   `json:"campaign_name,omitempty"`
+	LocationID   int64    `json:"location_id"`
+	LocationName string   `json:"location_name"`
+	LocationType string   `json:"location_type"`
+	Description  string   `json:"description,omitempty"`
+	Relationship string   `json:"relationship"`
+	Notes        string   `json:"notes,omitempty"`
+	VisitedAt    *string  `json:"visited_at,omitempty"`
+	Latitude     *float64 `json:"latitude,omitempty"`
+	Longitude    *float64 `json:"longitude,omitempty"`
+	CreatedAt    string   `json:"created_at"`
+	UpdatedAt    string   `json:"updated_at"`
+}
+
+func mcpLocationFromState(state *ent.CampaignLocationState, campaignName string) mcpCampaignLocation {
+	resp := mcpCampaignLocation{
+		ID:           state.ID,
+		CampaignID:   state.CampaignID,
+		CampaignName: campaignName,
+		LocationID:   state.LocationID,
+		Relationship: state.Relationship,
+		Notes:        state.Notes,
+		VisitedAt:    nullableTimeString(state.VisitedAt),
+		CreatedAt:    state.CreatedAt,
+		UpdatedAt:    state.UpdatedAt,
+	}
+	if loc := state.Edges.Location; loc != nil {
+		resp.LocationName = loc.Name
+		resp.LocationType = loc.Type
+		resp.Description = loc.Description
+		if loc.Latitude != 0 {
+			v := loc.Latitude
+			resp.Latitude = &v
+		}
+		if loc.Longitude != 0 {
+			v := loc.Longitude
+			resp.Longitude = &v
+		}
+	}
+	return resp
+}
+
+func (h *MCPHandler) mcpCampaignScope(ctx context.Context, userID int64, campaignID int64, campaignName string) ([]int64, map[int64]string, error) {
+	name := strings.TrimSpace(campaignName)
+	if campaignID > 0 || name != "" {
+		ca, err := h.findOwnedCampaign(ctx, userID, campaignID, name)
+		if err != nil {
+			return nil, nil, err
+		}
+		return []int64{ca.ID}, map[int64]string{ca.ID: ca.Name}, nil
+	}
+	camps, err := h.ownedCampaignsQuery(userID).Order(ent.Asc(campaign.FieldID)).All(ctx)
+	if err != nil {
+		log.Printf("mcp: campaign scope: %v", err)
+		return nil, nil, fmt.Errorf("failed to query campaigns")
+	}
+	ids := make([]int64, 0, len(camps))
+	names := make(map[int64]string, len(camps))
+	for _, ca := range camps {
+		ids = append(ids, ca.ID)
+		names[ca.ID] = ca.Name
+	}
+	return ids, names, nil
+}
+
+func (h *MCPHandler) toolListCampaignQuests(ctx context.Context, userID int64, rawArgs json.RawMessage) (any, error) {
+	var args struct {
+		CampaignID int64  `json:"campaign_id"`
+		Campaign   string `json:"campaign"`
+		Status     string `json:"status"`
+		Limit      int    `json:"limit"`
+	}
+	if err := decodeMCPArgs(rawArgs, &args); err != nil {
+		return nil, err
+	}
+	status := strings.TrimSpace(args.Status)
+	if status != "" && !validCampaignQuestStatus(status) {
+		return nil, fmt.Errorf("status must be open, in_progress, done, or failed")
+	}
+	ids, names, err := h.mcpCampaignScope(ctx, userID, args.CampaignID, args.Campaign)
+	if err != nil {
+		return nil, err
+	}
+	if len(ids) == 0 {
+		return map[string]any{"quests": []mcpCampaignQuest{}, "count": 0}, nil
+	}
+	q := db.Client.CampaignQuest.Query().Where(campaignquest.CampaignIDIn(ids...))
+	if status != "" {
+		q = q.Where(campaignquest.Status(status))
+	}
+	rows, err := q.All(ctx)
+	if err != nil {
+		log.Printf("mcp: list_campaign_quests: %v", err)
+		return nil, fmt.Errorf("failed to query campaign quests")
+	}
+	items := make([]mcpCampaignQuest, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, mcpQuestFromEnt(row, names[row.CampaignID]))
+	}
+	multi := len(ids) > 1
+	sort.SliceStable(items, func(i, j int) bool {
+		if multi && items[i].CampaignID != items[j].CampaignID {
+			return items[i].CampaignID < items[j].CampaignID
+		}
+		ri, rj := campaignQuestStatusRank(items[i].Status), campaignQuestStatusRank(items[j].Status)
+		if ri != rj {
+			return ri < rj
+		}
+		if items[i].UpdatedAt != items[j].UpdatedAt {
+			return items[i].UpdatedAt > items[j].UpdatedAt
+		}
+		return items[i].ID > items[j].ID
+	})
+	limit := clampMCPLimit(args.Limit)
+	if len(items) > limit {
+		items = items[:limit]
+	}
+	return map[string]any{
+		"quests": items,
+		"count":  len(items),
+	}, nil
+}
+
+func (h *MCPHandler) toolCreateCampaignQuest(ctx context.Context, userID int64, rawArgs json.RawMessage) (any, error) {
+	var args struct {
+		CampaignID        int64           `json:"campaign_id"`
+		Campaign          string          `json:"campaign"`
+		Name              string          `json:"name"`
+		Description       string          `json:"description"`
+		Status            string          `json:"status"`
+		Notes             string          `json:"notes"`
+		Objectives        json.RawMessage `json:"objectives"`
+		Rewards           string          `json:"rewards"`
+		DueDate           string          `json:"due_date"`
+		LinkedNPCIDs      []int64         `json:"linked_npc_ids"`
+		LinkedLocationIDs []int64         `json:"linked_location_ids"`
+	}
+	if err := decodeMCPArgs(rawArgs, &args); err != nil {
+		return nil, err
+	}
+	name := strings.TrimSpace(args.Name)
+	if name == "" {
+		return nil, fmt.Errorf("name is required")
+	}
+	if args.CampaignID <= 0 && strings.TrimSpace(args.Campaign) == "" {
+		return nil, fmt.Errorf("provide either campaign_id or campaign")
+	}
+	ca, err := h.findOwnedCampaign(ctx, userID, args.CampaignID, args.Campaign)
+	if err != nil {
+		return nil, err
+	}
+	status := strings.TrimSpace(args.Status)
+	if status == "" {
+		status = "open"
+	}
+	if !validCampaignQuestStatus(status) {
+		return nil, fmt.Errorf("status must be open, in_progress, done, or failed")
+	}
+	rawObjectives := "[]"
+	if trimmedRaw := strings.TrimSpace(string(args.Objectives)); trimmedRaw != "" && trimmedRaw != "null" {
+		rawObjectives = trimmedRaw
+		if strings.HasPrefix(trimmedRaw, "\"") {
+			var str string
+			if err := json.Unmarshal(args.Objectives, &str); err != nil {
+				return nil, fmt.Errorf("objectives must be a JSON array of objects with text and done")
+			}
+			rawObjectives = str
+		}
+	}
+	objectives, err := normalizeCampaignQuestObjectives(rawObjectives)
+	if err != nil {
+		return nil, err
+	}
+	dueDate, err := normalizeCampaignQuestDueDate(args.DueDate)
+	if err != nil {
+		return nil, err
+	}
+	npcIDs := args.LinkedNPCIDs
+	if npcIDs == nil {
+		npcIDs = []int64{}
+	}
+	for _, id := range npcIDs {
+		if id <= 0 {
+			return nil, fmt.Errorf("linked_npc_ids must be positive integers")
+		}
+	}
+	locationIDs := args.LinkedLocationIDs
+	if locationIDs == nil {
+		locationIDs = []int64{}
+	}
+	for _, id := range locationIDs {
+		if id <= 0 {
+			return nil, fmt.Errorf("linked_location_ids must be positive integers")
+		}
+	}
+	linkedNPCIDsJSON, err := json.Marshal(npcIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to encode linked_npc_ids")
+	}
+	linkedLocationIDsJSON, err := json.Marshal(locationIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to encode linked_location_ids")
+	}
+	linkedNPCIDs, err := normalizeCampaignQuestLinkedIDs(string(linkedNPCIDsJSON), "linked_npc_ids")
+	if err != nil {
+		return nil, err
+	}
+	linkedLocationIDs, err := normalizeCampaignQuestLinkedIDs(string(linkedLocationIDsJSON), "linked_location_ids")
+	if err != nil {
+		return nil, err
+	}
+
+	now := time.Now().UTC().Format(time.RFC3339)
+	q, err := db.Client.CampaignQuest.Create().
+		SetCampaignID(ca.ID).
+		SetName(name).
+		SetDescription(args.Description).
+		SetStatus(status).
+		SetNotes(args.Notes).
+		SetObjectives(objectives).
+		SetRewards(args.Rewards).
+		SetDueDate(dueDate).
+		SetLinkedNpcIds(linkedNPCIDs).
+		SetLinkedLocationIds(linkedLocationIDs).
+		SetCreatedAt(now).
+		SetUpdatedAt(now).
+		Save(ctx)
+	if err != nil {
+		log.Printf("mcp: create_campaign_quest: %v", err)
+		return nil, fmt.Errorf("failed to create campaign quest")
+	}
+	return mcpQuestFromEnt(q, ca.Name), nil
+}
+
+func mcpDemoteOtherCurrentLocations(ctx context.Context, campaignID, exceptID int64) error {
+	upd := db.Client.CampaignLocationState.Update().
+		Where(
+			campaignlocationstate.CampaignID(campaignID),
+			campaignlocationstate.Relationship("current"),
+		).
+		SetRelationship("visited").
+		SetUpdatedAt(time.Now().UTC().Format(time.RFC3339))
+	if exceptID != 0 {
+		upd = upd.Where(campaignlocationstate.IDNEQ(exceptID))
+	}
+	_, err := upd.Save(ctx)
+	return err
+}
+
+func (h *MCPHandler) toolListCampaignLocations(ctx context.Context, userID int64, rawArgs json.RawMessage) (any, error) {
+	var args struct {
+		CampaignID   int64  `json:"campaign_id"`
+		Campaign     string `json:"campaign"`
+		Relationship string `json:"relationship"`
+		Limit        int    `json:"limit"`
+	}
+	if err := decodeMCPArgs(rawArgs, &args); err != nil {
+		return nil, err
+	}
+	relationship := strings.TrimSpace(args.Relationship)
+	if relationship != "" && !validCampaignLocationRelationship(relationship) {
+		return nil, fmt.Errorf("relationship must be current, visited, plan, quest, or other")
+	}
+	ids, names, err := h.mcpCampaignScope(ctx, userID, args.CampaignID, args.Campaign)
+	if err != nil {
+		return nil, err
+	}
+	if len(ids) == 0 {
+		return map[string]any{"locations": []mcpCampaignLocation{}, "count": 0}, nil
+	}
+	q := db.Client.CampaignLocationState.Query().
+		Where(campaignlocationstate.CampaignIDIn(ids...)).
+		WithLocation()
+	if relationship != "" {
+		q = q.Where(campaignlocationstate.Relationship(relationship))
+	}
+	rows, err := q.All(ctx)
+	if err != nil {
+		log.Printf("mcp: list_campaign_locations: %v", err)
+		return nil, fmt.Errorf("failed to query campaign locations")
+	}
+	items := make([]mcpCampaignLocation, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, mcpLocationFromState(row, names[row.CampaignID]))
+	}
+	multi := len(ids) > 1
+	sort.SliceStable(items, func(i, j int) bool {
+		if multi && items[i].CampaignID != items[j].CampaignID {
+			return items[i].CampaignID < items[j].CampaignID
+		}
+		ci, cj := items[i].Relationship == "current", items[j].Relationship == "current"
+		if ci != cj {
+			return ci
+		}
+		if items[i].UpdatedAt != items[j].UpdatedAt {
+			return items[i].UpdatedAt > items[j].UpdatedAt
+		}
+		return items[i].ID > items[j].ID
+	})
+	limit := clampMCPLimit(args.Limit)
+	if len(items) > limit {
+		items = items[:limit]
+	}
+	return map[string]any{
+		"locations": items,
+		"count":     len(items),
+	}, nil
+}
+
+func (h *MCPHandler) toolCreateCampaignLocation(ctx context.Context, userID int64, rawArgs json.RawMessage) (any, error) {
+	var args struct {
+		CampaignID   int64    `json:"campaign_id"`
+		Campaign     string   `json:"campaign"`
+		LocationID   int64    `json:"location_id"`
+		Name         string   `json:"name"`
+		Type         string   `json:"type"`
+		Description  string   `json:"description"`
+		ParentID     int64    `json:"parent_id"`
+		Latitude     *float64 `json:"latitude"`
+		Longitude    *float64 `json:"longitude"`
+		Relationship string   `json:"relationship"`
+		Notes        *string  `json:"notes"`
+	}
+	if err := decodeMCPArgs(rawArgs, &args); err != nil {
+		return nil, err
+	}
+	if args.CampaignID <= 0 && strings.TrimSpace(args.Campaign) == "" {
+		return nil, fmt.Errorf("provide either campaign_id or campaign")
+	}
+	ca, err := h.findOwnedCampaign(ctx, userID, args.CampaignID, args.Campaign)
+	if err != nil {
+		return nil, err
+	}
+	relationship := strings.TrimSpace(args.Relationship)
+	if relationship == "" {
+		relationship = "visited"
+	}
+	if !validCampaignLocationRelationship(relationship) {
+		return nil, fmt.Errorf("relationship must be current, visited, plan, quest, or other")
+	}
+	locType := strings.TrimSpace(args.Type)
+	if locType == "" {
+		locType = "region"
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+
+	var loc *ent.Location
+	if args.LocationID > 0 {
+		l, err := db.Client.Location.Get(ctx, args.LocationID)
+		if ent.IsNotFound(err) {
+			return nil, fmt.Errorf("location not found")
+		}
+		if err != nil {
+			log.Printf("mcp: create_campaign_location: %v", err)
+			return nil, fmt.Errorf("failed to query location")
+		}
+		if l.UserID != userID {
+			return nil, fmt.Errorf("location not found")
+		}
+		loc = l
+	} else {
+		name := strings.TrimSpace(args.Name)
+		if name == "" {
+			return nil, fmt.Errorf("location_id or name is required")
+		}
+		matches, err := db.Client.Location.Query().
+			Where(location.UserID(userID), location.NameEqualFold(name)).
+			Order(ent.Asc(location.FieldID)).
+			Limit(1).
+			All(ctx)
+		if err != nil {
+			log.Printf("mcp: create_campaign_location locations: %v", err)
+			return nil, fmt.Errorf("failed to query locations")
+		}
+		if len(matches) > 0 {
+			loc = matches[0]
+		} else {
+			if args.ParentID > 0 {
+				parent, err := db.Client.Location.Get(ctx, args.ParentID)
+				if ent.IsNotFound(err) {
+					return nil, fmt.Errorf("parent location not found")
+				}
+				if err != nil {
+					log.Printf("mcp: create_campaign_location parent: %v", err)
+					return nil, fmt.Errorf("failed to query parent location")
+				}
+				if parent.UserID != userID {
+					return nil, fmt.Errorf("parent location not found")
+				}
+			}
+			create := db.Client.Location.Create().
+				SetUserID(userID).
+				SetName(name).
+				SetType(locType).
+				SetDescription(args.Description).
+				SetCreatedAt(now)
+			if args.ParentID > 0 {
+				create.SetParentID(args.ParentID)
+			}
+			if args.Latitude != nil {
+				create.SetLatitude(*args.Latitude)
+			}
+			if args.Longitude != nil {
+				create.SetLongitude(*args.Longitude)
+			}
+			created, err := create.Save(ctx)
+			if err != nil {
+				log.Printf("mcp: create_campaign_location location: %v", err)
+				return nil, fmt.Errorf("failed to create location")
+			}
+			loc = created
+		}
+	}
+
+	existing, err := db.Client.CampaignLocationState.Query().
+		Where(
+			campaignlocationstate.CampaignID(ca.ID),
+			campaignlocationstate.LocationID(loc.ID),
+		).
+		Order(ent.Asc(campaignlocationstate.FieldID)).
+		Limit(1).
+		All(ctx)
+	if err != nil {
+		log.Printf("mcp: create_campaign_location state: %v", err)
+		return nil, fmt.Errorf("failed to query campaign locations")
+	}
+	var stateID int64
+	if len(existing) > 0 {
+		stateID = existing[0].ID
+		if relationship == "current" {
+			if err := mcpDemoteOtherCurrentLocations(ctx, ca.ID, stateID); err != nil {
+				log.Printf("mcp: create_campaign_location demote: %v", err)
+				return nil, fmt.Errorf("failed to update campaign locations")
+			}
+		}
+		upd := db.Client.CampaignLocationState.UpdateOneID(stateID).
+			SetRelationship(relationship).
+			SetUpdatedAt(now)
+		if args.Notes != nil {
+			upd.SetNotes(*args.Notes)
+		}
+		if _, err := upd.Save(ctx); err != nil {
+			log.Printf("mcp: create_campaign_location update: %v", err)
+			return nil, fmt.Errorf("failed to update campaign location")
+		}
+	} else {
+		if relationship == "current" {
+			if err := mcpDemoteOtherCurrentLocations(ctx, ca.ID, 0); err != nil {
+				log.Printf("mcp: create_campaign_location demote: %v", err)
+				return nil, fmt.Errorf("failed to update campaign locations")
+			}
+		}
+		notes := ""
+		if args.Notes != nil {
+			notes = *args.Notes
+		}
+		created, err := db.Client.CampaignLocationState.Create().
+			SetCampaignID(ca.ID).
+			SetLocationID(loc.ID).
+			SetRelationship(relationship).
+			SetNotes(notes).
+			SetCreatedAt(now).
+			SetUpdatedAt(now).
+			Save(ctx)
+		if err != nil {
+			log.Printf("mcp: create_campaign_location state: %v", err)
+			return nil, fmt.Errorf("failed to create campaign location")
+		}
+		stateID = created.ID
+	}
+
+	row, err := db.Client.CampaignLocationState.Query().
+		Where(campaignlocationstate.ID(stateID)).
+		WithLocation().
+		Only(ctx)
+	if err != nil {
+		log.Printf("mcp: create_campaign_location reload: %v", err)
+		return nil, fmt.Errorf("failed to load campaign location")
+	}
+	return mcpLocationFromState(row, ca.Name), nil
 }
 
 // ─── Compendium ───

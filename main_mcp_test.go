@@ -311,7 +311,7 @@ func TestMCPLifecycle(t *testing.T) {
 		t.Errorf("ping result = %s, want {}", env.Result)
 	}
 
-	// tools/list advertises the read-only tool surface.
+	// tools/list advertises the read and write tool surface.
 	_, env = mcpRPCCall(t, mcpTestToken, map[string]any{"jsonrpc": "2.0", "id": 4, "method": "tools/list"})
 	if env.Error != nil {
 		t.Fatalf("tools/list RPC error: %+v", env.Error)
@@ -339,7 +339,8 @@ func TestMCPLifecycle(t *testing.T) {
 	for _, want := range []string{
 		"list_characters", "get_character", "list_campaigns", "get_campaign",
 		"list_oneshot_adventures", "list_encounters", "list_combat_encounters",
-		"search_compendium",
+		"search_compendium", "list_campaign_quests", "create_campaign_quest",
+		"list_campaign_locations", "create_campaign_location",
 	} {
 		if !names[want] {
 			t.Errorf("tools/list missing %s", want)
@@ -696,5 +697,323 @@ func TestMCPToolsAndScoping(t *testing.T) {
 	t.Setenv("MCP_USER_ID", "not-a-number")
 	if _, isErr, text = mcpCallTool(t, mcpTestToken, "list_characters", map[string]any{}); !isErr || !strings.Contains(text, "MCP_USER_ID") {
 		t.Errorf("invalid MCP_USER_ID: isErr=%v text=%q", isErr, text)
+	}
+}
+
+func TestMCPWriteTools(t *testing.T) {
+	tc := newTestClient()
+	setupAdmin(t, tc)
+	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_USER_ID", "")
+
+	resp := tc.post("/api/campaigns", map[string]any{
+		"name": "MCP Write Campaign", "party_name": "MCP Write Party", "description": "write test campaign",
+	})
+	if resp.Code != http.StatusCreated {
+		t.Fatalf("create campaign: %d - %s", resp.Code, resp.Body.String())
+	}
+	var camp struct {
+		ID int64 `json:"id"`
+	}
+	readJSON(resp, &camp)
+
+	// Another user with a private campaign, to prove cross-user scoping.
+	res, err := db.DB.Exec(`INSERT INTO users(username, password, display_name, role) VALUES('mcp_write_other', 'x', 'Other', 'user')`)
+	if err != nil {
+		t.Fatalf("insert other user: %v", err)
+	}
+	otherUID, _ := res.LastInsertId()
+	res, err = db.DB.Exec(`INSERT INTO campaigns(name, user_id) VALUES('MCP Other Campaign', ?)`, otherUID)
+	if err != nil {
+		t.Fatalf("insert other campaign: %v", err)
+	}
+	otherCampID, _ := res.LastInsertId()
+
+	// ── create_campaign_quest (defaults, objectives, linked ids) ──
+	out, isErr, text := mcpCallTool(t, mcpTestToken, "create_campaign_quest", map[string]any{
+		"campaign_id":         camp.ID,
+		"name":                "Find the Sunstone",
+		"description":         "Retrieve the stolen relic",
+		"objectives":          []any{map[string]any{"text": "Search the ruins", "done": false}, map[string]any{"text": "Talk to the sage", "done": true}},
+		"rewards":             "100 gold",
+		"due_date":            "2026-12-31",
+		"linked_npc_ids":      []any{3},
+		"linked_location_ids": []any{4, 5},
+	})
+	if isErr {
+		t.Fatalf("create_campaign_quest error: %s", text)
+	}
+	questID := mcpNum(out["id"])
+	if questID <= 0 {
+		t.Fatalf("create_campaign_quest missing id: %+v", out)
+	}
+	if out["status"] != "open" {
+		t.Errorf("create_campaign_quest default status = %v, want open", out["status"])
+	}
+	if out["campaign_id"] != nil && mcpNum(out["campaign_id"]) != camp.ID {
+		t.Errorf("create_campaign_quest campaign_id = %v, want %d", out["campaign_id"], camp.ID)
+	}
+	if out["campaign_name"] != "MCP Write Campaign" {
+		t.Errorf("create_campaign_quest campaign_name = %v", out["campaign_name"])
+	}
+	objectives, ok := out["objectives"].([]any)
+	if !ok || len(objectives) != 2 {
+		t.Fatalf("create_campaign_quest objectives = %+v, want 2 decoded items", out["objectives"])
+	}
+	firstObj, _ := objectives[0].(map[string]any)
+	if firstObj["text"] != "Search the ruins" || firstObj["done"] != false {
+		t.Errorf("create_campaign_quest objective[0] = %+v", firstObj)
+	}
+	secondObj, _ := objectives[1].(map[string]any)
+	if secondObj["text"] != "Talk to the sage" || secondObj["done"] != true {
+		t.Errorf("create_campaign_quest objective[1] = %+v", secondObj)
+	}
+	npcIDs, ok := out["linked_npc_ids"].([]any)
+	if !ok || len(npcIDs) != 1 || mcpNum(npcIDs[0]) != 3 {
+		t.Errorf("create_campaign_quest linked_npc_ids = %+v", out["linked_npc_ids"])
+	}
+	locIDs, ok := out["linked_location_ids"].([]any)
+	if !ok || len(locIDs) != 2 || mcpNum(locIDs[0]) != 4 || mcpNum(locIDs[1]) != 5 {
+		t.Errorf("create_campaign_quest linked_location_ids = %+v", out["linked_location_ids"])
+	}
+	if out["due_date"] != "2026-12-31" {
+		t.Errorf("create_campaign_quest due_date = %v", out["due_date"])
+	}
+
+	// ── list_campaign_quests (by campaign_id, campaign name, status filter) ──
+	out, isErr, text = mcpCallTool(t, mcpTestToken, "list_campaign_quests", map[string]any{"campaign_id": camp.ID})
+	if isErr {
+		t.Fatalf("list_campaign_quests error: %s", text)
+	}
+	quests := mcpMapSlice(t, out["quests"])
+	foundQuest := false
+	for _, q := range quests {
+		if mcpNum(q["id"]) == questID {
+			foundQuest = true
+			if q["name"] != "Find the Sunstone" || q["status"] != "open" {
+				t.Errorf("unexpected quest summary: %+v", q)
+			}
+		}
+	}
+	if !foundQuest {
+		t.Errorf("list_campaign_quests missing quest %d: %+v", questID, quests)
+	}
+
+	out, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_quest", map[string]any{
+		"campaign": "MCP Write Campaign",
+		"name":     "Second Quest",
+		"status":   "in_progress",
+	})
+	if isErr {
+		t.Fatalf("create_campaign_quest by name error: %s", text)
+	}
+	secondQuestID := mcpNum(out["id"])
+	if out["status"] != "in_progress" {
+		t.Errorf("create_campaign_quest status = %v, want in_progress", out["status"])
+	}
+
+	out, isErr, text = mcpCallTool(t, mcpTestToken, "list_campaign_quests", map[string]any{"campaign": "MCP Write Campaign", "status": "in_progress"})
+	if isErr {
+		t.Fatalf("list_campaign_quests status filter error: %s", text)
+	}
+	filtered := mcpMapSlice(t, out["quests"])
+	if len(filtered) != 1 || mcpNum(filtered[0]["id"]) != secondQuestID {
+		t.Errorf("list_campaign_quests status filter = %+v, want only quest %d", filtered, secondQuestID)
+	}
+
+	out, isErr, text = mcpCallTool(t, mcpTestToken, "list_campaign_quests", map[string]any{})
+	if isErr {
+		t.Fatalf("list_campaign_quests all campaigns error: %s", text)
+	}
+	allQuests := mcpMapSlice(t, out["quests"])
+	foundAcross := false
+	for _, q := range allQuests {
+		if mcpNum(q["id"]) == questID {
+			foundAcross = true
+		}
+	}
+	if !foundAcross {
+		t.Errorf("list_campaign_quests all campaigns missing quest %d: %+v", questID, allQuests)
+	}
+
+	// Validation and scoping errors.
+	if _, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_quest", map[string]any{
+		"campaign_id": camp.ID, "name": "Bad Status", "status": "bogus",
+	}); !isErr || !strings.Contains(text, "status must be") {
+		t.Errorf("create_campaign_quest invalid status: isErr=%v text=%q", isErr, text)
+	}
+	if _, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_quest", map[string]any{
+		"campaign_id": camp.ID, "name": "   ",
+	}); !isErr || !strings.Contains(text, "name is required") {
+		t.Errorf("create_campaign_quest missing name: isErr=%v text=%q", isErr, text)
+	}
+	if _, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_quest", map[string]any{
+		"campaign_id": camp.ID, "name": "Bad Objectives", "objectives": `[{"done":true}]`,
+	}); !isErr || !strings.Contains(text, "objectives must be") {
+		t.Errorf("create_campaign_quest bad objectives: isErr=%v text=%q", isErr, text)
+	}
+	if _, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_quest", map[string]any{"name": "No Campaign"}); !isErr || !strings.Contains(text, "provide either campaign_id or campaign") {
+		t.Errorf("create_campaign_quest missing campaign: isErr=%v text=%q", isErr, text)
+	}
+	if _, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_quest", map[string]any{
+		"campaign_id": 99999999, "name": "Unknown Campaign Quest",
+	}); !isErr || !strings.Contains(text, "not found") {
+		t.Errorf("create_campaign_quest unknown campaign: isErr=%v text=%q", isErr, text)
+	}
+	if _, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_quest", map[string]any{
+		"campaign_id": otherCampID, "name": "Cross-user Quest",
+	}); !isErr || !strings.Contains(text, "not found") {
+		t.Errorf("create_campaign_quest other-user campaign: isErr=%v text=%q", isErr, text)
+	}
+	if _, isErr, text = mcpCallTool(t, mcpTestToken, "list_campaign_quests", map[string]any{
+		"campaign_id": otherCampID,
+	}); !isErr || !strings.Contains(text, "not found") {
+		t.Errorf("list_campaign_quests other-user campaign: isErr=%v text=%q", isErr, text)
+	}
+
+	// ── create_campaign_location by name creates location + state ──
+	out, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_location", map[string]any{
+		"campaign_id": camp.ID,
+		"name":        "MCP Test Tavern",
+		"type":        "building",
+		"description": "A cosy tavern",
+		"latitude":    12.5,
+		"longitude":   -3.25,
+	})
+	if isErr {
+		t.Fatalf("create_campaign_location error: %s", text)
+	}
+	tavernStateID := mcpNum(out["id"])
+	tavernLocationID := mcpNum(out["location_id"])
+	if tavernStateID <= 0 || tavernLocationID <= 0 {
+		t.Fatalf("create_campaign_location missing ids: %+v", out)
+	}
+	if out["relationship"] != "visited" {
+		t.Errorf("create_campaign_location default relationship = %v, want visited", out["relationship"])
+	}
+	if out["location_name"] != "MCP Test Tavern" || out["location_type"] != "building" || out["description"] != "A cosy tavern" {
+		t.Errorf("unexpected created location details: %+v", out)
+	}
+	if out["campaign_name"] != "MCP Write Campaign" {
+		t.Errorf("create_campaign_location campaign_name = %v", out["campaign_name"])
+	}
+	if out["latitude"] != 12.5 || out["longitude"] != -3.25 {
+		t.Errorf("create_campaign_location coordinates = %v,%v", out["latitude"], out["longitude"])
+	}
+
+	// Repeat by the same name reuses the existing location and state row.
+	out, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_location", map[string]any{
+		"campaign_id":  camp.ID,
+		"name":         "MCP Test Tavern",
+		"relationship": "visited",
+		"notes":        "Back again",
+	})
+	if isErr {
+		t.Fatalf("create_campaign_location repeat error: %s", text)
+	}
+	if mcpNum(out["location_id"]) != tavernLocationID {
+		t.Errorf("create_campaign_location reused location_id = %v, want %d", out["location_id"], tavernLocationID)
+	}
+	if mcpNum(out["id"]) != tavernStateID {
+		t.Errorf("create_campaign_location reused state id = %v, want %d", out["id"], tavernStateID)
+	}
+	if out["notes"] != "Back again" {
+		t.Errorf("create_campaign_location notes = %v", out["notes"])
+	}
+
+	// A second location marked current, then the tavern marked current demotes it.
+	out, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_location", map[string]any{
+		"campaign_id":  camp.ID,
+		"name":         "MCP Test Castle",
+		"relationship": "current",
+	})
+	if isErr {
+		t.Fatalf("create_campaign_location castle error: %s", text)
+	}
+	castleStateID := mcpNum(out["id"])
+	castleLocationID := mcpNum(out["location_id"])
+	if out["relationship"] != "current" {
+		t.Errorf("create_campaign_location castle relationship = %v, want current", out["relationship"])
+	}
+
+	out, isErr, text = mcpCallTool(t, mcpTestToken, "list_campaign_locations", map[string]any{
+		"campaign_id":  camp.ID,
+		"relationship": "current",
+	})
+	if isErr {
+		t.Fatalf("list_campaign_locations relationship filter error: %s", text)
+	}
+	current := mcpMapSlice(t, out["locations"])
+	if len(current) != 1 || mcpNum(current[0]["id"]) != castleStateID {
+		t.Errorf("list_campaign_locations current = %+v, want only castle %d", current, castleStateID)
+	}
+
+	out, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_location", map[string]any{
+		"campaign_id":  camp.ID,
+		"name":         "MCP Test Tavern",
+		"relationship": "current",
+	})
+	if isErr {
+		t.Fatalf("create_campaign_location tavern current error: %s", text)
+	}
+	if out["relationship"] != "current" {
+		t.Errorf("create_campaign_location tavern current relationship = %v", out["relationship"])
+	}
+
+	out, isErr, text = mcpCallTool(t, mcpTestToken, "list_campaign_locations", map[string]any{"campaign": "MCP Write Campaign"})
+	if isErr {
+		t.Fatalf("list_campaign_locations error: %s", text)
+	}
+	locs := mcpMapSlice(t, out["locations"])
+	seenTavern, seenCastle := false, false
+	for _, l := range locs {
+		switch mcpNum(l["id"]) {
+		case tavernStateID:
+			seenTavern = true
+			if l["relationship"] != "current" {
+				t.Errorf("tavern relationship = %v, want current", l["relationship"])
+			}
+		case castleStateID:
+			seenCastle = true
+			if l["relationship"] != "visited" {
+				t.Errorf("castle relationship = %v, want visited after demotion", l["relationship"])
+			}
+			if mcpNum(l["location_id"]) != castleLocationID {
+				t.Errorf("castle location_id = %v, want %d", l["location_id"], castleLocationID)
+			}
+		}
+	}
+	if !seenTavern || !seenCastle {
+		t.Errorf("list_campaign_locations missing entries: %+v", locs)
+	}
+	if len(locs) < 2 || mcpNum(locs[0]["id"]) != tavernStateID {
+		t.Errorf("list_campaign_locations should sort current first: %+v", locs)
+	}
+
+	// Validation and scoping errors.
+	if _, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_location", map[string]any{
+		"campaign_id": camp.ID, "name": "Bad Relationship", "relationship": "nowhere",
+	}); !isErr || !strings.Contains(text, "relationship must be") {
+		t.Errorf("create_campaign_location invalid relationship: isErr=%v text=%q", isErr, text)
+	}
+	if _, isErr, text = mcpCallTool(t, mcpTestToken, "list_campaign_locations", map[string]any{
+		"campaign_id": camp.ID, "relationship": "nowhere",
+	}); !isErr || !strings.Contains(text, "relationship must be") {
+		t.Errorf("list_campaign_locations invalid relationship: isErr=%v text=%q", isErr, text)
+	}
+	if _, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_location", map[string]any{
+		"campaign_id": otherCampID, "name": "Cross-user Place",
+	}); !isErr || !strings.Contains(text, "not found") {
+		t.Errorf("create_campaign_location other-user campaign: isErr=%v text=%q", isErr, text)
+	}
+	if _, isErr, text = mcpCallTool(t, mcpTestToken, "list_campaign_locations", map[string]any{
+		"campaign_id": otherCampID,
+	}); !isErr || !strings.Contains(text, "not found") {
+		t.Errorf("list_campaign_locations other-user campaign: isErr=%v text=%q", isErr, text)
+	}
+	if _, isErr, text = mcpCallTool(t, mcpTestToken, "create_campaign_location", map[string]any{
+		"campaign_id": camp.ID,
+	}); !isErr || !strings.Contains(text, "location_id or name is required") {
+		t.Errorf("create_campaign_location missing location: isErr=%v text=%q", isErr, text)
 	}
 }
