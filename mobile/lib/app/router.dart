@@ -17,6 +17,7 @@ import '../features/onboarding/onboarding_screen.dart';
 import '../features/overview/overview_screen.dart';
 import '../features/rules/rules_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/tv/tv_gate.dart';
 
 // Refresh listenable that rebuilds GoRouter when auth state changes.
 class AuthRefresh extends ChangeNotifier {
@@ -38,6 +39,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       final auth = ref.read(authControllerProvider);
 
       final loc = state.matchedLocation;
+      // Android TV has its own full-screen auth gate and never enters the
+      // phone shell/onboarding redirects.
+      if (loc == '/tv' || loc.startsWith('/tv/')) return null;
       final isOnboarding = loc.startsWith('/onboarding');
       final isAuthRoute = isOnboarding;
 
@@ -55,6 +59,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(path: '/tv', builder: (c, s) => const TvGate()),
       GoRoute(
         path: '/ink',
         builder: (c, s) {
