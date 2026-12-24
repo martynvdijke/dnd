@@ -1,7 +1,6 @@
 // @ts-nocheck — legacy monolith being split into modules, pre-existing type errors
 import { expose } from './lib/expose';
 import { renderMarkdown } from './lib/markdown';
-import L from 'leaflet';
 import * as bootstrap from 'bootstrap';
 expose('bootstrap', bootstrap);
 import { showView, setCurrentView, getCurrentView } from './navigation';
@@ -41,7 +40,7 @@ import './share';
 import './character-sheet';
 import './selection';
 import './session-mode';
-import { currentUser, currentChar, currentTab, allLocations, allNPCs, currentCampaign, setCurrentChar, setCurrentTab, setAllLocations, setAllNPCs, setCurrentCampaign } from './lib/state';
+import { currentUser, currentChar, currentTab, allLocations, allNPCs, setCurrentChar, setCurrentTab, setAllLocations, setAllNPCs, setCurrentCampaign } from './lib/state';
 
 // Expose API helper globally for E2E tests (window.api check)
 expose('api', api);
@@ -132,22 +131,6 @@ async function openChar(id: number, tab?: string) {
   }
 }
 expose('openChar', openChar);
-
-// ─── Campaign / Character switching ───
-
-expose('switchCampaign', function () {
-  (window as any).loadCampaignPicker();
-});
-
-expose('switchCharacter', function () {
-  if (!currentCampaign) {
-    (window as any).loadCampaignPicker();
-    return;
-  }
-  (window as any).loadCharacterPicker(currentCampaign.id);
-});
-
-expose('getCurrentCampaign', () => currentCampaign);
 
 // ─── D3 Force Graph / Graph / Analytics → extracted to ts/app/graph-analytics.ts ───
 import './app/graph-analytics';

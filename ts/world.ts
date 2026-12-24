@@ -5,7 +5,7 @@ import { expose } from './lib/expose';
 import { currentCampaign } from './lib/state';
 import { FilePicker } from './file-picker';
 import { WORLD_BOUNDS, WORLD_MAP_NAME, findWorldMap, parchmentDataUrl } from './lib/fantasy-map';
-import L from 'leaflet';
+import { loadLeaflet } from './lib/leaflet';
 
 let worldMap: any = null;
 let worldOverlay: any = null;
@@ -15,11 +15,11 @@ function getCampaignId(): number | null {
   return (currentCampaign as any)?.id ?? null;
 }
 
-function worldBounds(): any {
+function worldBounds(L: any): any {
   return L.latLngBounds(WORLD_BOUNDS as any);
 }
 
-function initWorldMap(): void {
+function initWorldMap(L: any): void {
   const c = document.getElementById('worldMapContainer');
   if (!c) return;
   // worldContent is re-rendered on every visit, so drop the stale map/container.
@@ -28,14 +28,14 @@ function initWorldMap(): void {
     center: [0, 0], zoom: 0,
     crs: L.CRS.Simple,
     attributionControl: false,
-    maxBounds: worldBounds().pad(0.25),
+    maxBounds: worldBounds(L).pad(0.25),
     minZoom: -2, maxZoom: 4, zoomSnap: 0.25,
   } as any);
   setTimeout(() => worldMap.invalidateSize(), 200);
 }
 
 /** Draw the DM's uploaded map, or a generated parchment when there is none. */
-function setBasemap(imageUrl: string | null): void {
+function setBasemap(L: any, imageUrl: string | null): void {
   if (!worldMap) return;
   if (worldOverlay) { worldMap.removeLayer(worldOverlay); worldOverlay = null; }
   const src = imageUrl || parchmentDataUrl();
@@ -98,8 +98,12 @@ export async function showWorld(): Promise<void> {
     (window as any).__worldLocs = locs;
     (window as any).__worldEvents = tl;
 
-    initWorldMap();
-    setBasemap(mapImage);
+    const L = await loadLeaflet();
+    // The user may have navigated away while the Leaflet chunk was loading.
+    if (!document.getElementById('worldMapContainer')) return;
+    initWorldMap(L);
+    if (!worldMap) return;
+    setBasemap(L, mapImage);
     clearMarkers();
     withCoords.forEach((l: any) => {
       const m = L.circleMarker([l.latitude, l.longitude], { radius: 8, fillColor: '#8b0000', color: '#fff', weight: 2, fillOpacity: 0.9 }).addTo(worldMap);
@@ -110,7 +114,7 @@ export async function showWorld(): Promise<void> {
     if (withCoords.length) {
       try { worldMap.fitBounds(L.featureGroup(worldMarkers).getBounds().pad(0.15), { maxZoom: 2 }); } catch {}
     } else {
-      worldMap.fitBounds(worldBounds());
+      worldMap.fitBounds(worldBounds(L));
     }
   } catch (e: any) {
     el.innerHTML = `<div class="alert alert-danger">${esc(e.message)}</div>`;

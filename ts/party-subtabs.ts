@@ -6,7 +6,7 @@ import { api } from './lib/api';
 import { currentCampaign } from './lib/state';
 import { FilePicker } from './file-picker';
 import { findWorldMap, WORLD_MAP_NAME } from './lib/fantasy-map';
-import * as d3 from 'd3';
+import { loadLeaflet } from './lib/leaflet';
 
 const PARTY_TABS = ['overview', 'hub', 'locations', 'npcs', 'sessions', 'quests', 'graph', 'analytics'];
 const TAB_LABELS: Record<string, string> = {
@@ -1001,7 +1001,7 @@ export async function renderPartyLocations(): Promise<void> {
     (charHistory || '<p class="text-muted">No locations recorded.</p>');
   if (withCoords.length) {
     try {
-      const L: any = (await import('leaflet')).default || (window as any).L;
+      const L: any = await loadLeaflet();
       if (L && typeof L.map === 'function') {
         const map = L.map('partyLocationMap').setView([withCoords[0].lat, withCoords[0].lng], 5);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
@@ -1703,6 +1703,16 @@ export async function renderPartyGraph(): Promise<void> {
   });
   content.innerHTML = `<h5>Campaign Graph</h5><div id="partyGraphSvg"></div>`;
   if (!nodes.length) { content.innerHTML += '<p class="text-muted">Nothing to graph yet.</p>'; return; }
+  let d3: any;
+  try {
+    d3 = await import('d3');
+  } catch (e) {
+    console.warn('d3 load failed', e);
+    content.innerHTML = `<h5>Campaign Graph</h5><div class="alert alert-warning" role="alert">Could not load the graph library. Please try again.</div>`;
+    return;
+  }
+  // The user may have switched tabs while the graph library was loading.
+  if (!document.getElementById('partyGraphSvg')) return;
   const width = Math.min(900, (document.getElementById('partyContent')?.clientWidth || 800) - 20);
   const height = 420;
   const svg = d3.select('#partyGraphSvg').append('svg').attr('width', width).attr('height', height);

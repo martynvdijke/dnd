@@ -3,7 +3,7 @@ import { expose } from '../lib/expose';
 import { currentChar, allLocations, setAllLocations } from '../lib/state';
 import { esc, attrEscape, showModal, hideModal, toast , confirmDialog} from '../lib/dom';
 import { api } from '../lib/api';
-import L from 'leaflet';
+import { loadLeaflet } from '../lib/leaflet';
 
 // ─── Locations ───
 
@@ -11,8 +11,9 @@ let locationMap: any = null;
 let locationMarkers: any[] = [];
 let pickMarker: any = null;
 let editingLocId: number | null = null;
+let locationLeaflet: any = null;
 
-function initLocationMap() {
+function initLocationMap(L: any) {
   const container = document.getElementById('locMapContainer');
   if (!container || locationMap) return;
   locationMap = L.map('locMapContainer', {
@@ -27,7 +28,7 @@ function initLocationMap() {
 
 function clearLocationMarkers() {
   if (locationMarkers.length) {
-    locationMarkers.forEach(m => locationMap.removeLayer(m));
+    locationMarkers.forEach(m => locationMap?.removeLayer(m));
     locationMarkers = [];
   }
 }
@@ -35,7 +36,10 @@ function clearLocationMarkers() {
 async function renderLocations() {
   const sidebar = document.getElementById('locSidebar');
   if (!sidebar) return;
-  initLocationMap();
+  const L = await loadLeaflet();
+  locationLeaflet = L;
+  if (!document.getElementById('locSidebar')) return;
+  initLocationMap(L);
   try {
     const links = await api('GET', `/api/characters/${currentChar.id}/locations`);
     if (!document.getElementById('locSidebar') || document.getElementById('locationList')) return;
@@ -128,7 +132,7 @@ expose('renderLocations', renderLocations);
 function getLocSidebar(): HTMLElement { return document.getElementById('locSidebar')!; }
 
 expose('flyToLocation', function (lat: number | null, lng: number | null, activeId: string) {
-  if (lat != null && lng != null) {
+  if (lat != null && lng != null && locationMap) {
     locationMap.setView([lat, lng], 8, { animate: true });
   }
   getLocSidebar().querySelectorAll('.loc-item').forEach(el => el.classList.remove('loc-active'));
@@ -288,9 +292,13 @@ expose('deleteLocation', async function (locId: number) {
   toast('Location deleted');
 });
 
-expose('pickFromMap', function (mode: string) {
+expose('pickFromMap', async function (mode: string) {
   hideModal();
   toast('Click on the map to place a pin', false);
+  const L = locationLeaflet || await loadLeaflet();
+  locationLeaflet = L;
+  initLocationMap(L);
+  if (!locationMap) return;
   if (pickMarker) locationMap.removeLayer(pickMarker);
   locationMap.once('click', function (e: any) {
     const lat = e.latlng.lat.toFixed(5);

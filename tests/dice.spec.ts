@@ -2,6 +2,9 @@ import { test, expect } from './fixtures.js';
 import { ensureNavOpen, waitLoadingDone, clickNavItem, login, NAV_TIMEOUT } from './helpers.js';
 
 test.describe('Dice rolling', () => {
+  // The crit test mocks /api/roll via page.route; service workers bypass
+  // Playwright route interception, which made the mock flaky.
+  test.use({ serviceWorkers: 'block' });
   test.beforeEach(async ({ page }) => {
     await login(page);
   });
