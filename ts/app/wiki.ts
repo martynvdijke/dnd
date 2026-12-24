@@ -39,7 +39,7 @@ expose('showWiki', async function (campaignId?: number) {
 
     let sidebarHtml = '<div class="list-group list-group-flush">';
     for (const p of rootPages) {
-      sidebarHtml += `<a href="#" class="list-group-item list-group-item-action py-1" onclick="loadWikiPage(${p.id});if(window.innerWidth<768){const o=document.getElementById('wikiOffcanvas');if(o){bootstrap.Offcanvas.getInstance(o)?.hide()}}">${attrEscape(p.title)}</a>
+      sidebarHtml += `<a href="#" class="list-group-item list-group-item-action py-1" onclick="loadWikiPage(${p.id});if(window.innerWidth<768){const o=document.getElementById('wikiOffcanvas');if(o){bootstrap.Offcanvas.getInstance(o)?.hide()}};return false">${attrEscape(p.title)}</a>
         ${buildWikiChildren(p.id, childMap, 1)}`;
     }
     sidebarHtml += '</div>';
@@ -99,7 +99,7 @@ function buildWikiChildren(parentId: number, childMap: Record<number, any[]>, de
   if (!children.length) return '';
   const pad = depth * 16;
   return children.map((c: any) =>
-    `<a href="#" class="list-group-item list-group-item-action py-1 ps-${3 + depth}" style="padding-left:${pad + 16}px!important;font-size:0.9rem" onclick="loadWikiPage(${c.id});if(window.innerWidth<768){const o=document.getElementById('wikiOffcanvas');if(o){bootstrap.Offcanvas.getInstance(o)?.hide()}}">↳ ${attrEscape(c.title)}</a>
+    `<a href="#" class="list-group-item list-group-item-action py-1 ps-${3 + depth}" style="padding-left:${pad + 16}px!important;font-size:0.9rem" onclick="loadWikiPage(${c.id});if(window.innerWidth<768){const o=document.getElementById('wikiOffcanvas');if(o){bootstrap.Offcanvas.getInstance(o)?.hide()}};return false">↳ ${attrEscape(c.title)}</a>
     ${buildWikiChildren(c.id, childMap, depth + 1)}`
   ).join('');
 }

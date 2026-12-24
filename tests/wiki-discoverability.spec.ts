@@ -101,6 +101,43 @@ test.describe('Wiki discoverability', () => {
     );
     await expect(page.locator('#wikiContent')).toContainText(pageTitle, { timeout: NAV_TIMEOUT });
     await expect(sheet).toBeHidden({ timeout: NAV_TIMEOUT });
+
+    // Opening a page from the mobile Pages offcanvas must keep the wiki view
+    // active (the sidebar page link is an <a href="#">).
+    await page.locator('#wikiPageContent [onclick^="toggleWikiSidebar()"]').click();
+    const offcanvas = page.locator('#wikiOffcanvas');
+    await expect(offcanvas).toHaveClass(/show/, { timeout: NAV_TIMEOUT });
+    await offcanvas.locator('.list-group-item').filter({ hasText: pageTitle }).click();
+    await expect(page.locator('#wikiView')).toBeVisible({ timeout: NAV_TIMEOUT });
+    await expect(page).toHaveURL(/#\/wiki/, { timeout: NAV_TIMEOUT });
+    await expect(page.locator('#wikiPageContent .wiki-content')).toContainText(
+      pageTitle,
+      { timeout: NAV_TIMEOUT },
+    );
+  });
+
+  test('clicking a wiki page link keeps the wiki view active', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const suffix = uniqueSuffix();
+    const campName = `WikiPageClick-${suffix}`;
+    const pageTitle = `Linked Page ${suffix}`;
+    const marker = `WikiPageMarker${Date.now()}`;
+
+    const campaignId = await seedCampaign(page, campName);
+    await seedWikiPage(page, campaignId, pageTitle, `# ${pageTitle}\n\n${marker} content.`);
+    await page.evaluate((id) => (window as any).selectCampaign(id), campaignId);
+    await expect(page.locator('#partyView')).toBeVisible({ timeout: NAV_TIMEOUT });
+
+    await page.locator('[data-testid="nav-wiki"]').click();
+    await expect(page.locator('#wikiView')).toBeVisible({ timeout: NAV_TIMEOUT });
+    await page.locator('.col-md-3 .list-group-item').filter({ hasText: pageTitle }).click();
+
+    await expect(page.locator('#wikiView')).toBeVisible({ timeout: NAV_TIMEOUT });
+    await expect(page).toHaveURL(/#\/wiki/, { timeout: NAV_TIMEOUT });
+    await expect(page.locator('#wikiPageContent .wiki-content')).toContainText(marker, {
+      timeout: NAV_TIMEOUT,
+    });
+    await expect(page.locator('#wikiPageContent h3')).toContainText(pageTitle);
   });
 
   test('deep link #/wiki renders wiki content on cold load and reload', async ({ page }) => {
