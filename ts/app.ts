@@ -77,7 +77,14 @@ expose('navigateSearchResult', function (type: string, id: number, name: string)
       return;
     }
     case 'item': showView('oneshot'); return;
-    case 'wiki': showView('wiki'); return;
+    case 'wiki': {
+      // Open the wiki view, then load the matched page once its sidebar/render
+      // has settled. Use optional chaining because @ts-nocheck legacy file.
+      Promise.resolve((window as any).showWiki?.())
+        .then(() => (window as any).loadWikiPage?.(id))
+        .catch(() => {});
+      return;
+    }
     case 'timeline': showView('timeline'); return;
     case 'knowledge': showView('knowledge'); return;
     case 'recap': showView('recaps'); return;

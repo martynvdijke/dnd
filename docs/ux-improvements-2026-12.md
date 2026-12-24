@@ -29,10 +29,16 @@ confirm-dialog parity.
 Implemented in the follow-up self-hosted-assets batch: P2 self-hosted shell
 assets (Bootstrap, FontAwesome, Leaflet, HTMX, SortableJS and PDF.js — no
 runtime CDN dependencies remain), Shared Links copy/expiry polish, and a
-dynamic README release badge. Leaflet and D3 now load lazily in named chunks
-(off the initial app bundle) with the duplicate campaign/character global
-registrations removed. Still open: full route-level code splitting, i18n
-finish-or-hide, remaining helper dedupe, and the feature opportunities below.
+dynamic README release badge. Leaflet and D3 load lazily in named chunks
+(off the initial app bundle).
+
+Implemented in the wiki-discoverability batch: Campaign Wiki is reachable from
+the desktop sidebar/top nav and the mobile More sheet, `#/wiki` deep links
+auto-render, wiki pages scope to the active campaign, and the wiki view uses the
+design-system page header. Removed the duplicate `openChar` global registration
+so character deep-link tabs and hash updates work. Still open: full route-level
+code splitting, i18n finish-or-hide, API-token/logout helper dedupe, and the
+feature opportunities below.
 
 ## Remaining UI/UX fixes (this sweep)
 
@@ -85,7 +91,7 @@ finish-or-hide, remaining helper dedupe, and the feature opportunities below.
 - Self-host the login/setup/reset/admin shell assets (currently CDN-dependent
   precisely on the page an offline/PWA user needs).
 - Route-level code splitting for the view modules (d3/leaflet are now lazy-loaded).
-- Deduplicate remaining helpers (API-token bootstrap, logout, character switch).
+- Deduplicate remaining helpers (API-token bootstrap, logout).
 - Refresh the README version badge.
 
 ## Feature opportunities
@@ -94,9 +100,9 @@ finish-or-hide, remaining helper dedupe, and the feature opportunities below.
   Overview checklist for new users.
 - **Surface the registry** — show cross-entity links/backlinks and universal
   search filters on every entity page; today the 18-type registry is invisible.
-- **Retire or surface dead features** — Wiki has no nav entry (only `#/wiki`
-  or global search), Single Encounter and Battlemap have buried entry points,
-  the TRMNL admin tab and PWA install prompt need discoverable placement.
+- **Retire or surface dead features** — Single Encounter and Battlemap have
+  buried entry points, the TRMNL admin tab and PWA install prompt need
+  discoverable placement.
 - **Rich Shared Links view** — expiry, copy/email actions, link context, and
   filters in the new shared view.
 - **Unified Settings surface** — theme, language, e-ink, linked accounts, API
