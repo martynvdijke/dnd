@@ -1,3 +1,10 @@
+# [3.23.0](https://github.com/martynvdijke/dnd/compare/v3.22.0...v3.23.0) (2026-12-24)
+
+
+### Features
+
+* **mcp:** add campaign quest and location tools ([#320](https://github.com/martynvdijke/dnd/issues/320)) ([6385107](https://github.com/martynvdijke/dnd/commit/6385107ac6fb5aadd7764034264c0a9a9b958400))
+
 # [3.22.0](https://github.com/martynvdijke/dnd/compare/v3.21.0...v3.22.0) (2026-12-24)
 
 
