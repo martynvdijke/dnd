@@ -1,3 +1,10 @@
+# [3.19.0](https://github.com/martynvdijke/dnd/compare/v3.18.0...v3.19.0) (2026-12-24)
+
+
+### Features
+
+* **web:** self-host frontend assets and polish shared links ([#310](https://github.com/martynvdijke/dnd/issues/310)) ([6e5ab1b](https://github.com/martynvdijke/dnd/commit/6e5ab1b48d2e40177d4ae3d5c2ff81082f54ec7f))
+
 # [3.18.0](https://github.com/martynvdijke/dnd/compare/v3.17.1...v3.18.0) (2026-12-23)
 
 
