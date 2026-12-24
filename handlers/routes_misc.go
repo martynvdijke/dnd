@@ -27,6 +27,14 @@ func RegisterPublicRoutes(r *gin.Engine) {
 	r.GET("/api/auth/oidc/callback", OIDCCallback)
 	r.GET("/api/auth/oidc/logout", OIDCLogout)
 	r.POST("/api/auth/mobile/exchange", MobileAuthExchange)
+	// 6-character device pairing: public JSON start/poll plus the signed-in
+	// approval page and its CSRF-protected forms (registered before static
+	// and SPA fallbacks).
+	r.POST("/auth/device/start", DeviceAuthStart)
+	r.POST("/auth/device/poll", DeviceAuthPoll)
+	r.GET("/auth/device", DeviceApprovalPage)
+	r.POST("/auth/device/approve", DeviceApprove)
+	r.POST("/auth/device/deny", DeviceDeny)
 	r.GET("/api/share/:token", GetSharedEntity)
 	r.GET("/share/:token", GetSharedPage)
 	r.GET("/invite/:token", InviteAcceptPage)
