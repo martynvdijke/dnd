@@ -58,8 +58,8 @@ const SEARCH_TYPES: SearchTypeDef[] = [
   { key: 'recap',       label: 'Recaps',      icon: 'fa-feather' },
   { key: 'timeline',    label: 'Timeline',    icon: 'fa-timeline' },
   { key: 'knowledge',   label: 'Knowledge',   icon: 'fa-lightbulb' },
-  { key: 'item',        label: 'Items',       icon: 'fa-backpack' },
-  { key: 'compendium',  label: 'Compendium',  icon: 'fa-spell-book' },
+  { key: 'item',        label: 'Items',       icon: 'fa-suitcase' },
+  { key: 'compendium',  label: 'Compendium',  icon: 'fa-book' },
 ];
 
 // Icon lookup for search results; keyed by singular entity_type.

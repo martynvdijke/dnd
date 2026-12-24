@@ -36,7 +36,7 @@ expose('showCombatTracker', async function (): Promise<void> {
       api<unknown[]>('GET', '/api/campaigns'),
     ]);
     if (!entries.length) {
-      el.innerHTML = '<div class="empty-state"><i class="fa-solid fa-swords fa-3x mb-2 d-block text-muted"></i><p class="fw-bold">No Combatants</p><p class="small text-muted">Add combat entries from a character sheet or create them here.</p><button class="btn btn-gold btn-sm mt-2" onclick="showAddCombatEntry()"><i class="fa-solid fa-plus me-1"></i>Add Combatant</button></div><div data-testid="combat-log" id="combatLogPanel"></div>';
+      el.innerHTML = '<div class="empty-state"><i class="fa-solid fa-burst fa-3x mb-2 d-block text-muted"></i><p class="fw-bold">No Combatants</p><p class="small text-muted">Add combat entries from a character sheet or create them here.</p><button class="btn btn-gold btn-sm mt-2" onclick="showAddCombatEntry()"><i class="fa-solid fa-plus me-1"></i>Add Combatant</button></div><div data-testid="combat-log" id="combatLogPanel"></div>';
       await refreshCombatLog();
       return;
     }

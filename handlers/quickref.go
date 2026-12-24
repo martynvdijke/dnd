@@ -205,7 +205,7 @@ var quickRefSections = []quickRefSectionDef{
 		key: "combat-options",
 		section: QuickRefSection{
 			Title: "Combat Options",
-			Icon:  "fa-swords",
+			Icon:  "fa-burst",
 			Entries: []QuickRefEntry{
 				{"Opportunity Attack", "Use your reaction to make one melee attack against a creature you can see that leaves your reach. Avoided by Disengage or teleport.", "PHB p.195"},
 				{"Grapple", "Special melee attack using an Attack action. Athletics check vs target's Athletics or Acrobatics. Target must be no more than one size larger. Success reduces target's speed to 0.", "PHB p.195"},

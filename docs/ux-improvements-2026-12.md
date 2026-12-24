@@ -32,13 +32,12 @@ runtime CDN dependencies remain), Shared Links copy/expiry polish, and a
 dynamic README release badge. Leaflet and D3 load lazily in named chunks
 (off the initial app bundle).
 
-Implemented in the wiki-discoverability batch: Campaign Wiki is reachable from
-the desktop sidebar/top nav and the mobile More sheet, `#/wiki` deep links
-auto-render, wiki pages scope to the active campaign, and the wiki view uses the
-design-system page header. Removed the duplicate `openChar` global registration
-so character deep-link tabs and hash updates work. Still open: full route-level
-code splitting, i18n finish-or-hide, API-token/logout helper dedupe, and the
-feature opportunities below.
+Implemented in the FontAwesome Free icon-fix batch: every undefined Pro-only
+icon token (including the missing combat icon, `fa-swords` → `fa-burst`) is
+replaced with a Free equivalent across templates, TS and tests, guarded by
+`ts/lib/icons.test.ts` against the self-hosted vendor CSS. Still open: full
+route-level code splitting, i18n finish-or-hide, API-token/logout helper
+dedupe, and the feature opportunities below.
 
 ## Remaining UI/UX fixes (this sweep)
 

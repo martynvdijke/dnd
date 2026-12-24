@@ -213,7 +213,7 @@ export function showMoreNav(): void {
       <button class="btn btn-outline-primary w-100 text-start" onclick="showSearchOverlay();closeBottomSheet()"><i class="fa-solid fa-magnifying-glass me-2" aria-hidden="true"></i>Search everything</button>
       <button class="btn btn-outline-primary w-100 text-start" onclick="showEncounterBuilder();closeBottomSheet()"><i class="fa-solid fa-crosshairs me-2" aria-hidden="true"></i>Encounters</button>
       <button class="btn btn-outline-primary w-100 text-start" onclick="showSharedLinks();closeBottomSheet()"><i class="fa-solid fa-share-nodes me-2" aria-hidden="true"></i>Shared Links</button>
-      <button class="btn btn-outline-primary w-100 text-start" onclick="showCombatTracker();closeBottomSheet()" style="${show('combatNavItem')}"><i class="fa-solid fa-swords me-2" aria-hidden="true"></i>Combat</button>
+      <button class="btn btn-outline-primary w-100 text-start" onclick="showCombatTracker();closeBottomSheet()" style="${show('combatNavItem')}"><i class="fa-solid fa-burst me-2" aria-hidden="true"></i>Combat</button>
       <button class="btn btn-outline-primary w-100 text-start" onclick="showTimeline();closeBottomSheet()"><i class="fa-solid fa-timeline me-2" aria-hidden="true"></i>Timeline</button>
       <button class="btn btn-outline-primary w-100 text-start" onclick="showWorld();closeBottomSheet()"><i class="fa-solid fa-map me-2" aria-hidden="true"></i>World</button>
       <button class="btn btn-outline-primary w-100 text-start" onclick="showWiki();closeBottomSheet()"><i class="fa-solid fa-book-open me-2" aria-hidden="true"></i>Campaign Wiki</button>
