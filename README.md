@@ -193,6 +193,8 @@ go build -tags sqlite_fts5 -o villum-server .
 | `OIDC_SCOPES` | `openid email profile groups` | Requested scopes |
 | `OIDC_LOGOUT_URL` | `{issuer}/logout` | IdP logout override |
 | `ALLOW_PASSWORD_FALLBACK` | `false` | Break-glass: re-enable password login for recovery (`true`/`1` only) |
+| `MCP_TOKEN` | — | Shared bearer secret for the personal MCP server at `POST /api/mcp`; unset disables the endpoint |
+| `MCP_USER_ID` | oldest admin/owner | User id whose data the MCP tools are scoped to |
 
 ### OIDC SSO (Authelia)
 
@@ -301,6 +303,69 @@ Send the token on mutating requests as `Authorization: Bearer <secret>`. GET req
 The plugin lives in `trmnl/` as a [trmnlp](https://github.com/usetrmnl/trmnlp) project (`trmnl/src/` + `trmnl/.trmnlp.yml`). It is linted on every PR (`trmnlp lint` in the `trml` CI job) and published to TRMNL on release (`trmnlp push --force`).
 
 To publish, set the `TRMNL_API_KEY` GitHub secret (stored as `TRML_TOKEN` in the release workflow — the same secret name used by the other Martyn van Dijke TRMNL plugins). Without it, the `trml` release job fails loudly, so set it before the next release.
+
+## MCP Server
+
+Villum exposes a personal, read-only [Model Context Protocol](https://modelcontextprotocol.io/)
+server over Streamable HTTP at `POST /api/mcp`. It speaks JSON-RPC 2.0 with
+stdlib-only Go code (no MCP SDK) and supports MCP protocol revisions
+`2024-11-05`, `2025-03-26`, `2025-06-18` and `2025-11-25` (default/latest).
+
+### Authentication and scope
+
+- Set `MCP_TOKEN` to a long random secret and send it as
+  `Authorization: Bearer <MCP_TOKEN>` on every request. When `MCP_TOKEN` is
+  unset the endpoint rejects everything with `401`; a missing or wrong token
+  returns HTTP `401` with a JSON-RPC error (`-32001`, `unauthorized`) and
+  `WWW-Authenticate: Bearer`.
+- Every tool is scoped to one primary user: `MCP_USER_ID` if set, otherwise the
+  oldest admin/owner account in the database (falling back to the oldest user).
+  Set `MCP_USER_ID` to pin the server to a specific player or DM account.
+- The endpoint is read-only and never returns API tokens, passwords or other
+  credentials. It is separate from the session/CSRF/API-token routes used by
+  the web app; existing auth is unchanged.
+
+Available tools:
+
+| Tool | Description |
+|---|---|
+| `list_characters` | The primary user's characters (race, class, level, HP, AC, campaigns); optional `q`, `limit` |
+| `get_character` | One character in detail: ability scores, HP, backstory/personality, inventory, spells, features, classes, campaigns; by `id` or `name` |
+| `list_campaigns` | Campaigns the primary user owns or plays in, with role, member and character counts; optional `q`, `limit` |
+| `get_campaign` | One campaign with members (username, display name, role) and attached characters; by `id` or `name` |
+| `list_oneshot_adventures` | The primary user's one-shot adventures; optional `campaign_id`, `limit` |
+| `list_encounters` | Saved encounter templates with difficulty, XP budget and monster count; optional `campaign_id`, `limit` |
+| `list_combat_encounters` | Combat tracker entries for the user's campaigns and characters (initiative, HP, AC, turn order, active flag); optional `campaign_id`, `active_only`, `limit` |
+| `search_compendium` | Search the shared compendium (spells, equipment, monsters, races, classes, feats, backgrounds); required `q`, optional `type`, `class`, `level`, `school`, `cr`, `category`, `monster_type`, `limit` |
+
+List tools return at most 100 items by default and accept `limit` up to 500.
+Transport rules: `POST` only (`405` + `Allow: POST` otherwise), 4 MiB body cap
+(`413`), JSON-RPC batches rejected (`400`), notifications answered with `202`
+and an empty body.
+
+Example OpenCode remote MCP configuration:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "dnd": {
+        "type": "remote",
+        "url": "https://dnd.example.com/api/mcp",
+        "headers": {
+          "Authorization": "Bearer {file:/root/.config/opencode/secrets/dnd_token}"
+        },
+        "oauth": false,
+        "disabled": false,
+        "codemode": false
+      }
+    }
+  }
+}
+```
+
+Store the `MCP_TOKEN` value in the referenced secret file and keep that file
+readable only by its owner (`chmod 600`).
 
 ## Mobile companion (Android)
 
