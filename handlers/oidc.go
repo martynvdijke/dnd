@@ -357,13 +357,28 @@ func linkOrProvisionOIDCUser(ctx context.Context, sub string, claims oidcClaims,
 		return nil, err
 	}
 	if u, err := scanOIDCUser(db.DB.QueryRowContext(ctx,
-		`SELECT id, username, role, oidc_sub FROM users WHERE email = ?`, claims.Email)); err == nil {
+		`SELECT id, username, role, oidc_sub FROM users WHERE email <> '' AND LOWER(email) = LOWER(?)`, claims.Email)); err == nil {
 		if _, err := db.DB.ExecContext(ctx, `UPDATE users SET oidc_sub = ? WHERE id = ?`, sub, u.id); err != nil {
 			return nil, err
 		}
 		return maybeSyncOIDCRole(ctx, u, groups, groupsPresent)
 	} else if err != sql.ErrNoRows {
 		return nil, err
+	}
+	// Legacy accounts created before OIDC may have no email and no oidc_sub.
+	// Link them by username only when the account has no conflicting email
+	// and is not already linked to another OIDC subject.
+	if pref := strings.TrimSpace(claims.PreferredName); pref != "" {
+		if u, err := scanOIDCUser(db.DB.QueryRowContext(ctx,
+			`SELECT id, username, role, oidc_sub FROM users WHERE LOWER(username) = LOWER(?) AND (email = '' OR email IS NULL) AND (oidc_sub IS NULL OR oidc_sub = '')`,
+			pref)); err == nil {
+			if _, err := db.DB.ExecContext(ctx, `UPDATE users SET oidc_sub = ?, email = ? WHERE id = ?`, sub, claims.Email, u.id); err != nil {
+				return nil, err
+			}
+			return maybeSyncOIDCRole(ctx, u, groups, groupsPresent)
+		} else if err != sql.ErrNoRows {
+			return nil, err
+		}
 	}
 	base := claims.PreferredName
 	if base == "" {

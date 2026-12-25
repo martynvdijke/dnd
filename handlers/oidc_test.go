@@ -201,6 +201,113 @@ func TestLinkOrProvisionOIDCUser_NoDemoteWithoutGroupsClaim(t *testing.T) {
 	}
 }
 
+func TestLinkOrProvisionOIDCUser_LegacyUsernameLink(t *testing.T) {
+	testutil.NewDB(t)
+	defer testutil.CloseDB(t)
+	res, err := db.DB.Exec(`INSERT INTO users(username, password, display_name, role, email) VALUES('martynvandijke','hash','Admin','admin','')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacyID, err := res.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	claims := oidcClaims{
+		Sub:           "legacy1",
+		Email:         "martijn_vdijke@hotmail.com",
+		EmailVerified: true,
+		Name:          "Martyn van Dijke",
+		PreferredName: "martynvandijke",
+	}
+	u, err := linkOrProvisionOIDCUser(ctx, "https://idp|legacy1", claims, []string{"admins"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.id != legacyID {
+		t.Fatalf("expected link to legacy user %d, got %d", legacyID, u.id)
+	}
+	if u.username != "martynvandijke" || u.role != "admin" {
+		t.Fatalf("unexpected linked user: %+v", u)
+	}
+	var n int
+	if err := db.DB.QueryRow(`SELECT COUNT(*) FROM users WHERE username = 'martynvandijke-2'`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Fatalf("unexpected suffixed provisioned user: %d", n)
+	}
+	var email, sub string
+	if err := db.DB.QueryRow(`SELECT email, COALESCE(oidc_sub,'') FROM users WHERE id = ?`, legacyID).Scan(&email, &sub); err != nil {
+		t.Fatal(err)
+	}
+	if email != claims.Email || sub != "https://idp|legacy1" {
+		t.Fatalf("legacy row not linked: email=%q oidc_sub=%q", email, sub)
+	}
+	// Second login with the same sub links to the same row again.
+	u2, err := linkOrProvisionOIDCUser(ctx, "https://idp|legacy1", claims, []string{"admins"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u2.id != legacyID {
+		t.Fatalf("second login expected user %d, got %d", legacyID, u2.id)
+	}
+}
+
+func TestLinkOrProvisionOIDCUser_EmailCaseInsensitive(t *testing.T) {
+	testutil.NewDB(t)
+	defer testutil.CloseDB(t)
+	res, err := db.DB.Exec(`INSERT INTO users(username, password, display_name, role, email) VALUES('mixed','hash','Mixed','user','Mixed@Example.com')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	existingID, err := res.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	u, err := linkOrProvisionOIDCUser(ctx, "https://idp|mix1", oidcTestClaims("mixed@example.com"), []string{"users"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.id != existingID {
+		t.Fatalf("expected case-insensitive email link to %d, got %d", existingID, u.id)
+	}
+	var count int
+	if err := db.DB.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("expected no provisioning, got %d users", count)
+	}
+}
+
+func TestLinkOrProvisionOIDCUser_UsernameFallbackSkipsConflictingEmail(t *testing.T) {
+	testutil.NewDB(t)
+	defer testutil.CloseDB(t)
+	res, err := db.DB.Exec(`INSERT INTO users(username, password, display_name, role, email) VALUES('taken','hash','Taken','user','other@example.com')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	existingID, err := res.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	claims := oidcTestClaims("new@example.com")
+	claims.PreferredName = "taken"
+	u, err := linkOrProvisionOIDCUser(ctx, "https://idp|conflict1", claims, []string{"users"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.id == existingID {
+		t.Fatal("must not link to an account with a different non-empty email")
+	}
+	if u.username != "taken-2" {
+		t.Fatalf("expected provisioned taken-2, got %q", u.username)
+	}
+}
+
 func TestUniquifyUsername(t *testing.T) {
 	testutil.NewDB(t)
 	defer testutil.CloseDB(t)
