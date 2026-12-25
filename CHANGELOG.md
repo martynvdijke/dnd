@@ -1,3 +1,10 @@
+## [3.26.1](https://github.com/martynvdijke/dnd/compare/v3.26.0...v3.26.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([6ec7651](https://github.com/martynvdijke/dnd/commit/6ec765173d775f19c9b85487f42668a35bde01aa))
+
 # [3.26.0](https://github.com/martynvdijke/dnd/compare/v3.25.0...v3.26.0) (2026-12-25)
 
 
