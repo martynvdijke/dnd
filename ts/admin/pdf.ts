@@ -1,4 +1,7 @@
 import { expose } from '../lib/expose';
+const PDFJS_MODULE_URL = '/static/vendor/pdfjs/pdf.min.mjs';
+const PDFJS_WORKER_URL = '/static/vendor/pdfjs/pdf.worker.min.mjs';
+let pdfjsLib: any = null;
 let pdfViewerDoc: any = null;
 let pdfViewerPage = 1;
 let pdfViewerScale = 1.5;
@@ -11,22 +14,21 @@ function pdfViewerLoadLib(callback: () => void) {
   if (pdfViewerLoaded) { callback(); return; }
   if (pdfViewerLoading) { pdfViewerQueue.push(callback); return; }
   pdfViewerLoading = true;
-  const s = document.createElement('script');
-  s.src = '/static/vendor/pdfjs/pdf.min.js';
-  s.onload = () => {
-    (window as any).pdfjsLib.GlobalWorkerOptions.workerSrc = '/static/vendor/pdfjs/pdf.worker.min.js';
-    pdfViewerLoaded = true; pdfViewerLoading = false; callback();
-    pdfViewerQueue.forEach(fn => fn()); pdfViewerQueue.length = 0;
-  };
-  s.onerror = () => {
-    pdfViewerLoading = false;
-    const errEl = document.getElementById('pdfViewerError');
-    if (errEl) { errEl.textContent = 'Failed to load PDF viewer library. Check your internet connection.'; errEl.style.display = 'block'; }
-    const loading = document.getElementById('pdfViewerLoading');
-    if (loading) loading.style.display = 'none';
-    pdfViewerQueue.length = 0;
-  };
-  document.head.appendChild(s);
+  import(/* @vite-ignore */ PDFJS_MODULE_URL)
+    .then((lib: any) => {
+      pdfjsLib = lib;
+      lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+      pdfViewerLoaded = true; pdfViewerLoading = false; callback();
+      pdfViewerQueue.forEach(fn => fn()); pdfViewerQueue.length = 0;
+    })
+    .catch(() => {
+      pdfViewerLoading = false;
+      const errEl = document.getElementById('pdfViewerError');
+      if (errEl) { errEl.textContent = 'Failed to load PDF viewer library. Check your internet connection.'; errEl.style.display = 'block'; }
+      const loading = document.getElementById('pdfViewerLoading');
+      if (loading) loading.style.display = 'none';
+      pdfViewerQueue.length = 0;
+    });
 }
 function pdfViewerRenderPage(num: number) {
   const doc = pdfViewerDoc; if (!doc) return;
@@ -67,7 +69,7 @@ expose('openPdfViewer', function (url: string, title?: string) {
   pdfViewerScale = 1.5; pdfViewerPage = 1;
   if (pdfViewerDoc) { pdfViewerDoc.destroy(); pdfViewerDoc = null; }
   pdfViewerLoadLib(() => {
-    (window as any).pdfjsLib.getDocument(url).promise.then((doc: any) => { pdfViewerDoc = doc; pdfViewerRenderPage(1); }).catch((err: any) => { pdfViewerShowError('Failed to load PDF: ' + (err.message || 'Unknown error')); });
+    pdfjsLib.getDocument(url).promise.then((doc: any) => { pdfViewerDoc = doc; pdfViewerRenderPage(1); }).catch((err: any) => { pdfViewerShowError('Failed to load PDF: ' + (err.message || 'Unknown error')); });
   });
 });
 expose('pdfViewerPrevPage', function () { if (!pdfViewerDoc || pdfViewerPage <= 1) return; pdfViewerPage--; pdfViewerRenderPage(pdfViewerPage); });
