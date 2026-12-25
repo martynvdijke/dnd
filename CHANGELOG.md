@@ -1,3 +1,11 @@
+## [3.26.2](https://github.com/martynvdijke/dnd/compare/v3.26.1...v3.26.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** load PDF.js 6 as ES modules ([83934d8](https://github.com/martynvdijke/dnd/commit/83934d88e67941506c1df2371e3fb9cd336acfde))
+* **deps:** update dependency pdfjs-dist to v6 ([bc97194](https://github.com/martynvdijke/dnd/commit/bc97194e28ced5bbe798f0371b52247870a114e3))
+
 ## [3.26.1](https://github.com/martynvdijke/dnd/compare/v3.26.0...v3.26.1) (2026-12-25)
 
 
