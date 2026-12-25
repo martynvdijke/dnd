@@ -1,3 +1,10 @@
+# [3.26.0](https://github.com/martynvdijke/dnd/compare/v3.25.0...v3.26.0) (2026-12-25)
+
+
+### Features
+
+* **campaign:** add campaign todos and wiki notes across web, MCP and mobile ([#324](https://github.com/martynvdijke/dnd/issues/324)) ([a799981](https://github.com/martynvdijke/dnd/commit/a799981f6aff8d4f7fbfd4ecc8df9660cff9d907))
+
 # [3.25.0](https://github.com/martynvdijke/dnd/compare/v3.24.0...v3.25.0) (2026-12-25)
 
 
