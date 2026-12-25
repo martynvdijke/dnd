@@ -252,7 +252,7 @@ func (h *MCPHandler) dispatch(ctx context.Context, req rpcRequest) (any, *rpcErr
 				"name":    mcpServerName,
 				"version": mcpServerVersion,
 			},
-			"instructions": "Access to one user's Villum/D&D data: characters, campaigns, one-shot adventures, encounter templates, combat entries, the shared compendium, and write tools for campaign quests and campaign locations. Use list_characters/get_character for characters, list_campaigns/get_campaign for campaigns the user owns or plays in, list_oneshot_adventures, list_encounters and list_combat_encounters for DM prep and active combat, search_compendium for spells, monsters, equipment, races, classes, feats and backgrounds, and list_campaign_quests/create_campaign_quest plus list_campaign_locations/create_campaign_location to read and add campaign quests and locations. Writes are limited to campaign quests and campaign locations; nothing else is modified.",
+			"instructions": "Access to one user's Villum/D&D data: characters, campaigns and their content (quests, locations, notes, wiki, NPCs, knowledge, recaps, session plans, party items, timeline, maps), character content (inventory, spells, features, quests, sessions, journal, notes, resources, downtime), personal locations and NPCs, encounters, one-shot adventures, combat entries and log, shops, conditions, feats, companions, crafting recipes, and the shared compendium. List tools return existing records; create_* tools add new records scoped to the primary user and campaigns/characters they own or play in. Nothing outside the primary user's content or the shared compendium is modified.",
 		}, nil
 
 	case "ping":
@@ -332,7 +332,7 @@ func mcpLimitSchema() map[string]any {
 }
 
 func mcpToolDefinitions() []map[string]any {
-	return []map[string]any{
+	defs := []map[string]any{
 		{
 			"name":        "list_characters",
 			"description": "List the primary user's player characters with race, class, level, hit points, armour class and the campaigns they belong to. Optionally filter by name.",
@@ -469,6 +469,17 @@ func mcpToolDefinitions() []map[string]any {
 			}),
 		},
 	}
+	for _, extra := range [][]map[string]any{
+		mcpCampaignNotesToolDefinitions(),
+		mcpCampaignPlanningToolDefinitions(),
+		mcpCharacterLoadoutToolDefinitions(),
+		mcpCharacterRecordsToolDefinitions(),
+		mcpWorldPlacesToolDefinitions(),
+		mcpWorldOtherToolDefinitions(),
+	} {
+		defs = append(defs, extra...)
+	}
+	return defs
 }
 
 func mcpToolExists(name string) bool {
@@ -569,6 +580,18 @@ func (h *MCPHandler) callTool(ctx context.Context, name string, rawArgs json.Raw
 	case "create_campaign_location":
 		return h.toolCreateCampaignLocation(ctx, userID, rawArgs)
 	default:
+		for _, lane := range []func(context.Context, *MCPHandler, int64, string, json.RawMessage) (any, bool, error){
+			mcpCampaignNotesCallTool,
+			mcpCampaignPlanningCallTool,
+			mcpCharacterLoadoutCallTool,
+			mcpCharacterRecordsCallTool,
+			mcpWorldPlacesCallTool,
+			mcpWorldOtherCallTool,
+		} {
+			if result, handled, err := lane(ctx, h, userID, name, rawArgs); handled {
+				return result, err
+			}
+		}
 		return nil, fmt.Errorf("unknown tool: %s", name)
 	}
 }
