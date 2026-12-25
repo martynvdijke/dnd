@@ -350,6 +350,7 @@ func TestMCPLifecycle(t *testing.T) {
 		"list_party_items", "create_party_item", "list_timeline_events", "create_timeline_event",
 		"list_campaign_maps", "create_campaign_map", "list_map_pins", "create_map_pin",
 		"list_campaign_notes", "create_campaign_note", "list_wiki_pages", "create_wiki_page",
+		"list_campaign_todos", "create_campaign_todo", "update_campaign_todo", "delete_campaign_todo",
 		"list_campaign_npcs", "create_campaign_npc", "list_campaign_knowledge", "create_campaign_knowledge",
 		"list_campaign_recaps", "create_campaign_recap",
 		"list_character_inventory", "create_inventory_item", "list_character_spells", "create_character_spell",

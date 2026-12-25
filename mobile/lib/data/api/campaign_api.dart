@@ -246,4 +246,55 @@ class CampaignApi {
     if (d.isEmpty || d['map'] is! Map) return null;
     return ActiveCampaignMap.fromJson(d);
   }
+
+  // ── Campaign todos ─────────────────────────────────────────────────────
+
+  Future<List<CampaignTodo>> todos(int campaignId) async {
+    final r = await client.get('/api/campaigns/$campaignId/todos');
+    return _asList(r.data, 'todos', CampaignTodo.fromJson);
+  }
+
+  Future<CampaignTodo> createTodo(
+    int campaignId,
+    Map<String, dynamic> body,
+  ) async {
+    final r = await client.post('/api/campaigns/$campaignId/todos', data: body);
+    return CampaignTodo.fromJson(_asMap(r.data));
+  }
+
+  Future<CampaignTodo> updateTodo(int todoId, Map<String, dynamic> body) async {
+    final r = await client.put('/api/campaign-todos/$todoId', data: body);
+    return CampaignTodo.fromJson(_asMap(r.data));
+  }
+
+  Future<void> deleteTodo(int id) async {
+    await client.delete('/api/campaign-todos/$id');
+  }
+
+  // ── Campaign wiki ──────────────────────────────────────────────────────
+
+  Future<List<WikiPage>> wikiPages(int campaignId) async {
+    final r = await client.get('/api/campaigns/$campaignId/wiki');
+    return _asList(r.data, 'wiki', WikiPage.fromJson);
+  }
+
+  Future<WikiPage> wikiPage(int id) async {
+    final r = await client.get('/api/wiki/$id');
+    return WikiPage.fromJson(_asMap(r.data));
+  }
+
+  Future<int> createWikiPage(int campaignId, Map<String, dynamic> body) async {
+    final r = await client.post('/api/campaigns/$campaignId/wiki', data: body);
+    final d = _asMap(r.data);
+    final id = d['id'];
+    return id is num ? id.toInt() : int.tryParse('${id ?? ''}') ?? 0;
+  }
+
+  Future<void> updateWikiPage(int id, Map<String, dynamic> body) async {
+    await client.put('/api/wiki/$id', data: body);
+  }
+
+  Future<void> deleteWikiPage(int id) async {
+    await client.delete('/api/wiki/$id');
+  }
 }

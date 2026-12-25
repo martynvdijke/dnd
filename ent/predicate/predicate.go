@@ -54,6 +54,9 @@ type CampaignRecap func(*sql.Selector)
 // CampaignTimelineEvent is the predicate function for campaigntimelineevent builders.
 type CampaignTimelineEvent func(*sql.Selector)
 
+// CampaignTodo is the predicate function for campaigntodo builders.
+type CampaignTodo func(*sql.Selector)
+
 // CampaignWikiPage is the predicate function for campaignwikipage builders.
 type CampaignWikiPage func(*sql.Selector)
 

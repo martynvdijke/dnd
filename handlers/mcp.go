@@ -486,6 +486,7 @@ func mcpToolDefinitions() []map[string]any {
 	}
 	for _, extra := range [][]map[string]any{
 		mcpCampaignNotesToolDefinitions(),
+		mcpCampaignTodosToolDefinitions(),
 		mcpCampaignPlanningToolDefinitions(),
 		mcpCharacterLoadoutToolDefinitions(),
 		mcpCharacterRecordsToolDefinitions(),
@@ -603,6 +604,7 @@ func (h *MCPHandler) callTool(ctx context.Context, name string, rawArgs json.Raw
 	default:
 		for _, lane := range []func(context.Context, *MCPHandler, int64, string, json.RawMessage) (any, bool, error){
 			mcpCampaignNotesCallTool,
+			mcpCampaignTodosCallTool,
 			mcpCampaignPlanningCallTool,
 			mcpCharacterLoadoutCallTool,
 			mcpCharacterRecordsCallTool,

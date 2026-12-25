@@ -71,6 +71,10 @@ const hubPayload = {
   recent_history: [
     { type: 'quest', id: 11, title: 'Quest added: Find the Giant Relic', detail: 'Posted to the board', date: '2026-02-01T12:00:00Z' },
   ],
+  todos: [
+    { id: 31, campaign_id: 5, title: 'Prep the ambush', notes: 'North road', is_done: false, due_date: '2026-03-01', sort_order: 0 },
+    { id: 32, campaign_id: 5, title: 'Buy torches', notes: '', is_done: true, due_date: '', sort_order: 1 },
+  ],
   stats: { members: 4, characters: 4, open_quests: 1, visited_locations: 3, open_notes: 1 },
 };
 
@@ -205,6 +209,94 @@ describe('party hub tab', () => {
     api.mockResolvedValue([]);
     await exposed.renderPartyHub();
     expect(document.querySelector('[data-testid="party-hub"]')!.textContent).toContain('Select a campaign');
+  });
+
+  it('renders campaign todos with done state, notes and due date', async () => {
+    api.mockImplementation((_m: string, path: string) => {
+      if (path === '/api/campaigns/5/hub') return Promise.resolve(hubPayload);
+      return Promise.resolve([]);
+    });
+    await exposed.renderPartyHub();
+
+    const card = document.querySelector('[data-testid="hub-todos"]')!;
+    expect(card).toBeTruthy();
+    expect(card.textContent).toContain('Prep the ambush');
+    expect(card.textContent).toContain('North road');
+    expect(card.textContent).toContain('2026-03-01');
+    expect(card.textContent).toContain('Buy torches');
+    expect(card.querySelectorAll('[data-testid="hub-todo-item"]').length).toBe(2);
+    expect(card.querySelector('[data-testid="hub-add-todo"]')).toBeTruthy();
+
+    const items = card.querySelectorAll('[data-testid="hub-todo-item"]');
+    const openToggle = items[0].querySelector('[data-testid="hub-todo-toggle"]') as HTMLInputElement;
+    const doneToggle = items[1].querySelector('[data-testid="hub-todo-toggle"]') as HTMLInputElement;
+    expect(openToggle.checked).toBe(false);
+    expect(doneToggle.checked).toBe(true);
+    expect(items[0].classList.contains('hub-todo-done')).toBe(false);
+    expect(items[1].classList.contains('hub-todo-done')).toBe(true);
+    expect(items[1].textContent).toContain('Buy torches');
+    expect(card.querySelectorAll('[data-testid="hub-todo-delete"]').length).toBe(2);
+  });
+
+  it('fetches campaign todos when the hub payload omits them', async () => {
+    const { todos: _omitted, ...hubWithoutTodos } = hubPayload;
+    api.mockImplementation((_m: string, path: string) => {
+      if (path === '/api/campaigns/5/hub') return Promise.resolve(hubWithoutTodos);
+      if (path === '/api/campaigns/5/todos') return Promise.resolve(hubPayload.todos);
+      return Promise.resolve([]);
+    });
+    await exposed.renderPartyHub();
+    expect(api).toHaveBeenCalledWith('GET', '/api/campaigns/5/todos');
+    expect(document.querySelector('[data-testid="hub-todos"]')!.textContent).toContain('Prep the ambush');
+  });
+
+  it('toggles, adds and deletes todos and refreshes the hub after each mutation', async () => {
+    let hubGets = 0;
+    api.mockImplementation((_m: string, path: string) => {
+      if (path === '/api/campaigns/5/hub') { hubGets++; return Promise.resolve(hubPayload); }
+      return Promise.resolve({});
+    });
+    await exposed.renderPartyHub();
+    expect(hubGets).toBe(1);
+
+    await exposed.hubToggleTodo(31, true);
+    expect(api).toHaveBeenCalledWith('PUT', '/api/campaign-todos/31', { is_done: true });
+    expect(mocks.toast).toHaveBeenCalledWith('Todo completed');
+    expect(hubGets).toBe(2);
+
+    await exposed.hubToggleTodo(32, false);
+    expect(api).toHaveBeenCalledWith('PUT', '/api/campaign-todos/32', { is_done: false });
+    expect(mocks.toast).toHaveBeenCalledWith('Todo reopened');
+    expect(hubGets).toBe(3);
+
+    (document.getElementById('hubTodoQuickTitle') as HTMLInputElement).value = 'New todo';
+    await exposed.hubQuickAddTodo();
+    expect(api).toHaveBeenCalledWith('POST', '/api/campaigns/5/todos', { title: 'New todo' });
+    expect(mocks.toast).toHaveBeenCalledWith('Todo added');
+    expect(hubGets).toBe(4);
+
+    (document.getElementById('hubTodoQuickTitle') as HTMLInputElement).value = '   ';
+    const postCallsBefore = api.mock.calls.filter((c: any[]) => c[0] === 'POST').length;
+    await exposed.hubQuickAddTodo();
+    expect(api.mock.calls.filter((c: any[]) => c[0] === 'POST').length).toBe(postCallsBefore);
+    expect(mocks.toast).toHaveBeenCalledWith('Todo title is required', true);
+
+    await exposed.hubDeleteTodo(31);
+    expect(mocks.confirmDialog).toHaveBeenCalledWith('Delete this todo?', { confirmLabel: 'Delete' });
+    expect(api).toHaveBeenCalledWith('DELETE', '/api/campaign-todos/31');
+    expect(mocks.toast).toHaveBeenCalledWith('Todo deleted');
+    expect(hubGets).toBe(5);
+  });
+
+  it('does not delete a todo when the confirmation is cancelled', async () => {
+    api.mockImplementation((_m: string, path: string) => {
+      if (path === '/api/campaigns/5/hub') return Promise.resolve(hubPayload);
+      return Promise.resolve({});
+    });
+    mocks.confirmDialog.mockResolvedValueOnce(false);
+    await exposed.renderPartyHub();
+    await exposed.hubDeleteTodo(31);
+    expect(api).not.toHaveBeenCalledWith('DELETE', '/api/campaign-todos/31');
   });
 });
 

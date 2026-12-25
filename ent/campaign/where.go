@@ -797,6 +797,29 @@ func HasCampaignQuestsWith(preds ...predicate.CampaignQuest) predicate.Campaign 
 	})
 }
 
+// HasCampaignTodos applies the HasEdge predicate on the "campaign_todos" edge.
+func HasCampaignTodos() predicate.Campaign {
+	return predicate.Campaign(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, CampaignTodosTable, CampaignTodosColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCampaignTodosWith applies the HasEdge predicate on the "campaign_todos" edge with a given conditions (other predicates).
+func HasCampaignTodosWith(preds ...predicate.CampaignTodo) predicate.Campaign {
+	return predicate.Campaign(func(s *sql.Selector) {
+		step := newCampaignTodosStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasLocationStates applies the HasEdge predicate on the "location_states" edge.
 func HasLocationStates() predicate.Campaign {
 	return predicate.Campaign(func(s *sql.Selector) {

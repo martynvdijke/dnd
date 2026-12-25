@@ -66,6 +66,47 @@ Map<String, dynamic> _noteJson({
   'updated_at': '2026-01-06T00:00:00Z',
 };
 
+Map<String, dynamic> _todoJson({
+  int id = 51,
+  String title = 'Buy rations',
+  String notes = 'Ten days',
+  bool isDone = false,
+  String dueDate = '',
+  int sortOrder = 0,
+}) => {
+  'id': id,
+  'campaign_id': 7,
+  'title': title,
+  'notes': notes,
+  'is_done': isDone,
+  'due_date': dueDate,
+  'sort_order': sortOrder,
+  'created_at': '2026-01-05T00:00:00Z',
+  'updated_at': '2026-01-06T00:00:00Z',
+};
+
+Map<String, dynamic> _wikiJson({
+  int id = 61,
+  int? parentId,
+  String title = 'Barovia',
+  String content = '# Barovia\n\n**Vampire** land.',
+  String visibility = 'public',
+  String tags = '',
+  int sortOrder = 0,
+}) => {
+  'id': id,
+  'campaign_id': 7,
+  'user_id': 1,
+  'parent_id': parentId,
+  'title': title,
+  'content': content,
+  'visibility': visibility,
+  'tags': tags,
+  'sort_order': sortOrder,
+  'created_at': '2026-01-05T00:00:00Z',
+  'updated_at': '2026-01-06T00:00:00Z',
+};
+
 Map<String, dynamic> _hubJson({
   String role = 'dm',
   List<Map<String, dynamic>>? notes,
@@ -1066,5 +1107,297 @@ void main() {
       fake.requests.any((r) => r.method == 'DELETE' && r.path == '/api/maps/1'),
       isTrue,
     );
+  });
+
+  testWidgets('todo tab lists, toggles, adds and deletes todos', (
+    tester,
+  ) async {
+    final fake = FakeApi();
+    final store = InMemoryAuthStore();
+    fake.onGet(
+      '/api/campaigns/7/hub',
+      (o) async => jsonBody(_hubJson(role: 'dm'), 200),
+    );
+    var done = false;
+    fake.onGet(
+      '/api/campaigns/7/todos',
+      (o) async => jsonBody([
+        _todoJson(id: 51, isDone: done, dueDate: '2026-12-31', sortOrder: 1),
+        _todoJson(id: 52, title: 'Polish armour', notes: '', sortOrder: 2),
+      ], 200),
+    );
+    fake.onPut('/api/campaign-todos/51', (o) async {
+      final body = Map<String, dynamic>.from(o.data as Map);
+      if (body['is_done'] is bool) done = body['is_done'] as bool;
+      return jsonBody(_todoJson(id: 51, isDone: done), 200);
+    });
+    fake.onPost(
+      '/api/campaigns/7/todos',
+      (o) async => jsonBody(_todoJson(id: 53, title: 'New task'), 201),
+    );
+    fake.onDelete(
+      '/api/campaign-todos/51',
+      (o) async => jsonBody({'ok': true}, 200),
+    );
+
+    await pumpScreen(
+      tester,
+      const CampaignHubScreen(campaignId: 7),
+      fake: fake,
+      store: store,
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await _openTab(tester, 'TODO');
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Buy rations'), findsOneWidget);
+    expect(find.text('Ten days'), findsOneWidget);
+    expect(find.text('Due 2026-12-31'), findsOneWidget);
+    expect(find.text('Polish armour'), findsOneWidget);
+    expect(find.text('0 of 2 done'), findsOneWidget);
+
+    // Toggle done
+    await tester.tap(find.byKey(const Key('todo-check-51')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    final put = fake.requests.firstWhere(
+      (r) => r.method == 'PUT' && r.path == '/api/campaign-todos/51',
+    );
+    expect(put.body, {'is_done': true});
+    expect(find.text('1 of 2 done'), findsOneWidget);
+
+    // Add todo
+    await tester.tap(find.byKey(const Key('add-todo-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('todo-title-field')),
+      'New task',
+    );
+    await tester.enterText(
+      find.byKey(const Key('todo-notes-field')),
+      'Bring rope',
+    );
+    await tester.enterText(
+      find.byKey(const Key('todo-due-date-field')),
+      '2026-12-30',
+    );
+    await tester.tap(find.byKey(const Key('todo-save')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    final post = fake.requests.firstWhere(
+      (r) => r.method == 'POST' && r.path == '/api/campaigns/7/todos',
+    );
+    expect(post.body, {
+      'title': 'New task',
+      'notes': 'Bring rope',
+      'due_date': '2026-12-30',
+    });
+
+    // Delete todo
+    await tester.ensureVisible(find.byKey(const Key('todo-delete-51')));
+    await tester.tap(find.byKey(const Key('todo-delete-51')));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete todo?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirm-delete')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    expect(
+      fake.requests.any(
+        (r) => r.method == 'DELETE' && r.path == '/api/campaign-todos/51',
+      ),
+      isTrue,
+    );
+  });
+
+  testWidgets('wiki tab lists nested pages, opens markdown and edits/deletes', (
+    tester,
+  ) async {
+    final fake = FakeApi();
+    final store = InMemoryAuthStore();
+    fake.onGet(
+      '/api/campaigns/7/hub',
+      (o) async => jsonBody(_hubJson(role: 'dm'), 200),
+    );
+    fake.onGet(
+      '/api/campaigns/7/wiki',
+      (o) async => jsonBody([
+        _wikiJson(id: 61),
+        _wikiJson(
+          id: 62,
+          parentId: 61,
+          title: 'Strahd',
+          content: 'The vampire count',
+          visibility: 'dm-only',
+          sortOrder: 1,
+        ),
+        _wikiJson(id: 63, parentId: 999, title: 'Orphan page', content: 'Lost'),
+      ], 200),
+    );
+    fake.onGet('/api/wiki/61', (o) async => jsonBody(_wikiJson(id: 61), 200));
+    fake.onPut('/api/wiki/61', (o) async => jsonBody({'ok': true}, 200));
+    fake.onDelete('/api/wiki/61', (o) async => jsonBody({'ok': true}, 200));
+    fake.onPost(
+      '/api/campaigns/7/wiki',
+      (o) async => jsonBody({'id': 64, 'ok': true}, 201),
+    );
+
+    await pumpScreen(
+      tester,
+      const CampaignHubScreen(campaignId: 7),
+      fake: fake,
+      store: store,
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await _openTab(tester, 'WIKI');
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byKey(const Key('wiki-card-61')), findsOneWidget);
+    expect(find.byKey(const Key('wiki-card-62')), findsOneWidget);
+    expect(find.byKey(const Key('wiki-card-63')), findsOneWidget);
+    expect(find.text('Strahd'), findsOneWidget);
+    expect(find.text('Orphan page'), findsOneWidget);
+    expect(find.text('DM only'), findsOneWidget);
+    expect(find.text('3 pages'), findsOneWidget);
+
+    // Open the Barovia page and render markdown.
+    await tester.tap(find.byKey(const Key('wiki-card-61')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Barovia'), findsWidgets);
+    expect(
+      find.textContaining('Vampire land', findRichText: true),
+      findsOneWidget,
+    );
+
+    // Edit the page.
+    await tester.tap(find.byKey(const Key('wiki-edit-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('wiki-title-field')),
+      'Barovia Updated',
+    );
+    await tester.enterText(
+      find.byKey(const Key('wiki-content-field')),
+      'Updated **lore**',
+    );
+    await tester.tap(find.byKey(const Key('wiki-save')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    final put = fake.requests.firstWhere(
+      (r) => r.method == 'PUT' && r.path == '/api/wiki/61',
+    );
+    final putBody = Map<String, dynamic>.from(put.body as Map);
+    expect(putBody['title'], 'Barovia Updated');
+    expect(putBody['content'], 'Updated **lore**');
+    expect(putBody['visibility'], 'public');
+    expect(find.text('Barovia Updated'), findsOneWidget);
+
+    // Delete the page from the viewer.
+    await tester.tap(find.byKey(const Key('wiki-delete-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete wiki page?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirm-delete')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    expect(
+      fake.requests.any(
+        (r) => r.method == 'DELETE' && r.path == '/api/wiki/61',
+      ),
+      isTrue,
+    );
+
+    // Back on the list, create a DM-only page.
+    expect(find.byKey(const Key('add-wiki-page-button')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('add-wiki-page-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('wiki-title-field')),
+      'Castle secrets',
+    );
+    await tester.enterText(
+      find.byKey(const Key('wiki-content-field')),
+      '## Ravens',
+    );
+    await tester.tap(find.byKey(const Key('wiki-visibility-dm')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('wiki-save')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    final post = fake.requests.firstWhere(
+      (r) => r.method == 'POST' && r.path == '/api/campaigns/7/wiki',
+    );
+    final postBody = Map<String, dynamic>.from(post.body as Map);
+    expect(postBody['campaign_id'], 7);
+    expect(postBody['title'], 'Castle secrets');
+    expect(postBody['content'], '## Ravens');
+    expect(postBody['visibility'], 'dm-only');
+  });
+
+  testWidgets('player wiki hides DM-only pages and cannot pick DM visibility', (
+    tester,
+  ) async {
+    final fake = FakeApi();
+    final store = InMemoryAuthStore();
+    fake.onGet(
+      '/api/campaigns/7/hub',
+      (o) async => jsonBody(_hubJson(role: 'player'), 200),
+    );
+    fake.onGet(
+      '/api/campaigns/7/wiki',
+      (o) async => jsonBody([
+        _wikiJson(id: 61),
+        _wikiJson(
+          id: 62,
+          title: 'Secret DM page',
+          content: 'Hidden from players',
+          visibility: 'dm-only',
+        ),
+      ], 200),
+    );
+    fake.onPost(
+      '/api/campaigns/7/wiki',
+      (o) async => jsonBody({'id': 65, 'ok': true}, 201),
+    );
+
+    await pumpScreen(
+      tester,
+      const CampaignHubScreen(campaignId: 7),
+      fake: fake,
+      store: store,
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await _openTab(tester, 'WIKI');
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Barovia'), findsOneWidget);
+    expect(find.text('Secret DM page'), findsNothing);
+    expect(find.text('DM only'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('add-wiki-page-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('wiki-visibility-public')), findsOneWidget);
+    expect(find.byKey(const Key('wiki-visibility-dm')), findsNothing);
+    await tester.enterText(
+      find.byKey(const Key('wiki-title-field')),
+      'Player notes',
+    );
+    await tester.tap(find.byKey(const Key('wiki-save')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+
+    final post = fake.requests.firstWhere(
+      (r) => r.method == 'POST' && r.path == '/api/campaigns/7/wiki',
+    );
+    final postBody = Map<String, dynamic>.from(post.body as Map);
+    expect(postBody['title'], 'Player notes');
+    expect(postBody['visibility'], 'public');
   });
 }

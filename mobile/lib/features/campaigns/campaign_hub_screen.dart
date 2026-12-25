@@ -12,6 +12,8 @@ import '../shared/confirm_dialog.dart';
 import '../shared/metric_tile.dart';
 import '../shared/section_header.dart';
 import '../shared/states.dart';
+import 'campaign_todos_tab.dart';
+import 'wiki_tab.dart';
 
 String _errorMessage(Object e) {
   if (e is ApiException && e.message.isNotEmpty) return e.message;
@@ -78,7 +80,7 @@ class _CampaignHubScreenState extends ConsumerState<CampaignHubScreen>
   @override
   void initState() {
     super.initState();
-    _tab = TabController(length: 5, vsync: this);
+    _tab = TabController(length: 7, vsync: this);
   }
 
   @override
@@ -133,6 +135,8 @@ class _CampaignHubScreenState extends ConsumerState<CampaignHubScreen>
             Tab(text: 'LOCATIONS'),
             Tab(text: 'NPCS'),
             Tab(text: 'NOTES'),
+            Tab(text: 'WIKI'),
+            Tab(text: 'TODO'),
           ],
         ),
       ),
@@ -148,6 +152,11 @@ class _CampaignHubScreenState extends ConsumerState<CampaignHubScreen>
             _LocationsTab(campaignId: widget.campaignId, hub: hub),
             _NpcsTab(campaignId: widget.campaignId, hub: hub),
             _NotesTab(campaignId: widget.campaignId, hub: hub),
+            CampaignWikiTab(
+              campaignId: widget.campaignId,
+              isDm: hub.campaign.myRole.trim().toLowerCase() == 'dm',
+            ),
+            CampaignTodosTab(campaignId: widget.campaignId),
           ],
         ),
       ),

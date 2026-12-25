@@ -44,6 +44,8 @@ type Tx struct {
 	CampaignRecap *CampaignRecapClient
 	// CampaignTimelineEvent is the client for interacting with the CampaignTimelineEvent builders.
 	CampaignTimelineEvent *CampaignTimelineEventClient
+	// CampaignTodo is the client for interacting with the CampaignTodo builders.
+	CampaignTodo *CampaignTodoClient
 	// CampaignWikiPage is the client for interacting with the CampaignWikiPage builders.
 	CampaignWikiPage *CampaignWikiPageClient
 	// Character is the client for interacting with the Character builders.
@@ -303,6 +305,7 @@ func (tx *Tx) init() {
 	tx.CampaignQuest = NewCampaignQuestClient(tx.config)
 	tx.CampaignRecap = NewCampaignRecapClient(tx.config)
 	tx.CampaignTimelineEvent = NewCampaignTimelineEventClient(tx.config)
+	tx.CampaignTodo = NewCampaignTodoClient(tx.config)
 	tx.CampaignWikiPage = NewCampaignWikiPageClient(tx.config)
 	tx.Character = NewCharacterClient(tx.config)
 	tx.CharacterClass = NewCharacterClassClient(tx.config)

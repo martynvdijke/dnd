@@ -18,6 +18,7 @@ import (
 	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
+	"villum/ent/campaigntodo"
 	"villum/ent/campaignwikipage"
 	"villum/ent/character"
 	"villum/ent/characterclass"
@@ -421,6 +422,32 @@ func init() {
 	campaigntimelineeventDescCreatedAt := campaigntimelineeventFields[10].Descriptor()
 	// campaigntimelineevent.DefaultCreatedAt holds the default value on creation for the created_at field.
 	campaigntimelineevent.DefaultCreatedAt = campaigntimelineeventDescCreatedAt.Default.(string)
+	campaigntodoFields := schema.CampaignTodo{}.Fields()
+	_ = campaigntodoFields
+	// campaigntodoDescNotes is the schema descriptor for notes field.
+	campaigntodoDescNotes := campaigntodoFields[3].Descriptor()
+	// campaigntodo.DefaultNotes holds the default value on creation for the notes field.
+	campaigntodo.DefaultNotes = campaigntodoDescNotes.Default.(string)
+	// campaigntodoDescIsDone is the schema descriptor for is_done field.
+	campaigntodoDescIsDone := campaigntodoFields[4].Descriptor()
+	// campaigntodo.DefaultIsDone holds the default value on creation for the is_done field.
+	campaigntodo.DefaultIsDone = campaigntodoDescIsDone.Default.(bool)
+	// campaigntodoDescDueDate is the schema descriptor for due_date field.
+	campaigntodoDescDueDate := campaigntodoFields[5].Descriptor()
+	// campaigntodo.DefaultDueDate holds the default value on creation for the due_date field.
+	campaigntodo.DefaultDueDate = campaigntodoDescDueDate.Default.(string)
+	// campaigntodoDescSortOrder is the schema descriptor for sort_order field.
+	campaigntodoDescSortOrder := campaigntodoFields[6].Descriptor()
+	// campaigntodo.DefaultSortOrder holds the default value on creation for the sort_order field.
+	campaigntodo.DefaultSortOrder = campaigntodoDescSortOrder.Default.(int)
+	// campaigntodoDescCreatedAt is the schema descriptor for created_at field.
+	campaigntodoDescCreatedAt := campaigntodoFields[7].Descriptor()
+	// campaigntodo.DefaultCreatedAt holds the default value on creation for the created_at field.
+	campaigntodo.DefaultCreatedAt = campaigntodoDescCreatedAt.Default.(string)
+	// campaigntodoDescUpdatedAt is the schema descriptor for updated_at field.
+	campaigntodoDescUpdatedAt := campaigntodoFields[8].Descriptor()
+	// campaigntodo.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	campaigntodo.DefaultUpdatedAt = campaigntodoDescUpdatedAt.Default.(string)
 	campaignwikipageFields := schema.CampaignWikiPage{}.Fields()
 	_ = campaignwikipageFields
 	// campaignwikipageDescContent is the schema descriptor for content field.

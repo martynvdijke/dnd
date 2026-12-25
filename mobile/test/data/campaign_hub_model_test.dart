@@ -242,5 +242,78 @@ void main() {
       expect(noteJson['linked_id'], 9);
       expect(CampaignNote.fromJson(noteJson), note);
     });
+
+    test('parses campaign todos with defaults and server keys', () {
+      final todo = CampaignTodo.fromJson({
+        'id': 51,
+        'campaign_id': 7,
+        'title': 'Buy rations',
+        'notes': 'Ten days',
+        'is_done': 1,
+        'due_date': '2026-03-01',
+        'sort_order': 4,
+        'created_at': 'c',
+        'updated_at': 'u',
+      });
+      expect(todo.id, 51);
+      expect(todo.campaignId, 7);
+      expect(todo.title, 'Buy rations');
+      expect(todo.notes, 'Ten days');
+      expect(todo.isDone, isTrue);
+      expect(todo.dueDate, '2026-03-01');
+      expect(todo.sortOrder, 4);
+      expect(todo.createdAt, 'c');
+      expect(todo.updatedAt, 'u');
+
+      final sparse = CampaignTodo.fromJson(const {'title': 'Loose'});
+      expect(sparse.id, 0);
+      expect(sparse.campaignId, 0);
+      expect(sparse.notes, '');
+      expect(sparse.isDone, isFalse);
+      expect(sparse.dueDate, '');
+      expect(sparse.sortOrder, 0);
+      expect(CampaignTodo.fromJson(todo.toJson()), todo);
+    });
+
+    test('parses wiki pages, dm-only flag and tags', () {
+      final page = WikiPage.fromJson({
+        'id': 61,
+        'campaign_id': 7,
+        'user_id': 3,
+        'parent_id': 60,
+        'title': 'Barovia',
+        'content': '# Barovia',
+        'visibility': 'dm-only',
+        'tags': '["lore","place"]',
+        'sort_order': 2,
+        'created_at': 'c',
+        'updated_at': 'u',
+      });
+      expect(page.id, 61);
+      expect(page.campaignId, 7);
+      expect(page.userId, 3);
+      expect(page.parentId, 60);
+      expect(page.title, 'Barovia');
+      expect(page.content, '# Barovia');
+      expect(page.visibility, 'dm-only');
+      expect(page.isDmOnly, isTrue);
+      expect(page.tags, '["lore","place"]');
+      expect(page.sortOrder, 2);
+      expect(WikiPage.fromJson(page.toJson()), page);
+
+      final sparse = WikiPage.fromJson(const {'title': 'Loose'});
+      expect(sparse.id, 0);
+      expect(sparse.parentId, isNull);
+      expect(sparse.visibility, 'public');
+      expect(sparse.isDmOnly, isFalse);
+      expect(sparse.tags, '');
+      expect(
+        WikiPage.fromJson(const {
+          'id': 2,
+          'tags': ['a', 'b'],
+        }).tags,
+        '["a","b"]',
+      );
+    });
   });
 }

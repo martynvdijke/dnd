@@ -1058,6 +1058,7 @@ type CampaignHubStats struct {
 	Members          int `json:"members"`
 	Characters       int `json:"characters"`
 	OpenQuests       int `json:"open_quests"`
+	OpenTodos        int `json:"open_todos"`
 	VisitedLocations int `json:"visited_locations"`
 	OpenNotes        int `json:"open_notes"`
 }
@@ -1067,6 +1068,7 @@ type CampaignHubResponse struct {
 	CurrentLocation *CampaignLocationResponse  `json:"current_location"`
 	Locations       []CampaignLocationResponse `json:"locations"`
 	SharedQuests    []CampaignQuestResponse    `json:"shared_quests"`
+	Todos           []CampaignTodoResponse     `json:"todos"`
 	Notes           []CampaignNoteResponse     `json:"notes"`
 	RecentHistory   []CampaignHistoryItem      `json:"recent_history"`
 	Stats           CampaignHubStats           `json:"stats"`
@@ -1202,6 +1204,11 @@ func GetCampaignHub(c *gin.Context) {
 		WriteError(c, http.StatusInternalServerError, err)
 		return
 	}
+	todos, err := campaignTodoResponses(c, campaignID)
+	if err != nil {
+		WriteError(c, http.StatusInternalServerError, err)
+		return
+	}
 	includeDM := isCampaignDM(c, campaignID)
 	notes, err := visibleCampaignNoteResponses(c, campaignID, includeDM)
 	if err != nil {
@@ -1234,6 +1241,12 @@ func GetCampaignHub(c *gin.Context) {
 			openNotes++
 		}
 	}
+	openTodos := 0
+	for _, t := range todos {
+		if !t.IsDone {
+			openTodos++
+		}
+	}
 	resp := CampaignHubResponse{
 		Campaign: CampaignHubCampaign{
 			ID: ca.ID, Name: ca.Name, PartyName: ca.PartyName,
@@ -1242,12 +1255,14 @@ func GetCampaignHub(c *gin.Context) {
 		CurrentLocation: current,
 		Locations:       locations,
 		SharedQuests:    quests,
+		Todos:           todos,
 		Notes:           notes,
 		RecentHistory:   history,
 		Stats: CampaignHubStats{
 			Members:          campaignMemberCount(ctx, campaignID),
 			Characters:       campaignCharacterCount(ctx, campaignID),
 			OpenQuests:       openQuests,
+			OpenTodos:        openTodos,
 			VisitedLocations: len(locations),
 			OpenNotes:        openNotes,
 		},
