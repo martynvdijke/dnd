@@ -73,11 +73,11 @@ generated.push('htmx.min.js');
 copy('sortablejs/Sortable.min.js', path.join(outDir, 'sortable.min.js'));
 generated.push('sortable.min.js');
 
-// PDF.js (loaded on demand by the PDF viewer modal)
-copy('pdfjs-dist/build/pdf.min.js', path.join(outDir, 'pdfjs', 'pdf.min.js'));
-generated.push('pdfjs/pdf.min.js');
-copy('pdfjs-dist/build/pdf.worker.min.js', path.join(outDir, 'pdfjs', 'pdf.worker.min.js'));
-generated.push('pdfjs/pdf.worker.min.js');
+// PDF.js (loaded on demand by the PDF viewer modal; v6 ships ES modules)
+copy('pdfjs-dist/build/pdf.min.mjs', path.join(outDir, 'pdfjs', 'pdf.min.mjs'));
+generated.push('pdfjs/pdf.min.mjs');
+copy('pdfjs-dist/build/pdf.worker.min.mjs', path.join(outDir, 'pdfjs', 'pdf.worker.min.mjs'));
+generated.push('pdfjs/pdf.worker.min.mjs');
 
 // Third-party licenses (best effort)
 const licenses = [

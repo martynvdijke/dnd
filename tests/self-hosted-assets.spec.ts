@@ -145,14 +145,14 @@ test.describe('Self-hosted vendor assets', () => {
     await login(page);
     const log = track(page, baseURL);
 
-    const pdfMinRequest = page.waitForResponse((res) => new URL(res.url()).pathname === '/static/vendor/pdfjs/pdf.min.js');
+    const pdfMinRequest = page.waitForResponse((res) => new URL(res.url()).pathname === '/static/vendor/pdfjs/pdf.min.mjs');
     await page.evaluate(() => {
       (window as any).openPdfViewer('/static/sample.pdf');
     });
     const pdfMin = await pdfMinRequest;
     expect(pdfMin.status()).toBe(200);
 
-    const workerResp = await page.request.get('/static/vendor/pdfjs/pdf.worker.min.js');
+    const workerResp = await page.request.get('/static/vendor/pdfjs/pdf.worker.min.mjs');
     expect(workerResp.status()).toBe(200);
     expect((await workerResp.body()).length).toBeGreaterThan(0);
 

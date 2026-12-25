@@ -742,8 +742,8 @@ func TestStaticVendorAssetsServed(t *testing.T) {
 		"/static/vendor/leaflet/leaflet.css",
 		"/static/vendor/htmx.min.js",
 		"/static/vendor/sortable.min.js",
-		"/static/vendor/pdfjs/pdf.min.js",
-		"/static/vendor/pdfjs/pdf.worker.min.js",
+		"/static/vendor/pdfjs/pdf.min.mjs",
+		"/static/vendor/pdfjs/pdf.worker.min.mjs",
 	}
 	for _, asset := range vendorAssets {
 		resp := tc.get(asset, nil)
