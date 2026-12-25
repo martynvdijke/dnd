@@ -328,6 +328,9 @@ func TestMCPLifecycle(t *testing.T) {
 	}
 	names := map[string]bool{}
 	for _, tool := range list.Tools {
+		if names[tool.Name] {
+			t.Errorf("tools/list has duplicate tool name %s", tool.Name)
+		}
 		names[tool.Name] = true
 		if tool.Description == "" {
 			t.Errorf("tool %s has empty description", tool.Name)
@@ -341,6 +344,22 @@ func TestMCPLifecycle(t *testing.T) {
 		"list_oneshot_adventures", "list_encounters", "list_combat_encounters",
 		"search_compendium", "list_campaign_quests", "create_campaign_quest",
 		"list_campaign_locations", "create_campaign_location",
+		"create_campaign", "list_session_plans", "create_session_plan",
+		"list_party_items", "create_party_item", "list_timeline_events", "create_timeline_event",
+		"list_campaign_maps", "create_campaign_map", "list_map_pins", "create_map_pin",
+		"list_campaign_notes", "create_campaign_note", "list_wiki_pages", "create_wiki_page",
+		"list_campaign_npcs", "create_campaign_npc", "list_campaign_knowledge", "create_campaign_knowledge",
+		"list_campaign_recaps", "create_campaign_recap",
+		"list_character_inventory", "create_inventory_item", "list_character_spells", "create_character_spell",
+		"list_character_features", "create_character_feature", "list_character_quests", "create_character_quest",
+		"list_character_sessions", "create_character_session",
+		"list_character_journal", "create_journal_entry", "list_character_notes", "create_character_note",
+		"list_character_resources", "create_character_resource", "list_character_downtime", "create_downtime_activity",
+		"create_character", "list_locations", "create_location", "list_npcs", "create_npc",
+		"create_encounter", "add_encounter_monster", "create_oneshot_adventure", "create_combat_entry",
+		"list_shops", "create_shop", "create_shop_item", "list_conditions", "create_condition",
+		"list_feats", "create_feat", "list_companions", "create_companion",
+		"list_crafting_recipes", "create_crafting_recipe", "list_combat_log", "create_combat_log_entry",
 	} {
 		if !names[want] {
 			t.Errorf("tools/list missing %s", want)

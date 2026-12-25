@@ -307,11 +307,12 @@ To publish, set the `TRMNL_API_KEY` GitHub secret (stored as `TRML_TOKEN` in the
 ## MCP Server
 
 Villum exposes a personal [Model Context Protocol](https://modelcontextprotocol.io/)
-server over Streamable HTTP at `POST /api/mcp`. It exposes read tools plus
-write tools for campaign quests and campaign locations, scoped to the primary
-user and campaigns they own or play in. It speaks JSON-RPC 2.0 with
-stdlib-only Go code (no MCP SDK) and supports MCP protocol revisions
-`2024-11-05`, `2025-03-26`, `2025-06-18` and `2025-11-25` (default/latest).
+server over Streamable HTTP at `POST /api/mcp`. It exposes list/get tools plus
+create tools for the primary user's campaign, character, world and DM content,
+scoped to the primary user and campaigns/characters they own or play in. It
+speaks JSON-RPC 2.0 with stdlib-only Go code (no MCP SDK) and supports MCP
+protocol revisions `2024-11-05`, `2025-03-26`, `2025-06-18` and `2025-11-25`
+(default/latest).
 
 ### Authentication and scope
 
@@ -324,9 +325,14 @@ stdlib-only Go code (no MCP SDK) and supports MCP protocol revisions
   oldest admin/owner account in the database (falling back to the oldest user).
   Set `MCP_USER_ID` to pin the server to a specific player or DM account.
 - The endpoint never returns API tokens, passwords or other credentials. Writes
-  are limited to campaign quests and campaign locations for the primary user
-  (including creating personal locations). It is separate from the
-  session/CSRF/API-token routes used by the web app; existing auth is unchanged.
+  are limited to the primary user's content: campaigns, characters, campaign
+  content (quests, locations, notes, wiki, NPCs, knowledge, recaps, session
+  plans, party items, timeline, maps, pins), character content (inventory,
+  spells, features, quests, sessions, journal, notes, resources, downtime),
+  personal locations and NPCs, encounters, one-shot adventures, combat entries
+  and log, shops, conditions, feats, companions and crafting recipes. It is
+  separate from the session/CSRF/API-token routes used by the web app; existing
+  auth is unchanged.
 
 Available tools:
 
@@ -344,6 +350,38 @@ Available tools:
 | `create_campaign_quest` | Add a shared campaign quest; required `name`, campaign by `campaign_id` or `campaign`, optional `description`, `status` (default `open`), `notes`, `objectives`, `rewards`, `due_date`, `linked_npc_ids`, `linked_location_ids` |
 | `list_campaign_locations` | Campaign locations and travel states (location name/type/description, relationship, notes, coordinates, `visited_at`); optional `campaign_id`, `campaign`, `relationship`, `limit` |
 | `create_campaign_location` | Add a location to a campaign by existing `location_id` or `name` (reused or created for the user); optional `type`, `description`, `parent_id`, `latitude`, `longitude`, `relationship` (default `visited`), `notes` |
+| `create_campaign` | Create a campaign owned by the primary user; `name`, optional `party_name`, `description` |
+| `list_session_plans`, `create_session_plan` | Campaign session plans; campaign by `campaign_id`/`campaign` |
+| `list_party_items`, `create_party_item` | Campaign party inventory items (`name`, `quantity`, `notes`) |
+| `list_timeline_events`, `create_timeline_event` | Timeline events; optional campaign/character filters |
+| `list_campaign_maps`, `create_campaign_map` | Campaign maps (`name`, image/data fields) |
+| `list_map_pins`, `create_map_pin` | Pins on a campaign map (`map_id`, label/position fields) |
+| `list_campaign_notes`, `create_campaign_note` | Campaign notes (title, content, visibility, linked entities) |
+| `list_wiki_pages`, `create_wiki_page` | Campaign wiki pages (title, content, tags, visibility) |
+| `list_campaign_npcs`, `create_campaign_npc` | Campaign NPCs; create-and-link a new NPC or link an existing owned NPC by `npc_id` |
+| `list_campaign_knowledge`, `create_campaign_knowledge` | Campaign knowledge entries (title, content, status, shared flag) |
+| `list_campaign_recaps`, `create_campaign_recap` | Campaign session recaps (title, content; word count computed) |
+| `list_character_inventory`, `create_inventory_item` | A character's inventory items (`name`, quantity, category, equipped, description) |
+| `list_character_spells`, `create_character_spell` | A character's spells (`name`, level 0–9, school, prepared, description) |
+| `list_character_features`, `create_character_feature` | A character's features (`name`, source, description, level) |
+| `list_character_quests`, `create_character_quest` | Character quests (`name`, description, status, progress) |
+| `list_character_sessions`, `create_character_session` | Character session log entries (date, title, notes, XP) |
+| `list_character_journal`, `create_journal_entry` | Character journal entries (`title`, content, date/category) |
+| `list_character_notes`, `create_character_note` | Character notes (`character_id`, title, content, visibility, category) |
+| `list_character_resources`, `create_character_resource` | Character resources (`name`, current, max, rest recovery) |
+| `list_character_downtime`, `create_downtime_activity` | Character downtime activities (`activity_type`, `name`, days, cost, reward) |
+| `create_character` | Create a player character (mirrors the REST create: name, race, class, level, ability scores, HP, AC, etc.) |
+| `list_locations`, `create_location` | The primary user's personal locations (name, type, description, parent, coordinates) |
+| `list_npcs`, `create_npc` | The primary user's personal NPCs |
+| `create_encounter`, `add_encounter_monster` | Create a saved encounter template, and add a monster (compendium prefill) to an owned encounter |
+| `create_oneshot_adventure` | Create a one-shot adventure (title, premise, hook, template, difficulty, optional `campaign_id`) |
+| `create_combat_entry` | Add a combat tracker entry (name, type, HP, AC, initiative, optional `campaign_id`/`character_id`) |
+| `list_shops`, `create_shop`, `create_shop_item` | Shops and their inventory items |
+| `list_conditions`, `create_condition` | A character's conditions (`character_id`, name, type, source, duration) |
+| `list_feats`, `create_feat` | A character's feats (`character_id`, name, description, prerequisites, source, level) |
+| `list_companions`, `create_companion` | Companions (name, type, HP, AC, notes) |
+| `list_crafting_recipes`, `create_crafting_recipe` | Crafting recipes (name, category, materials, output) |
+| `list_combat_log`, `create_combat_log_entry` | Combat log entries (campaign/character, round, description) |
 
 List tools return at most 100 items by default and accept `limit` up to 500.
 Transport rules: `POST` only (`405` + `Allow: POST` otherwise), 4 MiB body cap
