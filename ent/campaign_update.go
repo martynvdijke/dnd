@@ -18,6 +18,7 @@ import (
 	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
+	"villum/ent/campaigntodo"
 	"villum/ent/campaignwikipage"
 	"villum/ent/combatentry"
 	"villum/ent/combatlogentry"
@@ -359,6 +360,21 @@ func (_u *CampaignUpdate) AddCampaignQuests(v ...*CampaignQuest) *CampaignUpdate
 		ids[i] = v[i].ID
 	}
 	return _u.AddCampaignQuestIDs(ids...)
+}
+
+// AddCampaignTodoIDs adds the "campaign_todos" edge to the CampaignTodo entity by IDs.
+func (_u *CampaignUpdate) AddCampaignTodoIDs(ids ...int64) *CampaignUpdate {
+	_u.mutation.AddCampaignTodoIDs(ids...)
+	return _u
+}
+
+// AddCampaignTodos adds the "campaign_todos" edges to the CampaignTodo entity.
+func (_u *CampaignUpdate) AddCampaignTodos(v ...*CampaignTodo) *CampaignUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCampaignTodoIDs(ids...)
 }
 
 // AddLocationStateIDs adds the "location_states" edge to the CampaignLocationState entity by IDs.
@@ -745,6 +761,27 @@ func (_u *CampaignUpdate) RemoveCampaignQuests(v ...*CampaignQuest) *CampaignUpd
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveCampaignQuestIDs(ids...)
+}
+
+// ClearCampaignTodos clears all "campaign_todos" edges to the CampaignTodo entity.
+func (_u *CampaignUpdate) ClearCampaignTodos() *CampaignUpdate {
+	_u.mutation.ClearCampaignTodos()
+	return _u
+}
+
+// RemoveCampaignTodoIDs removes the "campaign_todos" edge to CampaignTodo entities by IDs.
+func (_u *CampaignUpdate) RemoveCampaignTodoIDs(ids ...int64) *CampaignUpdate {
+	_u.mutation.RemoveCampaignTodoIDs(ids...)
+	return _u
+}
+
+// RemoveCampaignTodos removes "campaign_todos" edges to CampaignTodo entities.
+func (_u *CampaignUpdate) RemoveCampaignTodos(v ...*CampaignTodo) *CampaignUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCampaignTodoIDs(ids...)
 }
 
 // ClearLocationStates clears all "location_states" edges to the CampaignLocationState entity.
@@ -1597,6 +1634,51 @@ func (_u *CampaignUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.CampaignTodosCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignTodosTable,
+			Columns: []string{campaign.CampaignTodosColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaigntodo.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCampaignTodosIDs(); len(nodes) > 0 && !_u.mutation.CampaignTodosCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignTodosTable,
+			Columns: []string{campaign.CampaignTodosColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaigntodo.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CampaignTodosIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignTodosTable,
+			Columns: []string{campaign.CampaignTodosColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaigntodo.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.LocationStatesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -2111,6 +2193,21 @@ func (_u *CampaignUpdateOne) AddCampaignQuests(v ...*CampaignQuest) *CampaignUpd
 	return _u.AddCampaignQuestIDs(ids...)
 }
 
+// AddCampaignTodoIDs adds the "campaign_todos" edge to the CampaignTodo entity by IDs.
+func (_u *CampaignUpdateOne) AddCampaignTodoIDs(ids ...int64) *CampaignUpdateOne {
+	_u.mutation.AddCampaignTodoIDs(ids...)
+	return _u
+}
+
+// AddCampaignTodos adds the "campaign_todos" edges to the CampaignTodo entity.
+func (_u *CampaignUpdateOne) AddCampaignTodos(v ...*CampaignTodo) *CampaignUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCampaignTodoIDs(ids...)
+}
+
 // AddLocationStateIDs adds the "location_states" edge to the CampaignLocationState entity by IDs.
 func (_u *CampaignUpdateOne) AddLocationStateIDs(ids ...int64) *CampaignUpdateOne {
 	_u.mutation.AddLocationStateIDs(ids...)
@@ -2495,6 +2592,27 @@ func (_u *CampaignUpdateOne) RemoveCampaignQuests(v ...*CampaignQuest) *Campaign
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveCampaignQuestIDs(ids...)
+}
+
+// ClearCampaignTodos clears all "campaign_todos" edges to the CampaignTodo entity.
+func (_u *CampaignUpdateOne) ClearCampaignTodos() *CampaignUpdateOne {
+	_u.mutation.ClearCampaignTodos()
+	return _u
+}
+
+// RemoveCampaignTodoIDs removes the "campaign_todos" edge to CampaignTodo entities by IDs.
+func (_u *CampaignUpdateOne) RemoveCampaignTodoIDs(ids ...int64) *CampaignUpdateOne {
+	_u.mutation.RemoveCampaignTodoIDs(ids...)
+	return _u
+}
+
+// RemoveCampaignTodos removes "campaign_todos" edges to CampaignTodo entities.
+func (_u *CampaignUpdateOne) RemoveCampaignTodos(v ...*CampaignTodo) *CampaignUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCampaignTodoIDs(ids...)
 }
 
 // ClearLocationStates clears all "location_states" edges to the CampaignLocationState entity.
@@ -3370,6 +3488,51 @@ func (_u *CampaignUpdateOne) sqlSave(ctx context.Context) (_node *Campaign, err 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(campaignquest.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CampaignTodosCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignTodosTable,
+			Columns: []string{campaign.CampaignTodosColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaigntodo.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCampaignTodosIDs(); len(nodes) > 0 && !_u.mutation.CampaignTodosCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignTodosTable,
+			Columns: []string{campaign.CampaignTodosColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaigntodo.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CampaignTodosIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignTodosTable,
+			Columns: []string{campaign.CampaignTodosColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaigntodo.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

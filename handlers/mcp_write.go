@@ -597,6 +597,14 @@ var mcpEntitySpecs = map[string]mcpEntitySpec{
 			"linked_type": {Type: "string"}, "linked_id": {Type: "integer", Min: mcpFloat(1)},
 		},
 	},
+	"campaign_todo": {
+		Table: "campaign_todos", Label: "campaign todo", Scope: "campaign_member", HasUpdatedAt: true,
+		Fields: map[string]mcpEntityField{
+			"title": {Type: "string"}, "notes": {Type: "string"},
+			"is_done": {Type: "boolean"}, "due_date": {Type: "string"},
+			"sort_order": {Type: "integer"},
+		},
+	},
 }
 
 func mcpEntityToolName(verb, label string) string {

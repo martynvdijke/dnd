@@ -56,6 +56,8 @@ const (
 	EdgeSessionPlans = "session_plans"
 	// EdgeCampaignQuests holds the string denoting the campaign_quests edge name in mutations.
 	EdgeCampaignQuests = "campaign_quests"
+	// EdgeCampaignTodos holds the string denoting the campaign_todos edge name in mutations.
+	EdgeCampaignTodos = "campaign_todos"
 	// EdgeLocationStates holds the string denoting the location_states edge name in mutations.
 	EdgeLocationStates = "location_states"
 	// EdgeNotes holds the string denoting the notes edge name in mutations.
@@ -178,6 +180,13 @@ const (
 	CampaignQuestsInverseTable = "campaign_quests"
 	// CampaignQuestsColumn is the table column denoting the campaign_quests relation/edge.
 	CampaignQuestsColumn = "campaign_id"
+	// CampaignTodosTable is the table that holds the campaign_todos relation/edge.
+	CampaignTodosTable = "campaign_todos"
+	// CampaignTodosInverseTable is the table name for the CampaignTodo entity.
+	// It exists in this package in order to avoid circular dependency with the "campaigntodo" package.
+	CampaignTodosInverseTable = "campaign_todos"
+	// CampaignTodosColumn is the table column denoting the campaign_todos relation/edge.
+	CampaignTodosColumn = "campaign_id"
 	// LocationStatesTable is the table that holds the location_states relation/edge.
 	LocationStatesTable = "campaign_locations"
 	// LocationStatesInverseTable is the table name for the CampaignLocationState entity.
@@ -495,6 +504,20 @@ func ByCampaignQuests(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByCampaignTodosCount orders the results by campaign_todos count.
+func ByCampaignTodosCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCampaignTodosStep(), opts...)
+	}
+}
+
+// ByCampaignTodos orders the results by campaign_todos terms.
+func ByCampaignTodos(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCampaignTodosStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByLocationStatesCount orders the results by location_states count.
 func ByLocationStatesCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -660,6 +683,13 @@ func newCampaignQuestsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(CampaignQuestsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, CampaignQuestsTable, CampaignQuestsColumn),
+	)
+}
+func newCampaignTodosStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CampaignTodosInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CampaignTodosTable, CampaignTodosColumn),
 	)
 }
 func newLocationStatesStep() *sqlgraph.Step {

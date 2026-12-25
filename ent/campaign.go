@@ -69,6 +69,8 @@ type CampaignEdges struct {
 	SessionPlans []*SessionPlan `json:"session_plans,omitempty"`
 	// CampaignQuests holds the value of the campaign_quests edge.
 	CampaignQuests []*CampaignQuest `json:"campaign_quests,omitempty"`
+	// CampaignTodos holds the value of the campaign_todos edge.
+	CampaignTodos []*CampaignTodo `json:"campaign_todos,omitempty"`
 	// LocationStates holds the value of the location_states edge.
 	LocationStates []*CampaignLocationState `json:"location_states,omitempty"`
 	// Notes holds the value of the notes edge.
@@ -79,7 +81,7 @@ type CampaignEdges struct {
 	CampaignNpcs []*CampaignNPC `json:"campaign_npcs,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [20]bool
+	loadedTypes [21]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -228,10 +230,19 @@ func (e CampaignEdges) CampaignQuestsOrErr() ([]*CampaignQuest, error) {
 	return nil, &NotLoadedError{edge: "campaign_quests"}
 }
 
+// CampaignTodosOrErr returns the CampaignTodos value or an error if the edge
+// was not loaded in eager-loading.
+func (e CampaignEdges) CampaignTodosOrErr() ([]*CampaignTodo, error) {
+	if e.loadedTypes[16] {
+		return e.CampaignTodos, nil
+	}
+	return nil, &NotLoadedError{edge: "campaign_todos"}
+}
+
 // LocationStatesOrErr returns the LocationStates value or an error if the edge
 // was not loaded in eager-loading.
 func (e CampaignEdges) LocationStatesOrErr() ([]*CampaignLocationState, error) {
-	if e.loadedTypes[16] {
+	if e.loadedTypes[17] {
 		return e.LocationStates, nil
 	}
 	return nil, &NotLoadedError{edge: "location_states"}
@@ -240,7 +251,7 @@ func (e CampaignEdges) LocationStatesOrErr() ([]*CampaignLocationState, error) {
 // NotesOrErr returns the Notes value or an error if the edge
 // was not loaded in eager-loading.
 func (e CampaignEdges) NotesOrErr() ([]*CampaignNote, error) {
-	if e.loadedTypes[17] {
+	if e.loadedTypes[18] {
 		return e.Notes, nil
 	}
 	return nil, &NotLoadedError{edge: "notes"}
@@ -249,7 +260,7 @@ func (e CampaignEdges) NotesOrErr() ([]*CampaignNote, error) {
 // KnowledgeEntriesOrErr returns the KnowledgeEntries value or an error if the edge
 // was not loaded in eager-loading.
 func (e CampaignEdges) KnowledgeEntriesOrErr() ([]*CampaignKnowledge, error) {
-	if e.loadedTypes[18] {
+	if e.loadedTypes[19] {
 		return e.KnowledgeEntries, nil
 	}
 	return nil, &NotLoadedError{edge: "knowledge_entries"}
@@ -258,7 +269,7 @@ func (e CampaignEdges) KnowledgeEntriesOrErr() ([]*CampaignKnowledge, error) {
 // CampaignNpcsOrErr returns the CampaignNpcs value or an error if the edge
 // was not loaded in eager-loading.
 func (e CampaignEdges) CampaignNpcsOrErr() ([]*CampaignNPC, error) {
-	if e.loadedTypes[19] {
+	if e.loadedTypes[20] {
 		return e.CampaignNpcs, nil
 	}
 	return nil, &NotLoadedError{edge: "campaign_npcs"}
@@ -421,6 +432,11 @@ func (_m *Campaign) QuerySessionPlans() *SessionPlanQuery {
 // QueryCampaignQuests queries the "campaign_quests" edge of the Campaign entity.
 func (_m *Campaign) QueryCampaignQuests() *CampaignQuestQuery {
 	return NewCampaignClient(_m.config).QueryCampaignQuests(_m)
+}
+
+// QueryCampaignTodos queries the "campaign_todos" edge of the Campaign entity.
+func (_m *Campaign) QueryCampaignTodos() *CampaignTodoQuery {
+	return NewCampaignClient(_m.config).QueryCampaignTodos(_m)
 }
 
 // QueryLocationStates queries the "location_states" edge of the Campaign entity.

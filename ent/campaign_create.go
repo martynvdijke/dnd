@@ -18,6 +18,7 @@ import (
 	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
+	"villum/ent/campaigntodo"
 	"villum/ent/campaignwikipage"
 	"villum/ent/combatentry"
 	"villum/ent/combatlogentry"
@@ -343,6 +344,21 @@ func (_c *CampaignCreate) AddCampaignQuests(v ...*CampaignQuest) *CampaignCreate
 		ids[i] = v[i].ID
 	}
 	return _c.AddCampaignQuestIDs(ids...)
+}
+
+// AddCampaignTodoIDs adds the "campaign_todos" edge to the CampaignTodo entity by IDs.
+func (_c *CampaignCreate) AddCampaignTodoIDs(ids ...int64) *CampaignCreate {
+	_c.mutation.AddCampaignTodoIDs(ids...)
+	return _c
+}
+
+// AddCampaignTodos adds the "campaign_todos" edges to the CampaignTodo entity.
+func (_c *CampaignCreate) AddCampaignTodos(v ...*CampaignTodo) *CampaignCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddCampaignTodoIDs(ids...)
 }
 
 // AddLocationStateIDs adds the "location_states" edge to the CampaignLocationState entity by IDs.
@@ -784,6 +800,22 @@ func (_c *CampaignCreate) createSpec() (*Campaign, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(campaignquest.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CampaignTodosIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   campaign.CampaignTodosTable,
+			Columns: []string{campaign.CampaignTodosColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(campaigntodo.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

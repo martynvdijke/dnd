@@ -658,6 +658,178 @@ class CampaignNote {
   );
 }
 
+class CampaignTodo {
+  final int id;
+  final int campaignId;
+  final String title;
+  final String notes;
+  final bool isDone;
+  final String dueDate;
+  final int sortOrder;
+  final String createdAt;
+  final String updatedAt;
+
+  const CampaignTodo({
+    this.id = 0,
+    this.campaignId = 0,
+    this.title = '',
+    this.notes = '',
+    this.isDone = false,
+    this.dueDate = '',
+    this.sortOrder = 0,
+    this.createdAt = '',
+    this.updatedAt = '',
+  });
+
+  factory CampaignTodo.fromJson(Map<String, dynamic> j) => CampaignTodo(
+    id: _int(j['id']),
+    campaignId: _int(j['campaign_id'], _int(j['campaignId'])),
+    title: _str(j['title']),
+    notes: _str(j['notes']),
+    isDone:
+        j['is_done'] == true ||
+        j['is_done'] == 1 ||
+        j['is_done'] == '1' ||
+        j['isDone'] == true,
+    dueDate: _str(j['due_date'], _str(j['dueDate'])),
+    sortOrder: _int(j['sort_order'], _int(j['sortOrder'])),
+    createdAt: _str(j['created_at'], _str(j['createdAt'])),
+    updatedAt: _str(j['updated_at'], _str(j['updatedAt'])),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'campaign_id': campaignId,
+    'title': title,
+    'notes': notes,
+    'is_done': isDone,
+    'due_date': dueDate,
+    'sort_order': sortOrder,
+    'created_at': createdAt,
+    'updated_at': updatedAt,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is CampaignTodo &&
+      other.id == id &&
+      other.campaignId == campaignId &&
+      other.title == title &&
+      other.notes == notes &&
+      other.isDone == isDone &&
+      other.dueDate == dueDate &&
+      other.sortOrder == sortOrder &&
+      other.createdAt == createdAt &&
+      other.updatedAt == updatedAt;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    campaignId,
+    title,
+    notes,
+    isDone,
+    dueDate,
+    sortOrder,
+    createdAt,
+    updatedAt,
+  );
+}
+
+String _tagsString(dynamic v) {
+  if (v is String) return v;
+  if (v is List) return jsonEncode(v);
+  return '';
+}
+
+class WikiPage {
+  final int id;
+  final int campaignId;
+  final int userId;
+  final int? parentId;
+  final String title;
+  final String content;
+  final String visibility;
+  final String tags;
+  final int sortOrder;
+  final String createdAt;
+  final String updatedAt;
+
+  const WikiPage({
+    this.id = 0,
+    this.campaignId = 0,
+    this.userId = 0,
+    this.parentId,
+    this.title = '',
+    this.content = '',
+    this.visibility = 'public',
+    this.tags = '',
+    this.sortOrder = 0,
+    this.createdAt = '',
+    this.updatedAt = '',
+  });
+
+  factory WikiPage.fromJson(Map<String, dynamic> j) => WikiPage(
+    id: _int(j['id']),
+    campaignId: _int(j['campaign_id'], _int(j['campaignId'])),
+    userId: _int(j['user_id'], _int(j['userId'])),
+    parentId: _intOrNull(j['parent_id']) ?? _intOrNull(j['parentId']),
+    title: _str(j['title']),
+    content: _str(j['content']),
+    visibility: _str(j['visibility'], 'public'),
+    tags: _tagsString(j['tags']),
+    sortOrder: _int(j['sort_order'], _int(j['sortOrder'])),
+    createdAt: _str(j['created_at'], _str(j['createdAt'])),
+    updatedAt: _str(j['updated_at'], _str(j['updatedAt'])),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'campaign_id': campaignId,
+    'user_id': userId,
+    'parent_id': parentId,
+    'title': title,
+    'content': content,
+    'visibility': visibility,
+    'tags': tags,
+    'sort_order': sortOrder,
+    'created_at': createdAt,
+    'updated_at': updatedAt,
+  };
+
+  bool get isDmOnly => visibility.trim().toLowerCase() == 'dm-only';
+
+  @override
+  bool operator ==(Object other) =>
+      other is WikiPage &&
+      other.id == id &&
+      other.campaignId == campaignId &&
+      other.userId == userId &&
+      other.parentId == parentId &&
+      other.title == title &&
+      other.content == content &&
+      other.visibility == visibility &&
+      other.tags == tags &&
+      other.sortOrder == sortOrder &&
+      other.createdAt == createdAt &&
+      other.updatedAt == updatedAt;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    campaignId,
+    userId,
+    parentId,
+    title,
+    content,
+    visibility,
+    tags,
+    sortOrder,
+    createdAt,
+    updatedAt,
+  );
+}
+
 class CampaignMap {
   final int id;
   final int campaignId;

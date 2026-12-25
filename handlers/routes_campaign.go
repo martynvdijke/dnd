@@ -73,6 +73,12 @@ func RegisterCampaignRoutes(r *gin.RouterGroup) {
 	r.PUT("/campaign-quests/:id", UpdateCampaignQuest)
 	r.DELETE("/campaign-quests/:id", DeleteCampaignQuest)
 
+	// Campaign todos
+	r.GET("/campaigns/:id/todos", ListCampaignTodos)
+	r.POST("/campaigns/:id/todos", CreateCampaignTodo)
+	r.PUT("/campaign-todos/:id", UpdateCampaignTodo)
+	r.DELETE("/campaign-todos/:id", DeleteCampaignTodo)
+
 	// Campaign locations / travel tracking
 	r.GET("/campaigns/:id/locations", ListCampaignLocations)
 	r.POST("/campaigns/:id/locations", CreateCampaignLocation)

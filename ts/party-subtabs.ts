@@ -269,6 +269,22 @@ function hubNoteRow(n: any): string {
   </div>`;
 }
 
+function hubTodoRow(t: any): string {
+  const id = Number(t?.id);
+  const done = !!t?.is_done;
+  const title = String(t?.title || 'Untitled todo');
+  const due = formatDay(t?.due_date);
+  return `<div class="hub-list-item border rounded p-2 mb-2 d-flex align-items-start gap-2 ${done ? 'hub-todo-done opacity-75' : ''}" data-testid="hub-todo-item">
+    <input class="form-check-input mt-1" type="checkbox" data-testid="hub-todo-toggle" ${done ? 'checked' : ''} aria-label="Mark ${esc(title)} ${done ? 'not done' : 'done'}" onchange="hubToggleTodo(${id}, this.checked)">
+    <div class="flex-grow-1 min-w-0">
+      <div class="fw-bold ${done ? 'text-muted text-decoration-line-through' : ''}">${esc(title)}</div>
+      ${t?.notes ? `<div class="small text-muted">${esc(t.notes)}</div>` : ''}
+      ${due ? `<div class="small text-muted"><i class="fa-solid fa-calendar-day me-1" aria-hidden="true"></i>${esc(due)}</div>` : ''}
+    </div>
+    <button class="btn btn-sm btn-outline-danger" data-testid="hub-todo-delete" onclick="hubDeleteTodo(${id})" aria-label="Delete todo ${esc(title)}" title="Delete todo"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+  </div>`;
+}
+
 export async function renderPartyHub(): Promise<void> {
   const content = document.getElementById('partyContent');
   if (!content) return;
@@ -290,6 +306,18 @@ export async function renderPartyHub(): Promise<void> {
     return;
   }
   hubCache = hub || {};
+  let todos: any[] | null = Array.isArray(hub?.todos) ? [...hub.todos] : null;
+  if (!todos) {
+    try {
+      const fetched = await api('GET', `/api/campaigns/${cid}/todos`);
+      todos = Array.isArray(fetched) ? fetched : [];
+    } catch {
+      todos = [];
+    }
+  }
+  todos.sort((a, b) =>
+    (Number(a?.sort_order) || 0) - (Number(b?.sort_order) || 0)
+    || (Number(a?.id) || 0) - (Number(b?.id) || 0));
   const campaign = hub?.campaign || { id: cid, name: 'Campaign' };
   const stats = hub?.stats || {};
   const sharedQuests: any[] = Array.isArray(hub?.shared_quests) ? hub.shared_quests : [];
@@ -315,6 +343,9 @@ export async function renderPartyHub(): Promise<void> {
   const notesHtml = notes.length
     ? notes.map(hubNoteRow).join('')
     : '<p class="text-muted small mb-0">No campaign notes yet. Capture a lead or party reminder above.</p>';
+  const todosHtml = todos.length
+    ? todos.map(hubTodoRow).join('')
+    : '<p class="text-muted small mb-0">No todos yet. Add a party reminder above.</p>';
   const historyHtml = history.length
     ? `<ul class="list-unstyled hub-timeline mb-0">${history.map((h: any) => {
         const icon = HISTORY_ICONS[String(h?.type || '')] || 'fa-clock-rotate-left';
@@ -395,6 +426,17 @@ export async function renderPartyHub(): Promise<void> {
               ${notesHtml}
             </div>
           </div>
+        </div>
+      </div>
+
+      <div class="card hub-card mt-3" data-testid="hub-todos">
+        <div class="card-body">
+          <h6 class="text-gold mb-2"><i class="fa-solid fa-list-check me-1" aria-hidden="true"></i>Todos</h6>
+          <div class="d-flex gap-1 mb-2">
+            <input id="hubTodoQuickTitle" class="form-control form-control-sm" placeholder="Quick add a todo..." aria-label="New todo title" onkeydown="if(event.key==='Enter')hubQuickAddTodo()">
+            <button class="btn btn-sm btn-outline-gold" data-testid="hub-add-todo" onclick="hubQuickAddTodo()" aria-label="Add todo" title="Add todo"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+          </div>
+          ${todosHtml}
         </div>
       </div>
 
@@ -560,6 +602,36 @@ export async function hubDeleteNote(id: number): Promise<void> {
     toast('Note deleted');
     await renderPartyHub();
   } catch (e: any) { toast(e?.message || 'Failed to delete note', true); }
+}
+
+export async function hubQuickAddTodo(): Promise<void> {
+  const input = document.getElementById('hubTodoQuickTitle') as HTMLInputElement | null;
+  const title = input?.value.trim() || '';
+  if (!title) { toast('Todo title is required', true); return; }
+  const cid = await activeCampaignId();
+  if (!cid) { toast('Select a campaign first', true); return; }
+  try {
+    await api('POST', `/api/campaigns/${cid}/todos`, { title });
+    toast('Todo added');
+    await renderPartyHub();
+  } catch (e: any) { toast(e?.message || 'Failed to add todo', true); }
+}
+
+export async function hubToggleTodo(id: number, isDone: boolean): Promise<void> {
+  try {
+    await api('PUT', `/api/campaign-todos/${id}`, { is_done: !!isDone });
+    toast(isDone ? 'Todo completed' : 'Todo reopened');
+    await renderPartyHub();
+  } catch (e: any) { toast(e?.message || 'Failed to update todo', true); }
+}
+
+export async function hubDeleteTodo(id: number): Promise<void> {
+  if (!(await confirmDialog('Delete this todo?', { confirmLabel: 'Delete' }))) return;
+  try {
+    await api('DELETE', `/api/campaign-todos/${id}`);
+    toast('Todo deleted');
+    await renderPartyHub();
+  } catch (e: any) { toast(e?.message || 'Failed to delete todo', true); }
 }
 
 // ─── Campaign Locations / Travel Board ───
@@ -1795,6 +1867,9 @@ expose('hubUpdateNoteVisibility', hubUpdateNoteVisibility);
 expose('showHubNoteModal', showHubNoteModal);
 expose('saveHubNote', saveHubNote);
 expose('hubDeleteNote', hubDeleteNote);
+expose('hubQuickAddTodo', hubQuickAddTodo);
+expose('hubToggleTodo', hubToggleTodo);
+expose('hubDeleteTodo', hubDeleteTodo);
 expose('renderPartyLocations', renderPartyLocations);
 expose('uploadCampaignMap', uploadCampaignMap);
 expose('showCampaignLocationModal', showCampaignLocationModal);

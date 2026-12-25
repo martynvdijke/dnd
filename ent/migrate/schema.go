@@ -565,6 +565,39 @@ var (
 			},
 		},
 	}
+	// CampaignTodosColumns holds the columns for the "campaign_todos" table.
+	CampaignTodosColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "title", Type: field.TypeString},
+		{Name: "notes", Type: field.TypeString, Default: ""},
+		{Name: "is_done", Type: field.TypeBool, Default: false},
+		{Name: "due_date", Type: field.TypeString, Default: ""},
+		{Name: "sort_order", Type: field.TypeInt, Default: 0},
+		{Name: "created_at", Type: field.TypeString, Default: ""},
+		{Name: "updated_at", Type: field.TypeString, Default: ""},
+		{Name: "campaign_id", Type: field.TypeInt64},
+	}
+	// CampaignTodosTable holds the schema information for the "campaign_todos" table.
+	CampaignTodosTable = &schema.Table{
+		Name:       "campaign_todos",
+		Columns:    CampaignTodosColumns,
+		PrimaryKey: []*schema.Column{CampaignTodosColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "campaign_todos_campaigns_campaign_todos",
+				Columns:    []*schema.Column{CampaignTodosColumns[8]},
+				RefColumns: []*schema.Column{CampaignsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "campaigntodo_campaign_id",
+				Unique:  false,
+				Columns: []*schema.Column{CampaignTodosColumns[8]},
+			},
+		},
+	}
 	// CampaignWikiPagesColumns holds the columns for the "campaign_wiki_pages" table.
 	CampaignWikiPagesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -2490,6 +2523,7 @@ var (
 		CampaignQuestsTable,
 		CampaignRecapsTable,
 		CampaignTimelineEventsTable,
+		CampaignTodosTable,
 		CampaignWikiPagesTable,
 		CharactersTable,
 		CharacterClassesTable,
@@ -2575,6 +2609,7 @@ func init() {
 	CampaignQuestsTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignRecapsTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignTimelineEventsTable.ForeignKeys[0].RefTable = CampaignsTable
+	CampaignTodosTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignWikiPagesTable.ForeignKeys[0].RefTable = CampaignsTable
 	CampaignWikiPagesTable.ForeignKeys[1].RefTable = CampaignWikiPagesTable
 	CampaignWikiPagesTable.ForeignKeys[2].RefTable = UsersTable

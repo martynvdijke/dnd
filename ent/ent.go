@@ -24,6 +24,7 @@ import (
 	"villum/ent/campaignquest"
 	"villum/ent/campaignrecap"
 	"villum/ent/campaigntimelineevent"
+	"villum/ent/campaigntodo"
 	"villum/ent/campaignwikipage"
 	"villum/ent/character"
 	"villum/ent/characterclass"
@@ -160,6 +161,7 @@ func checkColumn(t, c string) error {
 			campaignquest.Table:             campaignquest.ValidColumn,
 			campaignrecap.Table:             campaignrecap.ValidColumn,
 			campaigntimelineevent.Table:     campaigntimelineevent.ValidColumn,
+			campaigntodo.Table:              campaigntodo.ValidColumn,
 			campaignwikipage.Table:          campaignwikipage.ValidColumn,
 			character.Table:                 character.ValidColumn,
 			characterclass.Table:            characterclass.ValidColumn,

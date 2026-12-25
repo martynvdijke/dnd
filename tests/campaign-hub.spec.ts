@@ -59,6 +59,10 @@ const hubPayload = {
   recent_history: [
     { type: 'quest', id: 11, title: 'Quest added: Find the Giant Relic', detail: 'Posted to the board', date: '2026-02-01T12:00:00Z' },
   ],
+  todos: [
+    { id: 31, campaign_id: 999, title: 'Prep session notes', notes: 'Recap the ambush', is_done: false, due_date: '2026-12-31', sort_order: 0, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+    { id: 32, campaign_id: 999, title: 'Buy torches', notes: '', is_done: true, due_date: '', sort_order: 1, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+  ],
   stats: { members: 4, characters: 4, open_quests: 1, visited_locations: 3, open_notes: 1 },
 };
 
@@ -102,7 +106,11 @@ test.describe('Campaign hub frontend', () => {
     await mockFetch(page, {
       '/api/party': [],
       '/api/campaigns/999/hub': hubPayload,
+      '/api/campaigns/999/todos': { id: 33, campaign_id: 999, title: 'New hub todo', notes: '', is_done: false, due_date: '', sort_order: 2 },
+      '/api/campaign-todos/31': { ok: true },
+      '/api/campaign-todos/32': { ok: true },
     });
+    await recordRequests(page);
     await page.evaluate(() => {
       localStorage.setItem('villum_campaign', JSON.stringify({ id: 999, name: 'E2E Campaign' }));
       (window as any).showView('party');
@@ -117,7 +125,49 @@ test.describe('Campaign hub frontend', () => {
     await expect(page.getByTestId('hub-notes')).toContainText('Strange Dreams');
     await expect(page.getByTestId('hub-note-item').first()).toBeVisible();
     await expect(page.getByTestId('hub-add-note')).toBeVisible();
+    await expect(page.getByTestId('hub-todos')).toBeVisible();
+    await expect(page.getByTestId('hub-todos')).toContainText('Prep session notes');
+    await expect(page.getByTestId('hub-todos')).toContainText('Recap the ambush');
+    await expect(page.locator('[data-testid="hub-todo-item"]')).toHaveCount(2);
+    const doneTodo = page.locator('[data-testid="hub-todo-item"]').filter({ hasText: 'Buy torches' });
+    await expect(doneTodo.locator('[data-testid="hub-todo-toggle"]')).toBeChecked();
+    await expect(doneTodo).toHaveClass(/hub-todo-done/);
+    await expect(page.getByTestId('hub-add-todo')).toBeVisible();
     await expect(page.getByTestId('hub-history')).toContainText('Quest added: Find the Giant Relic');
+
+    await page.locator('[data-testid="hub-todo-item"]').filter({ hasText: 'Prep session notes' })
+      .getByTestId('hub-todo-toggle').click();
+    await page.waitForFunction(() => ((window as any).__reqLog || []).some((r: any) =>
+      r.method === 'PUT' && r.url.includes('/api/campaign-todos/31')));
+    await page.waitForFunction(() => ((window as any).__reqLog || [])
+      .filter((r: any) => r.method === 'GET' && r.url.includes('/api/campaigns/999/hub')).length >= 2);
+    await expect(page.locator('[data-testid="hub-todo-item"]')).toHaveCount(2);
+
+    await page.locator('#hubTodoQuickTitle').fill('New hub todo');
+    await page.getByTestId('hub-add-todo').click();
+    await page.waitForFunction(() => ((window as any).__reqLog || []).some((r: any) =>
+      r.method === 'POST' && r.url.endsWith('/api/campaigns/999/todos')));
+    await page.waitForFunction(() => ((window as any).__reqLog || [])
+      .filter((r: any) => r.method === 'GET' && r.url.includes('/api/campaigns/999/hub')).length >= 3);
+    await expect(page.locator('#hubTodoQuickTitle')).toHaveValue('');
+
+    await page.locator('[data-testid="hub-todo-item"]').filter({ hasText: 'Buy torches' })
+      .getByTestId('hub-todo-delete').click();
+    await confirmDialog(page);
+    await page.waitForFunction(() => ((window as any).__reqLog || []).some((r: any) =>
+      r.method === 'DELETE' && r.url.includes('/api/campaign-todos/32')));
+    await page.waitForFunction(() => ((window as any).__reqLog || [])
+      .filter((r: any) => r.method === 'GET' && r.url.includes('/api/campaigns/999/hub')).length >= 4);
+
+    const todoLog = await getRequests(page);
+    const toggleReq = todoLog.find((r) => r.method === 'PUT' && r.url.includes('/api/campaign-todos/31'));
+    expect(toggleReq, 'todo toggle request was not sent').toBeTruthy();
+    expect(JSON.parse(toggleReq!.body)).toMatchObject({ is_done: true });
+    const addTodoReq = todoLog.find((r) => r.method === 'POST' && r.url.endsWith('/api/campaigns/999/todos'));
+    expect(addTodoReq, 'todo create request was not sent').toBeTruthy();
+    expect(JSON.parse(addTodoReq!.body)).toMatchObject({ title: 'New hub todo' });
+    const deleteTodoReq = todoLog.find((r) => r.method === 'DELETE' && r.url.includes('/api/campaign-todos/32'));
+    expect(deleteTodoReq, 'todo delete request was not sent').toBeTruthy();
 
     await page.getByTestId('hub-quests').locator('button[title="Edit quest"]').first().click();
     await expect(page.getByTestId('hub-quest-save')).toBeVisible({ timeout: NAV_TIMEOUT });

@@ -171,6 +171,7 @@ func DeleteCampaign(c *gin.Context) {
 		"DELETE FROM campaign_members WHERE campaign_id=?",
 		"DELETE FROM campaign_notes WHERE campaign_id=?",
 		"DELETE FROM campaign_quests WHERE campaign_id=?",
+		"DELETE FROM campaign_todos WHERE campaign_id=?",
 		"DELETE FROM campaign_recaps WHERE campaign_id=?",
 		"DELETE FROM campaign_timeline_events WHERE campaign_id=?",
 		"DELETE FROM campaign_wiki_pages WHERE campaign_id=?",
