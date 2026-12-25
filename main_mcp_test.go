@@ -148,6 +148,7 @@ func TestMCPAuthAndTransport(t *testing.T) {
 	}
 
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 
 	// Missing Authorization header.
 	rec = mcpPostJSON(t, "", ping)
@@ -226,6 +227,7 @@ func TestMCPLifecycle(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	// initialize negotiates a supported protocol version.
@@ -411,6 +413,7 @@ func TestMCPToolsAndScoping(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	// ── Fixture data created through the existing HTTP API (as the admin/DM) ──
@@ -723,6 +726,7 @@ func TestMCPWriteTools(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	resp := tc.post("/api/campaigns", map[string]any{
@@ -748,6 +752,23 @@ func TestMCPWriteTools(t *testing.T) {
 	}
 	otherCampID, _ := res.LastInsertId()
 
+	// Seed owned NPC/location rows referenced by linked ids.
+	seedNPC, err := db.DB.Exec(`INSERT INTO npcs(user_id, name) SELECT id, 'Linked NPC' FROM users WHERE username = 'admin'`)
+	if err != nil {
+		t.Fatalf("seed linked npc: %v", err)
+	}
+	seedNPCID, _ := seedNPC.LastInsertId()
+	seedLocA, err := db.DB.Exec(`INSERT INTO locations(user_id, name) SELECT id, 'Linked Loc A' FROM users WHERE username = 'admin'`)
+	if err != nil {
+		t.Fatalf("seed linked loc A: %v", err)
+	}
+	seedLocAID, _ := seedLocA.LastInsertId()
+	seedLocB, err := db.DB.Exec(`INSERT INTO locations(user_id, name) SELECT id, 'Linked Loc B' FROM users WHERE username = 'admin'`)
+	if err != nil {
+		t.Fatalf("seed linked loc B: %v", err)
+	}
+	seedLocBID, _ := seedLocB.LastInsertId()
+
 	// ── create_campaign_quest (defaults, objectives, linked ids) ──
 	out, isErr, text := mcpCallTool(t, mcpTestToken, "create_campaign_quest", map[string]any{
 		"campaign_id":         camp.ID,
@@ -756,8 +777,8 @@ func TestMCPWriteTools(t *testing.T) {
 		"objectives":          []any{map[string]any{"text": "Search the ruins", "done": false}, map[string]any{"text": "Talk to the sage", "done": true}},
 		"rewards":             "100 gold",
 		"due_date":            "2026-12-31",
-		"linked_npc_ids":      []any{3},
-		"linked_location_ids": []any{4, 5},
+		"linked_npc_ids":      []any{seedNPCID},
+		"linked_location_ids": []any{seedLocAID, seedLocBID},
 	})
 	if isErr {
 		t.Fatalf("create_campaign_quest error: %s", text)
@@ -788,11 +809,11 @@ func TestMCPWriteTools(t *testing.T) {
 		t.Errorf("create_campaign_quest objective[1] = %+v", secondObj)
 	}
 	npcIDs, ok := out["linked_npc_ids"].([]any)
-	if !ok || len(npcIDs) != 1 || mcpNum(npcIDs[0]) != 3 {
+	if !ok || len(npcIDs) != 1 || mcpNum(npcIDs[0]) != seedNPCID {
 		t.Errorf("create_campaign_quest linked_npc_ids = %+v", out["linked_npc_ids"])
 	}
 	locIDs, ok := out["linked_location_ids"].([]any)
-	if !ok || len(locIDs) != 2 || mcpNum(locIDs[0]) != 4 || mcpNum(locIDs[1]) != 5 {
+	if !ok || len(locIDs) != 2 || mcpNum(locIDs[0]) != seedLocAID || mcpNum(locIDs[1]) != seedLocBID {
 		t.Errorf("create_campaign_quest linked_location_ids = %+v", out["linked_location_ids"])
 	}
 	if out["due_date"] != "2026-12-31" {

@@ -13,6 +13,7 @@ func mcpCRFixture(t *testing.T) (*testClient, int64, int64) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	resp := tc.post("/api/characters", map[string]any{

@@ -27,6 +27,7 @@ import (
 	"villum/ent/campaignquest"
 	"villum/ent/character"
 	"villum/ent/location"
+	"villum/models"
 	"villum/search"
 )
 
@@ -252,14 +253,25 @@ func (h *MCPHandler) dispatch(ctx context.Context, req rpcRequest) (any, *rpcErr
 				"name":    mcpServerName,
 				"version": mcpServerVersion,
 			},
-			"instructions": "Access to one user's Villum/D&D data: characters, campaigns and their content (quests, locations, notes, wiki, NPCs, knowledge, recaps, session plans, party items, timeline, maps), character content (inventory, spells, features, quests, sessions, journal, notes, resources, downtime), personal locations and NPCs, encounters, one-shot adventures, combat entries and log, shops, conditions, feats, companions, crafting recipes, and the shared compendium. List tools return existing records; create_* tools add new records scoped to the primary user and campaigns/characters they own or play in. Nothing outside the primary user's content or the shared compendium is modified.",
+			"instructions": "Access to one user's Villum/D&D data: characters, campaigns and their content (quests, locations, notes, wiki, NPCs, knowledge, recaps, session plans, party items, timeline, maps), character content (inventory, spells, features, quests, sessions, journal, notes, resources, downtime), personal locations and NPCs, encounters, one-shot adventures, combat entries and log, shops, conditions, feats, companions, crafting recipes, and the shared compendium. List tools return existing records; create/update/delete/action tools modify records the primary user owns or plays in and are only available when MCP_WRITES is enabled. Campaign DM/admin policy applies to DM-only operations. Nothing outside the primary user's content, their campaigns/characters, or the shared compendium is modified.",
 		}, nil
 
 	case "ping":
 		return map[string]any{}, nil
 
 	case "tools/list":
-		return map[string]any{"tools": mcpToolDefinitions()}, nil
+		defs := mcpToolDefinitions()
+		if !mcpWritesEnabled() {
+			filtered := make([]map[string]any, 0, len(defs))
+			for _, def := range defs {
+				name, _ := def["name"].(string)
+				if !mcpToolIsMutating(name) {
+					filtered = append(filtered, def)
+				}
+			}
+			defs = filtered
+		}
+		return map[string]any{"tools": defs}, nil
 
 	case "tools/call":
 		var params struct {
@@ -271,6 +283,9 @@ func (h *MCPHandler) dispatch(ctx context.Context, req rpcRequest) (any, *rpcErr
 		}
 		if !mcpToolExists(params.Name) {
 			return nil, &rpcError{Code: -32602, Message: fmt.Sprintf("unknown tool: %s", params.Name)}
+		}
+		if mcpToolIsMutating(params.Name) && !mcpWritesEnabled() {
+			return mcpToolErrorResult("writes are disabled: set MCP_WRITES=enabled to enable mutating tools"), nil
 		}
 		result, err := h.callTool(ctx, params.Name, params.Arguments)
 		if err != nil {
@@ -476,6 +491,7 @@ func mcpToolDefinitions() []map[string]any {
 		mcpCharacterRecordsToolDefinitions(),
 		mcpWorldPlacesToolDefinitions(),
 		mcpWorldOtherToolDefinitions(),
+		mcpWriteCRUDToolDefinitions(),
 	} {
 		defs = append(defs, extra...)
 	}
@@ -495,7 +511,9 @@ func decodeMCPArgs(raw json.RawMessage, dst any) error {
 	if len(raw) == 0 || strings.TrimSpace(string(raw)) == "null" {
 		return nil
 	}
-	if err := json.Unmarshal(raw, dst); err != nil {
+	dec := json.NewDecoder(strings.NewReader(string(raw)))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
 		return fmt.Errorf("invalid tool arguments: %v", err)
 	}
 	return nil
@@ -550,6 +568,9 @@ func (h *MCPHandler) callTool(ctx context.Context, name string, rawArgs json.Raw
 	if db.DB == nil || db.Client == nil {
 		return nil, fmt.Errorf("database not initialized")
 	}
+	if mcpToolIsMutating(name) && !mcpWritesEnabled() {
+		return nil, fmt.Errorf("writes are disabled: set MCP_WRITES=enabled to enable mutating tools")
+	}
 	userID, err := mcpPrimaryUserID(ctx)
 	if err != nil {
 		return nil, err
@@ -587,6 +608,7 @@ func (h *MCPHandler) callTool(ctx context.Context, name string, rawArgs json.Raw
 			mcpCharacterRecordsCallTool,
 			mcpWorldPlacesCallTool,
 			mcpWorldOtherCallTool,
+			mcpWriteCRUDCallTool,
 		} {
 			if result, handled, err := lane(ctx, h, userID, name, rawArgs); handled {
 				return result, err
@@ -878,35 +900,54 @@ func (h *MCPHandler) toolGetCharacter(ctx context.Context, userID int64, rawArgs
 		}
 	}
 
+	proficiencies := loadProficiencies(ctx, ch.ID)
+	if proficiencies == nil {
+		proficiencies = []models.Proficiency{}
+	}
+	currency := loadCurrency(ctx, ch.ID)
+	if currency == nil {
+		currency = &models.Currency{CharacterID: ch.ID}
+	}
+	spellcasting := loadSpellcasting(ctx, ch.ID)
+
 	return map[string]any{
-		"character":          mcpToCharacterSummary(ch, refs[ch.ID]),
-		"str":                ch.Str,
-		"dex":                ch.Dex,
-		"con":                ch.Con,
-		"int":                ch.Int,
-		"wis":                ch.Wis,
-		"cha":                ch.Cha,
-		"initiative":         ch.Initiative,
-		"speed":              ch.Speed,
-		"temp_hp":            ch.TempHp,
-		"hit_dice":           ch.HitDice,
-		"hit_dice_current":   ch.HitDiceCurrent,
-		"proficiency_bonus":  ch.ProficiencyBonus,
-		"inspiration":        ch.Inspiration,
-		"passive_perception": ch.PassivePerception,
-		"personality_traits": ch.PersonalityTraits,
-		"ideals":             ch.Ideals,
-		"bonds":              ch.Bonds,
-		"flaws":              ch.Flaws,
-		"appearance":         ch.Appearance,
-		"backstory":          ch.Backstory,
-		"inventory":          inventory,
-		"inventory_count":    len(inventory),
-		"spells":             spells,
-		"spell_count":        len(spells),
-		"features":           features,
-		"feature_count":      len(features),
-		"classes":            classes,
+		"character":             mcpToCharacterSummary(ch, refs[ch.ID]),
+		"str":                   ch.Str,
+		"dex":                   ch.Dex,
+		"con":                   ch.Con,
+		"int":                   ch.Int,
+		"wis":                   ch.Wis,
+		"cha":                   ch.Cha,
+		"initiative":            ch.Initiative,
+		"speed":                 ch.Speed,
+		"temp_hp":               ch.TempHp,
+		"hit_dice":              ch.HitDice,
+		"hit_dice_current":      ch.HitDiceCurrent,
+		"proficiency_bonus":     ch.ProficiencyBonus,
+		"inspiration":           ch.Inspiration,
+		"passive_perception":    ch.PassivePerception,
+		"exhaustion_level":      ch.ExhaustionLevel,
+		"concentration":         ch.ConcentratingOn,
+		"death_saves_successes": ch.DeathSavesSuccesses,
+		"death_saves_failures":  ch.DeathSavesFailures,
+		"dm_notes":              ch.DmNotes,
+		"personality_traits":    ch.PersonalityTraits,
+		"ideals":                ch.Ideals,
+		"bonds":                 ch.Bonds,
+		"flaws":                 ch.Flaws,
+		"appearance":            ch.Appearance,
+		"backstory":             ch.Backstory,
+		"inventory":             inventory,
+		"inventory_count":       len(inventory),
+		"spells":                spells,
+		"spell_count":           len(spells),
+		"features":              features,
+		"feature_count":         len(features),
+		"classes":               classes,
+		"proficiencies":         proficiencies,
+		"proficiency_count":     len(proficiencies),
+		"currency":              currency,
+		"spellcasting":          spellcasting,
 	}, nil
 }
 
@@ -1259,21 +1300,26 @@ func (h *MCPHandler) toolListEncounters(ctx context.Context, userID int64, rawAr
 // ─── Combat tracker ───
 
 type mcpCombatEntry struct {
-	ID             int64  `json:"id"`
-	CampaignID     int64  `json:"campaign_id,omitempty"`
-	CharacterID    int64  `json:"character_id,omitempty"`
-	Name           string `json:"name"`
-	Type           string `json:"type"`
-	InitiativeRoll int    `json:"initiative_roll"`
-	InitiativeMod  int    `json:"initiative_mod"`
-	HPMax          int    `json:"hp_max"`
-	HPCurrent      int    `json:"hp_current"`
-	AC             int    `json:"ac"`
-	IsActive       bool   `json:"is_active"`
-	TurnOrder      int    `json:"turn_order"`
-	ConditionIDs   string `json:"condition_ids"`
-	Notes          string `json:"notes,omitempty"`
-	CreatedAt      string `json:"created_at"`
+	ID              int64  `json:"id"`
+	CampaignID      int64  `json:"campaign_id,omitempty"`
+	CharacterID     int64  `json:"character_id,omitempty"`
+	Name            string `json:"name"`
+	Type            string `json:"type"`
+	InitiativeRoll  int    `json:"initiative_roll"`
+	InitiativeMod   int    `json:"initiative_mod"`
+	HPMax           int    `json:"hp_max"`
+	HPCurrent       int    `json:"hp_current"`
+	AC              int    `json:"ac"`
+	IsActive        bool   `json:"is_active"`
+	TurnOrder       int    `json:"turn_order"`
+	ConditionIDs    string `json:"condition_ids"`
+	Notes           string `json:"notes,omitempty"`
+	ActionUsed      bool   `json:"action_used"`
+	BonusActionUsed bool   `json:"bonus_action_used"`
+	ReactionUsed    bool   `json:"reaction_used"`
+	MovementUsed    int    `json:"movement_used"`
+	MovementMax     int    `json:"movement_max"`
+	CreatedAt       string `json:"created_at"`
 }
 
 func (h *MCPHandler) toolListCombatEncounters(ctx context.Context, userID int64, rawArgs json.RawMessage) (any, error) {
@@ -1291,7 +1337,8 @@ func (h *MCPHandler) toolListCombatEncounters(ctx context.Context, userID int64,
 	query := `SELECT ce.id, COALESCE(ce.campaign_id,0), COALESCE(ce.character_id,0),
 	                 ce.name, ce.type, ce.initiative_roll, ce.initiative_mod,
 	                 ce.hp_max, ce.hp_current, ce.ac, ce.is_active, ce.turn_order,
-	                 ce.condition_ids, ce.notes, ce.created_at
+	                 ce.condition_ids, ce.notes, ce.action_used, ce.bonus_action_used,
+	                 ce.reaction_used, ce.movement_used, ce.movement_max, ce.created_at
 	          FROM combat_entries ce
 	          WHERE (
 	              ce.campaign_id IN (
@@ -1322,14 +1369,18 @@ func (h *MCPHandler) toolListCombatEncounters(ctx context.Context, userID int64,
 	items := make([]mcpCombatEntry, 0)
 	for rows.Next() {
 		var e mcpCombatEntry
-		var active int
+		var active, actionUsed, bonusUsed, reactionUsed int
 		if err := rows.Scan(&e.ID, &e.CampaignID, &e.CharacterID, &e.Name, &e.Type,
 			&e.InitiativeRoll, &e.InitiativeMod, &e.HPMax, &e.HPCurrent, &e.AC,
-			&active, &e.TurnOrder, &e.ConditionIDs, &e.Notes, &e.CreatedAt); err != nil {
+			&active, &e.TurnOrder, &e.ConditionIDs, &e.Notes,
+			&actionUsed, &bonusUsed, &reactionUsed, &e.MovementUsed, &e.MovementMax, &e.CreatedAt); err != nil {
 			log.Printf("mcp: list_combat_encounters scan: %v", err)
 			return nil, fmt.Errorf("failed to read combat entries")
 		}
 		e.IsActive = active == 1
+		e.ActionUsed = actionUsed == 1
+		e.BonusActionUsed = bonusUsed == 1
+		e.ReactionUsed = reactionUsed == 1
 		items = append(items, e)
 	}
 	if err := rows.Err(); err != nil {
@@ -1607,6 +1658,12 @@ func (h *MCPHandler) toolCreateCampaignQuest(ctx context.Context, userID int64, 
 		if id <= 0 {
 			return nil, fmt.Errorf("linked_location_ids must be positive integers")
 		}
+	}
+	if err := mcpValidateOwnedIDs(ctx, "npcs", userID, npcIDs, "linked_npc_ids"); err != nil {
+		return nil, err
+	}
+	if err := mcpValidateOwnedIDs(ctx, "locations", userID, locationIDs, "linked_location_ids"); err != nil {
+		return nil, err
 	}
 	linkedNPCIDsJSON, err := json.Marshal(npcIDs)
 	if err != nil {

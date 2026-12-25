@@ -12,6 +12,7 @@ func TestMCPWorldOtherTools(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	// ── Fixture character and campaign through the REST API ──

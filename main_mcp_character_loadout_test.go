@@ -12,6 +12,7 @@ func TestMCPCharacterLoadoutCRUD(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	// Fixture character created through the REST API.
@@ -265,24 +266,24 @@ func TestMCPCharacterLoadoutCRUD(t *testing.T) {
 	out, isErr, text = mcpCallTool(t, mcpTestToken, "create_character_quest", map[string]any{
 		"character_id": char.ID,
 		"name":         "MCP Test Done Quest",
-		"status":       "completed",
+		"status":       "complete",
 	})
 	if isErr {
 		t.Fatalf("create_character_quest second error: %s", text)
 	}
 	doneQuestID := mcpNum(out["id"])
-	if out["status"] != "completed" {
+	if out["status"] != "complete" {
 		t.Errorf("create_character_quest status = %v, want completed", out["status"])
 	}
 
 	out, isErr, text = mcpCallTool(t, mcpTestToken, "list_character_quests", map[string]any{
-		"character_id": char.ID, "status": "completed",
+		"character_id": char.ID, "status": "complete",
 	})
 	if isErr {
 		t.Fatalf("list_character_quests error: %s", text)
 	}
 	quests := mcpMapSlice(t, out["quests"])
-	if len(quests) != 1 || mcpNum(quests[0]["id"]) != doneQuestID || quests[0]["status"] != "completed" {
+	if len(quests) != 1 || mcpNum(quests[0]["id"]) != doneQuestID || quests[0]["status"] != "complete" {
 		t.Errorf("list_character_quests status filter = %+v, want only quest %d", quests, doneQuestID)
 	}
 

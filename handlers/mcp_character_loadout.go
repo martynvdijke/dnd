@@ -412,6 +412,12 @@ func (h *MCPHandler) clToolCreateInventory(ctx context.Context, userID int64, ra
 	if name == "" {
 		return nil, fmt.Errorf("name is required")
 	}
+	if args.Quantity < 0 {
+		return nil, fmt.Errorf("quantity must not be negative")
+	}
+	if args.Weight < 0 {
+		return nil, fmt.Errorf("weight must not be negative")
+	}
 	ch, err := clResolveCharacter(ctx, h, userID, args.CharacterID, args.Character)
 	if err != nil {
 		return nil, err
@@ -682,6 +688,11 @@ func (h *MCPHandler) clToolCreateQuest(ctx context.Context, userID int64, rawArg
 	if status == "" {
 		status = "active"
 	}
+	switch status {
+	case "available", "active", "complete", "failed", "abandoned":
+	default:
+		return nil, fmt.Errorf("status must be available, active, complete, failed, or abandoned")
+	}
 	now := time.Now().Format("2006-01-02 15:04:05")
 	created, err := db.Client.Quest.Create().
 		SetCharacterID(ch.ID).
@@ -754,6 +765,9 @@ func (h *MCPHandler) clToolCreateSession(ctx context.Context, userID int64, rawA
 	title := strings.TrimSpace(args.Title)
 	if title == "" {
 		return nil, fmt.Errorf("title is required")
+	}
+	if args.XPEarned < 0 || args.GoldEarned < 0 {
+		return nil, fmt.Errorf("xp_earned and gold_earned must not be negative")
 	}
 	ch, err := clResolveCharacter(ctx, h, userID, args.CharacterID, args.Character)
 	if err != nil {

@@ -384,20 +384,33 @@ func woCreateShop(ctx context.Context, h *MCPHandler, userID int64, rawArgs json
 		if err != nil {
 			return nil, err
 		}
+		if !mcnIsCampaignDM(ctx, userID, cid) {
+			return nil, fmt.Errorf("forbidden: only the campaign DM can create shops in a campaign")
+		}
 		campID = cid
 	}
 	markup := 100.0
 	if args.MarkupPercent != nil {
 		markup = *args.MarkupPercent
 	}
+	if markup < 0 || markup > 10000 {
+		return nil, fmt.Errorf("markup_percent must be between 0 and 10000")
+	}
 	markupBuy := 50.0
 	if args.MarkupBuyPercent != nil {
 		markupBuy = *args.MarkupBuyPercent
+	}
+	if markupBuy < 0 || markupBuy > 10000 {
+		return nil, fmt.Errorf("markup_buy_percent must be between 0 and 10000")
 	}
 	var locID any
 	if args.LocationID != nil {
 		if *args.LocationID <= 0 {
 			return nil, fmt.Errorf("location_id must be positive")
+		}
+		var cnt int
+		if err := db.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM locations WHERE id = ? AND user_id = ?`, *args.LocationID, userID).Scan(&cnt); err != nil || cnt == 0 {
+			return nil, fmt.Errorf("location %d not found", *args.LocationID)
 		}
 		locID = *args.LocationID
 	}
@@ -466,6 +479,9 @@ func woCreateShopItem(ctx context.Context, h *MCPHandler, userID int64, rawArgs 
 		weight = *args.Weight
 	}
 	var compID any
+	if args.CompendiumEquipmentID != nil && *args.CompendiumEquipmentID <= 0 {
+		return nil, fmt.Errorf("compendium_equipment_id must be positive")
+	}
 	if args.CompendiumEquipmentID != nil && *args.CompendiumEquipmentID > 0 {
 		snapName, snapCategory, snapDescription, snapRarity, snapWeight, err := compendiumEquipmentSnapshot(*args.CompendiumEquipmentID)
 		if err != nil {
@@ -481,11 +497,20 @@ func woCreateShopItem(ctx context.Context, h *MCPHandler, userID int64, rawArgs 
 	if strings.TrimSpace(itemName) == "" {
 		return nil, fmt.Errorf("item_name is required")
 	}
+	if args.PriceGP < 0 {
+		return nil, fmt.Errorf("price_gp must not be negative")
+	}
+	if args.Weight != nil && *args.Weight < 0 {
+		return nil, fmt.Errorf("weight must not be negative")
+	}
 	if strings.TrimSpace(category) == "" {
 		category = "gear"
 	}
 	qty := -1
 	if args.QuantityAvailable != nil {
+		if *args.QuantityAvailable < -1 {
+			return nil, fmt.Errorf("quantity_available must be -1 or greater")
+		}
 		qty = *args.QuantityAvailable
 	}
 	isMag := 0
@@ -824,7 +849,7 @@ func woCreateCompanion(ctx context.Context, h *MCPHandler, userID int64, rawArgs
 	}
 	hpCurrent := args.HPCurrent
 	if hpCurrent == 0 {
-		hpCurrent = 1
+		hpCurrent = hpMax
 	}
 	if hpCurrent < 0 {
 		return nil, fmt.Errorf("hp_current must not be negative")
@@ -977,9 +1002,15 @@ func woCreateCraftingRecipe(ctx context.Context, h *MCPHandler, userID int64, ra
 	if tools == "" {
 		tools = "[]"
 	}
+	if !json.Valid([]byte(tools)) {
+		return nil, fmt.Errorf("required_tools must be valid JSON")
+	}
 	materials := strings.TrimSpace(args.RequiredMaterials)
 	if materials == "" {
 		materials = "[]"
+	}
+	if !json.Valid([]byte(materials)) {
+		return nil, fmt.Errorf("required_materials must be valid JSON")
 	}
 	resultCat := strings.TrimSpace(args.ResultItemCategory)
 	if resultCat == "" {
@@ -1106,6 +1137,13 @@ func woCreateCombatLogEntry(ctx context.Context, h *MCPHandler, userID int64, ra
 	if args.CombatEntryID != nil {
 		if *args.CombatEntryID <= 0 {
 			return nil, fmt.Errorf("combat_entry_id must be positive")
+		}
+		var entryCampaign sql.NullInt64
+		if err := db.DB.QueryRowContext(ctx, `SELECT campaign_id FROM combat_entries WHERE id = ?`, *args.CombatEntryID).Scan(&entryCampaign); err != nil {
+			return nil, fmt.Errorf("combat entry %d not found", *args.CombatEntryID)
+		}
+		if entryCampaign.Valid && entryCampaign.Int64 != campID {
+			return nil, fmt.Errorf("combat entry %d does not belong to this campaign", *args.CombatEntryID)
 		}
 		combatEntryID = *args.CombatEntryID
 	}
