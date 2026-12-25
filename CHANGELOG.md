@@ -1,3 +1,15 @@
+# [3.25.0](https://github.com/martynvdijke/dnd/compare/v3.24.0...v3.25.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* **auth:** link legacy local accounts on OIDC login ([#322](https://github.com/martynvdijke/dnd/issues/322)) ([fc32ed6](https://github.com/martynvdijke/dnd/commit/fc32ed61cc8a917dee5e746f601e7b1f3b8c0d05))
+
+
+### Features
+
+* **mcp:** add write parity, write gate and CRUD tools ([#323](https://github.com/martynvdijke/dnd/issues/323)) ([f5aa5b6](https://github.com/martynvdijke/dnd/commit/f5aa5b64dc48549af99e43f502c1f25c3b7d5041))
+
 # [3.24.0](https://github.com/martynvdijke/dnd/compare/v3.23.0...v3.24.0) (2026-12-25)
 
 
