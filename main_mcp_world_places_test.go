@@ -41,6 +41,7 @@ func TestMCPWorldPlacesLocationsAndNPCs(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	// ── create_location + list_locations ──
@@ -194,6 +195,7 @@ func TestMCPWorldPlacesEncountersAndCombat(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	campID := wpCreateCampaign(t, tc, "MCP WP Encounter Campaign")
@@ -385,6 +387,7 @@ func TestMCPWorldPlacesOneShotAdventure(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	campID := wpCreateCampaign(t, tc, "MCP WP Oneshot Campaign")

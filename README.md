@@ -195,6 +195,7 @@ go build -tags sqlite_fts5 -o villum-server .
 | `ALLOW_PASSWORD_FALLBACK` | `false` | Break-glass: re-enable password login for recovery (`true`/`1` only) |
 | `MCP_TOKEN` | — | Shared bearer secret for the personal MCP server at `POST /api/mcp`; unset disables the endpoint |
 | `MCP_USER_ID` | oldest admin/owner | User id whose data the MCP tools are scoped to |
+| `MCP_WRITES` | — (disabled) | Opt-in for mutating MCP tools (`1`, `true`, `yes`, `enabled`, case-insensitive). When unset/false, read-only tools remain available and every mutating tool is hidden from `tools/list` and rejected |
 
 ### OIDC SSO (Authelia)
 
@@ -307,12 +308,12 @@ To publish, set the `TRMNL_API_KEY` GitHub secret (stored as `TRML_TOKEN` in the
 ## MCP Server
 
 Villum exposes a personal [Model Context Protocol](https://modelcontextprotocol.io/)
-server over Streamable HTTP at `POST /api/mcp`. It exposes list/get tools plus
-create tools for the primary user's campaign, character, world and DM content,
-scoped to the primary user and campaigns/characters they own or play in. It
-speaks JSON-RPC 2.0 with stdlib-only Go code (no MCP SDK) and supports MCP
-protocol revisions `2024-11-05`, `2025-03-26`, `2025-06-18` and `2025-11-25`
-(default/latest).
+server over Streamable HTTP at `POST /api/mcp`. It exposes read tools and, when
+`MCP_WRITES` is enabled, full create/update/delete/action write parity for the
+primary user's campaigns, characters, world and DM content, scoped to the
+primary user and campaigns/characters they own or play in. It speaks JSON-RPC
+2.0 with stdlib-only Go code (no MCP SDK) and supports MCP protocol revisions
+`2024-11-05`, `2025-03-26`, `2025-06-18` and `2025-11-25` (default/latest).
 
 ### Authentication and scope
 
@@ -324,15 +325,34 @@ protocol revisions `2024-11-05`, `2025-03-26`, `2025-06-18` and `2025-11-25`
 - Every tool is scoped to one primary user: `MCP_USER_ID` if set, otherwise the
   oldest admin/owner account in the database (falling back to the oldest user).
   Set `MCP_USER_ID` to pin the server to a specific player or DM account.
-- The endpoint never returns API tokens, passwords or other credentials. Writes
-  are limited to the primary user's content: campaigns, characters, campaign
-  content (quests, locations, notes, wiki, NPCs, knowledge, recaps, session
-  plans, party items, timeline, maps, pins), character content (inventory,
-  spells, features, quests, sessions, journal, notes, resources, downtime),
-  personal locations and NPCs, encounters, one-shot adventures, combat entries
-  and log, shops, conditions, feats, companions and crafting recipes. It is
-  separate from the session/CSRF/API-token routes used by the web app; existing
-  auth is unchanged.
+- The endpoint never returns API tokens, passwords or other credentials.
+- **Write gate**: all mutating tools (existing create tools and new update,
+  delete and action tools) require `MCP_WRITES` (`1`, `true`, `yes` or `enabled`,
+  case-insensitive). When disabled they are omitted from `tools/list` and calls
+  return a clear tool error; read-only tools stay available.
+- **Authorization**: reads stay scoped to the primary user's content and
+  campaigns they own or play in. Mutations enforce the same policy as the web
+  UI: personal content requires ownership (or admin); campaign content requires
+  membership; DM-only operations (campaign maps/pins, campaign NPC links, shops
+  attached to a campaign, one-shot adventures attached to a campaign, session
+  plans, recaps, knowledge, wiki DM-only pages, campaign ambience/monster
+  roster, battlemap tokens) require the campaign DM or admin. Character edits
+  follow `canEditCharacter`: admin, character owner, or a DM of a campaign the
+  character belongs to (linked or player). DM-only notes, knowledge and wiki
+  pages are hidden from non-DM members.
+- **Validation**: tool arguments reject unknown fields and wrong types, enforce
+  enums/ranges/positive ids, require valid JSON for JSON columns, and verify
+  referenced entities exist and are owned/visible (linked quest NPC/location
+  ids, session-plan NPC ids, timeline/map-pin linked entities, compendium refs,
+  uploads, campaign characters).
+- **Side effects**: writes reuse the existing notification/broadcast flows
+  (character/party/combat WebSocket updates, recap publish notifications and
+  Telegram delivery with media, AC recomputation) and return the same fields as
+  the web/REST handlers, including `get_character` currency/proficiencies/
+  spellcasting, combat action-economy flags and recap `ai_used`.
+- Admin/site-global operations (user admin, compendium/homebrew admin, backups,
+  settings/secrets, account deletion, import-all) are intentionally not exposed
+  over MCP.
 
 Available tools:
 
@@ -382,6 +402,25 @@ Available tools:
 | `list_companions`, `create_companion` | Companions (name, type, HP, AC, notes) |
 | `list_crafting_recipes`, `create_crafting_recipe` | Crafting recipes (name, category, materials, output) |
 | `list_combat_log`, `create_combat_log_entry` | Combat log entries (campaign/character, round, description) |
+| `update_*`, `delete_*` | Update/delete tools for owned/editable records: characters; character inventory, spells, features, quests, sessions, journal, notes, resources, downtime, crafting, classes, proficiencies, location/NPC links, conditions, feats, companions, level plans; campaign quests, locations, notes, wiki pages, NPC links, knowledge, recaps, session plans, party items, timeline events, maps, pins, battlemap tokens; personal locations/NPCs; encounters and monsters; one-shot adventures, acts, scenes, dialogs, clues, checklist items, DM notes, items and PC links; shops and shop items; crafting recipes; combat entries |
+| `update_character`, `delete_character`, `update_character_dm_notes`, `update_character_xp`, `update_character_currency`, `update_character_spellcasting`, `update_character_hp`, `update_character_exhaustion` | Character sheet maintenance (partial updates; `dm_notes` requires admin/campaign DM) |
+| `rest_character`, `death_save_character`, `level_up_character`, `recover_character_resources`, `advance_downtime`, `batch_prepare_spells`, `save_character_level_plan` | Character actions (rest recovery/logging, death saves, level-up, resource recovery, downtime day, batch spell prep, level plan) |
+| `link_character_compendium` / `unlink_character_compendium`, `link_character_location`, `link_character_npc`, `log_npc_interaction` | Character links and NPC interaction logging |
+| `create_character_class`, `create_character_proficiency`, `create_character_crafting`, `list_character_crafting` | Character class/proficiency/crafting management |
+| `tick_conditions`, `get_condition_types`, `get_condition_summary` | Condition helpers alongside `list_conditions`/`create_condition`/`update_condition`/`delete_condition` |
+| `update_campaign`, `delete_campaign`, `add_campaign_member`, `set_campaign_member_role`, `remove_campaign_member`, `add_campaign_character`, `remove_campaign_character` | Campaign administration (owner/admin for members; DM for roster) |
+| `create_campaign_invitation`, `revoke_campaign_invitation`, `reorder_campaign_oneshots`, `set_campaign_ambience`, `set_campaign_push_mute` | Campaign invitations, one-shot ordering, live ambience and push mute |
+| `update_campaign_quest` / `delete_campaign_quest`, `update_campaign_location` / `delete_campaign_location`, `update_wiki_page` / `delete_wiki_page`, `update_campaign_npc` / `delete_campaign_npc` | Campaign content CRUD with DM/visibility policy and linked-entity validation |
+| `update_campaign_knowledge` / `delete_campaign_knowledge`, `add_knowledge_known_by`, `remove_knowledge_known_by`, `reveal_knowledge` | Knowledge lifecycle (DM) |
+| `get_campaign_recap`, `update_campaign_recap`, `delete_campaign_recap`, `mark_campaign_recap_sent` | Recap CRUD and publish/broadcast/Telegram delivery with optional media |
+| `update_session_plan` / `delete_session_plan`, `set_session_plan_rsvp`, `set_session_plan_attendance` | Session plan CRUD, RSVP and attendance |
+| `update_party_item` / `delete_party_item`, `claim_party_item` | Party inventory management and atomic claim into a campaign character's inventory |
+| `update_timeline_event` / `delete_timeline_event`, `update_campaign_map` / `delete_campaign_map`, `activate_campaign_map`, `update_map_fog`, `update_map_walls`, `update_map_pin` / `delete_map_pin`, `update_battlemap_token` / `delete_battlemap_token` | Timeline and map/battlemap management (DM for maps/pins/tokens) |
+| `add_campaign_monster_roster`, `remove_campaign_monster_roster` | Campaign monster roster (HTMX parity) |
+| `get_encounter`, `update_encounter`, `delete_encounter`, `list_encounter_monsters`, `update_encounter_monster`, `delete_encounter_monster` | Encounter CRUD and monster management |
+| `get_oneshot_adventure`, `update_oneshot_adventure`, `delete_oneshot_adventure`, `create_/update_/delete_oneshot_act`, `create_/update_/delete_oneshot_scene`, `create_/update_/delete_scene_dialog`, `create_/update_/delete_clue`, `reveal_clue`, `hide_clue`, `create_/update_/toggle_/delete_prep_checklist_item`, `create_/update_/delete_dm_note`, `create_/update_/delete_oneshot_item`, `link_/unlink_oneshot_character` | One-shot adventure tree and subresources |
+| `list_shop_items`, `update_shop`, `delete_shop`, `update_shop_item`, `delete_shop_item`, `unlink_shop_item`, `buy_shop_item`, `sell_shop_item`, `list_shop_transactions` | Shop CRUD, compendium unlink, buying/selling with currency, inventory and transaction side effects |
+| `update_combat_entry`, `delete_combat_entry`, `roll_combat_initiative`, `clear_combat`, `next_turn_combat`, `get_current_turn`, `combat_attack`, `update_combat_economy`, `get_combat_log_stats` | Combat tracker actions with broadcasts, attack resolution, economy enforcement and combat log stats |
 
 List tools return at most 100 items by default and accept `limit` up to 500.
 Transport rules: `POST` only (`405` + `Allow: POST` otherwise), 4 MiB body cap

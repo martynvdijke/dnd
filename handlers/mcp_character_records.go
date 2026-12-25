@@ -118,43 +118,47 @@ func mcpCharacterRecordsToolDefinitions() []map[string]any {
 			"name":        "create_character",
 			"description": "Create a player or linked character owned by the primary user. Only name is required; level, AC, speed, HP, hit dice and proficiency bonus get sensible defaults like the REST create.",
 			"inputSchema": mcpInputSchema(map[string]any{
-				"name":                  map[string]any{"type": "string", "description": "Character name (required)."},
-				"race":                  map[string]any{"type": "string", "description": "Race."},
-				"class":                 map[string]any{"type": "string", "description": "Class."},
-				"subclass":              map[string]any{"type": "string", "description": "Subclass."},
-				"level":                 map[string]any{"type": "integer", "description": "Level (default 1)."},
-				"xp":                    map[string]any{"type": "integer", "description": "Experience points (default 0)."},
-				"background":            map[string]any{"type": "string", "description": "Background."},
-				"alignment":             map[string]any{"type": "string", "description": "Alignment."},
-				"str":                   map[string]any{"type": "integer", "description": "Strength (0-30)."},
-				"dex":                   map[string]any{"type": "integer", "description": "Dexterity (0-30)."},
-				"con":                   map[string]any{"type": "integer", "description": "Constitution (0-30)."},
-				"int":                   map[string]any{"type": "integer", "description": "Intelligence (0-30)."},
-				"wis":                   map[string]any{"type": "integer", "description": "Wisdom (0-30)."},
-				"cha":                   map[string]any{"type": "integer", "description": "Charisma (0-30)."},
-				"ac":                    map[string]any{"type": "integer", "description": "Armour class (default 10)."},
-				"initiative":            map[string]any{"type": "integer", "description": "Initiative bonus."},
-				"speed":                 map[string]any{"type": "integer", "description": "Speed (default 30)."},
-				"hp_max":                map[string]any{"type": "integer", "description": "Maximum hit points (default 10)."},
-				"hp_current":            map[string]any{"type": "integer", "description": "Current hit points (default 10)."},
-				"temp_hp":               map[string]any{"type": "integer", "description": "Temporary hit points."},
-				"hit_dice":              map[string]any{"type": "string", "description": "Hit dice expression (default 1d10)."},
-				"hit_dice_current":      map[string]any{"type": "integer", "description": "Current hit dice count."},
-				"proficiency_bonus":     map[string]any{"type": "integer", "description": "Proficiency bonus (derived from level when omitted)."},
-				"inspiration":           map[string]any{"type": "integer", "description": "Inspiration."},
-				"passive_perception":    map[string]any{"type": "integer", "description": "Passive perception."},
-				"personality_traits":    map[string]any{"type": "string", "description": "Personality traits."},
-				"ideals":                map[string]any{"type": "string", "description": "Ideals."},
-				"bonds":                 map[string]any{"type": "string", "description": "Bonds."},
-				"flaws":                 map[string]any{"type": "string", "description": "Flaws."},
-				"appearance":            map[string]any{"type": "string", "description": "Appearance."},
-				"backstory":             map[string]any{"type": "string", "description": "Backstory."},
-				"portrait_url":          map[string]any{"type": "string", "description": "Portrait URL."},
-				"character_type":        map[string]any{"type": "string", "enum": []string{"player", "linked"}, "description": "Character type (default player)."},
-				"death_saves_successes": map[string]any{"type": "integer", "description": "Death save successes (0-3)."},
-				"death_saves_failures":  map[string]any{"type": "integer", "description": "Death save failures (0-3)."},
-				"concentrating_on":      map[string]any{"type": "string", "description": "Concentration target."},
-				"campaign_ids":          map[string]any{"type": "array", "items": map[string]any{"type": "integer", "minimum": 1}, "description": "Campaign IDs to add the character to (must be a member)."},
+				"name":                     map[string]any{"type": "string", "description": "Character name (required)."},
+				"race":                     map[string]any{"type": "string", "description": "Race."},
+				"class":                    map[string]any{"type": "string", "description": "Class."},
+				"subclass":                 map[string]any{"type": "string", "description": "Subclass."},
+				"level":                    map[string]any{"type": "integer", "description": "Level (default 1)."},
+				"xp":                       map[string]any{"type": "integer", "description": "Experience points (default 0)."},
+				"background":               map[string]any{"type": "string", "description": "Background."},
+				"alignment":                map[string]any{"type": "string", "description": "Alignment."},
+				"str":                      map[string]any{"type": "integer", "description": "Strength (0-30)."},
+				"dex":                      map[string]any{"type": "integer", "description": "Dexterity (0-30)."},
+				"con":                      map[string]any{"type": "integer", "description": "Constitution (0-30)."},
+				"int":                      map[string]any{"type": "integer", "description": "Intelligence (0-30)."},
+				"wis":                      map[string]any{"type": "integer", "description": "Wisdom (0-30)."},
+				"cha":                      map[string]any{"type": "integer", "description": "Charisma (0-30)."},
+				"ac":                       map[string]any{"type": "integer", "description": "Armour class (default 10)."},
+				"initiative":               map[string]any{"type": "integer", "description": "Initiative bonus."},
+				"speed":                    map[string]any{"type": "integer", "description": "Speed (default 30)."},
+				"hp_max":                   map[string]any{"type": "integer", "description": "Maximum hit points (default 10)."},
+				"hp_current":               map[string]any{"type": "integer", "description": "Current hit points (default 10)."},
+				"temp_hp":                  map[string]any{"type": "integer", "description": "Temporary hit points."},
+				"hit_dice":                 map[string]any{"type": "string", "description": "Hit dice expression (default 1d10)."},
+				"hit_dice_current":         map[string]any{"type": "integer", "description": "Current hit dice count."},
+				"proficiency_bonus":        map[string]any{"type": "integer", "description": "Proficiency bonus (derived from level when omitted)."},
+				"inspiration":              map[string]any{"type": "integer", "description": "Inspiration."},
+				"passive_perception":       map[string]any{"type": "integer", "description": "Passive perception."},
+				"personality_traits":       map[string]any{"type": "string", "description": "Personality traits."},
+				"ideals":                   map[string]any{"type": "string", "description": "Ideals."},
+				"bonds":                    map[string]any{"type": "string", "description": "Bonds."},
+				"flaws":                    map[string]any{"type": "string", "description": "Flaws."},
+				"appearance":               map[string]any{"type": "string", "description": "Appearance."},
+				"backstory":                map[string]any{"type": "string", "description": "Backstory."},
+				"portrait_url":             map[string]any{"type": "string", "description": "Portrait URL."},
+				"character_type":           map[string]any{"type": "string", "enum": []string{"player", "linked"}, "description": "Character type (default player)."},
+				"death_saves_successes":    map[string]any{"type": "integer", "description": "Death save successes (0-3)."},
+				"death_saves_failures":     map[string]any{"type": "integer", "description": "Death save failures (0-3)."},
+				"concentrating_on":         map[string]any{"type": "string", "description": "Concentration target."},
+				"campaign_ids":             map[string]any{"type": "array", "items": map[string]any{"type": "integer", "minimum": 1}, "description": "Campaign IDs to add the character to (must be a member)."},
+				"dm_notes":                 map[string]any{"type": "string", "description": "Private DM notes."},
+				"compendium_race_id":       map[string]any{"type": "integer", "minimum": 1, "description": "Compendium race ID to link."},
+				"compendium_class_id":      map[string]any{"type": "integer", "minimum": 1, "description": "Compendium class ID to link."},
+				"compendium_background_id": map[string]any{"type": "integer", "minimum": 1, "description": "Compendium background ID to link."},
 			}, "name"),
 		},
 	}
@@ -660,9 +664,42 @@ func (h *MCPHandler) crCreateDowntime(ctx context.Context, userID int64, rawArgs
 }
 
 func (h *MCPHandler) crCreateCharacter(ctx context.Context, userID int64, rawArgs json.RawMessage) (any, error) {
-	var ch models.Character
-	if err := decodeMCPArgs(rawArgs, &ch); err != nil {
+	var input struct {
+		models.Character
+		DMNotes *string `json:"dm_notes"`
+	}
+	if err := decodeMCPArgs(rawArgs, &input); err != nil {
 		return nil, err
+	}
+	ch := input.Character
+	aux := struct {
+		DMNotes                *string
+		CompendiumRaceID       *int64
+		CompendiumClassID      *int64
+		CompendiumBackgroundID *int64
+	}{DMNotes: input.DMNotes, CompendiumRaceID: ch.CompendiumRaceID, CompendiumClassID: ch.CompendiumClassID, CompendiumBackgroundID: ch.CompendiumBackgroundID}
+	if len(ch.CampaignIDs) > 0 {
+		if err := mcpValidateCampaignMembershipIDs(ctx, userID, ch.CampaignIDs); err != nil {
+			return nil, err
+		}
+	}
+	if aux.CompendiumRaceID != nil {
+		var cnt int
+		if *aux.CompendiumRaceID <= 0 || db.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM compendium_races WHERE id = ?`, *aux.CompendiumRaceID).Scan(&cnt) != nil || cnt == 0 {
+			return nil, fmt.Errorf("compendium race %d not found", *aux.CompendiumRaceID)
+		}
+	}
+	if aux.CompendiumClassID != nil {
+		var cnt int
+		if *aux.CompendiumClassID <= 0 || db.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM compendium_classes WHERE id = ?`, *aux.CompendiumClassID).Scan(&cnt) != nil || cnt == 0 {
+			return nil, fmt.Errorf("compendium class %d not found", *aux.CompendiumClassID)
+		}
+	}
+	if aux.CompendiumBackgroundID != nil {
+		var cnt int
+		if *aux.CompendiumBackgroundID <= 0 || db.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM compendium_backgrounds WHERE id = ?`, *aux.CompendiumBackgroundID).Scan(&cnt) != nil || cnt == 0 {
+			return nil, fmt.Errorf("compendium background %d not found", *aux.CompendiumBackgroundID)
+		}
 	}
 	created, err := createCharacterCore(ctx, userID, ch)
 	if err != nil {
@@ -673,5 +710,37 @@ func (h *MCPHandler) crCreateCharacter(ctx context.Context, userID int64, rawArg
 		log.Printf("mcp: create_character: %v", err)
 		return nil, fmt.Errorf("failed to create character")
 	}
+	if aux.DMNotes != nil && *aux.DMNotes != "" {
+		if _, err := db.DB.ExecContext(ctx, `UPDATE characters SET dm_notes = ? WHERE id = ?`, *aux.DMNotes, created.ID); err != nil {
+			return nil, fmt.Errorf("failed to persist dm_notes")
+		}
+	}
+	if aux.CompendiumRaceID != nil || aux.CompendiumClassID != nil || aux.CompendiumBackgroundID != nil {
+		if aux.CompendiumRaceID != nil {
+			_, _ = db.DB.ExecContext(ctx, `UPDATE characters SET compendium_race_id = ? WHERE id = ?`, *aux.CompendiumRaceID, created.ID)
+		}
+		if aux.CompendiumClassID != nil {
+			_, _ = db.DB.ExecContext(ctx, `UPDATE characters SET compendium_class_id = ? WHERE id = ?`, *aux.CompendiumClassID, created.ID)
+		}
+		if aux.CompendiumBackgroundID != nil {
+			_, _ = db.DB.ExecContext(ctx, `UPDATE characters SET compendium_background_id = ? WHERE id = ?`, *aux.CompendiumBackgroundID, created.ID)
+		}
+	}
 	return created, nil
+}
+
+func mcpValidateCampaignMembershipIDs(ctx context.Context, userID int64, ids []int64) error {
+	for _, id := range ids {
+		if id <= 0 {
+			return fmt.Errorf("campaign_ids must contain positive integers")
+		}
+		ok, err := isCampaignMemberForUser(ctx, userID, id)
+		if err != nil {
+			return fmt.Errorf("failed to validate campaign_ids")
+		}
+		if !ok {
+			return fmt.Errorf("cannot add character to campaign %d: not a member", id)
+		}
+	}
+	return nil
 }

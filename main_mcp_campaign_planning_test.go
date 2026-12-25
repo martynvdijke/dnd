@@ -12,6 +12,7 @@ func TestMCPCampaignPlanningTools(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	// Fixture campaign owned by the admin.
@@ -60,13 +61,23 @@ func TestMCPCampaignPlanningTools(t *testing.T) {
 	}
 
 	// ── Session plans ──
+	seedPlanA, err := db.DB.Exec(`INSERT INTO npcs(user_id, name) SELECT id, 'Plan NPC A' FROM users WHERE username = 'admin'`)
+	if err != nil {
+		t.Fatalf("seed plan npc A: %v", err)
+	}
+	seedPlanAID, _ := seedPlanA.LastInsertId()
+	seedPlanB, err := db.DB.Exec(`INSERT INTO npcs(user_id, name) SELECT id, 'Plan NPC B' FROM users WHERE username = 'admin'`)
+	if err != nil {
+		t.Fatalf("seed plan npc B: %v", err)
+	}
+	seedPlanBID, _ := seedPlanB.LastInsertId()
 	out, isErr, text := mcpCallTool(t, mcpTestToken, "create_session_plan", map[string]any{
 		"campaign_id":        camp.ID,
 		"title":              "Session 1: The Gate",
 		"session_date":       "2026-06-01",
 		"dm_notes":           "Open with a chase",
 		"planned_encounters": []any{"goblins", "bridge"},
-		"npc_ids":            []any{1, 2},
+		"npc_ids":            []any{seedPlanAID, seedPlanBID},
 		"player_goals":       []any{"find the key"},
 		"expected_duration":  240,
 	})
@@ -127,32 +138,37 @@ func TestMCPCampaignPlanningTools(t *testing.T) {
 	}
 
 	// ── Timeline events ──
+	seedNpcRes, err := db.DB.Exec(`INSERT INTO npcs(user_id, name) SELECT id, 'Timeline NPC' FROM users WHERE username = 'admin'`)
+	if err != nil {
+		t.Fatalf("seed timeline npc: %v", err)
+	}
+	seedNpcID, _ := seedNpcRes.LastInsertId()
 	out, isErr, text = mcpCallTool(t, mcpTestToken, "create_timeline_event", map[string]any{
 		"campaign_id":        camp.ID,
 		"title":              "The Party Arrives",
 		"description":        "They reached the village",
 		"event_date":         "2026-06-02",
-		"event_type":         "story",
+		"event_type":         "milestone",
 		"importance":         9,
 		"icon":               "fa-flag",
 		"linked_entity_type": "npc",
-		"linked_entity_id":   7,
+		"linked_entity_id":   seedNpcID,
 	})
 	if isErr {
 		t.Fatalf("create_timeline_event error: %s", text)
 	}
 	eventID := mcpNum(out["id"])
-	if eventID <= 0 || out["title"] != "The Party Arrives" || out["event_type"] != "story" {
+	if eventID <= 0 || out["title"] != "The Party Arrives" || out["event_type"] != "milestone" {
 		t.Errorf("unexpected timeline event: %+v", out)
 	}
 	if mcpNum(out["importance"]) != 5 {
 		t.Errorf("timeline importance should clamp to 5, got %v", out["importance"])
 	}
-	if mcpNum(out["linked_entity_id"]) != 7 || out["linked_entity_type"] != "npc" {
+	if mcpNum(out["linked_entity_id"]) != seedNpcID || out["linked_entity_type"] != "npc" {
 		t.Errorf("timeline linked entity mismatch: %+v", out)
 	}
 
-	out, isErr, text = mcpCallTool(t, mcpTestToken, "list_timeline_events", map[string]any{"campaign_id": camp.ID, "event_type": "story"})
+	out, isErr, text = mcpCallTool(t, mcpTestToken, "list_timeline_events", map[string]any{"campaign_id": camp.ID, "event_type": "milestone"})
 	if isErr {
 		t.Fatalf("list_timeline_events error: %s", text)
 	}
@@ -202,7 +218,7 @@ func TestMCPCampaignPlanningTools(t *testing.T) {
 		"y":                  34.5,
 		"description":        "Where the bartender stands",
 		"linked_entity_type": "npc",
-		"linked_entity_id":   9,
+		"linked_entity_id":   seedNpcID,
 		"is_hidden":          true,
 		"sort_order":         2,
 		"snap_to_grid":       false,

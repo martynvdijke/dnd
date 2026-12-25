@@ -103,6 +103,14 @@ func cplDecodeJSONOrString(s string) any {
 	return s
 }
 
+func mcpRequireJSONArray(s, field string) error {
+	var arr []json.RawMessage
+	if err := json.Unmarshal([]byte(s), &arr); err != nil {
+		return fmt.Errorf("%s must be a JSON array", field)
+	}
+	return nil
+}
+
 func cplJSONColumn(raw json.RawMessage, def, field string) (string, error) {
 	trimmed := strings.TrimSpace(string(raw))
 	if trimmed == "" || trimmed == "null" {
@@ -251,7 +259,7 @@ func mcpCampaignPlanningToolDefinitions() []map[string]any {
 				"campaign":           map[string]any{"type": "string", "description": "Campaign name (case-insensitive, alternative to campaign_id)."},
 				"title":              map[string]any{"type": "string", "description": "Session plan title (required)."},
 				"session_date":       map[string]any{"type": "string", "description": "Session date (e.g. YYYY-MM-DD)."},
-				"status":             map[string]any{"type": "string", "description": "Status (default planned)."},
+				"status":             map[string]any{"type": "string", "enum": []string{"draft", "planned", "ready", "completed", "cancelled"}, "description": "Status (default planned)."},
 				"dm_notes":           map[string]any{"type": "string", "description": "DM notes."},
 				"planned_encounters": map[string]any{"type": "array", "description": "Planned encounters as a JSON array."},
 				"npc_ids":            map[string]any{"type": "array", "description": "NPC IDs as a JSON array."},
@@ -466,16 +474,36 @@ func (h *MCPHandler) cplCreateSessionPlan(ctx context.Context, userID int64, raw
 	if status == "" {
 		status = "planned"
 	}
+	if !validSessionPlanStatus(status) {
+		return nil, fmt.Errorf("status must be draft, planned, ready, completed, or cancelled")
+	}
 	plannedEncounters, err := cplJSONColumn(args.PlannedEncounters, "[]", "planned_encounters")
 	if err != nil {
+		return nil, err
+	}
+	if err := mcpRequireJSONArray(plannedEncounters, "planned_encounters"); err != nil {
 		return nil, err
 	}
 	npcIDs, err := cplJSONColumn(args.NpcIDs, "[]", "npc_ids")
 	if err != nil {
 		return nil, err
 	}
+	if err := mcpRequireJSONArray(npcIDs, "npc_ids"); err != nil {
+		return nil, err
+	}
+	if err := mcpValidateJSONIDArray(npcIDs, "npc_ids"); err != nil {
+		return nil, err
+	}
+	if ids, err := mcpDecodeIDArray(npcIDs); err == nil && len(ids) > 0 {
+		if err := mcpValidateOwnedIDs(ctx, "npcs", userID, ids, "npc_ids"); err != nil {
+			return nil, err
+		}
+	}
 	playerGoals, err := cplJSONColumn(args.PlayerGoals, "[]", "player_goals")
 	if err != nil {
+		return nil, err
+	}
+	if err := mcpRequireJSONArray(playerGoals, "player_goals"); err != nil {
 		return nil, err
 	}
 	now := time.Now().Format("2006-01-02 15:04:05")
@@ -636,6 +664,9 @@ func (h *MCPHandler) cplCreateTimelineEvent(ctx context.Context, userID int64, r
 	if eventType == "" {
 		eventType = "other"
 	}
+	if !validTimelineEventType(eventType) {
+		return nil, fmt.Errorf("event_type must be session, quest, combat, discovery, npc, location, milestone, or other")
+	}
 	icon := strings.TrimSpace(args.Icon)
 	if icon == "" {
 		icon = "fa-star"
@@ -659,6 +690,9 @@ func (h *MCPHandler) cplCreateTimelineEvent(ctx context.Context, userID int64, r
 	if args.LinkedEntityID != nil {
 		if *args.LinkedEntityID <= 0 {
 			return nil, fmt.Errorf("linked_entity_id must be a positive integer")
+		}
+		if err := mcpValidateLinkedEntity(ctx, userID, ca.ID, strings.TrimSpace(args.LinkedEntityType), *args.LinkedEntityID); err != nil {
+			return nil, err
 		}
 		create.SetLinkedEntityID(*args.LinkedEntityID)
 	}
@@ -726,6 +760,18 @@ func (h *MCPHandler) cplCreateCampaignMap(ctx context.Context, userID int64, raw
 	ca, err := cplCreateCampaign(ctx, h, userID, args.CampaignID, args.Campaign)
 	if err != nil {
 		return nil, err
+	}
+	if !mcnIsCampaignDM(ctx, userID, ca.ID) {
+		return nil, fmt.Errorf("forbidden: only the campaign DM can create maps")
+	}
+	if args.Width != nil && (*args.Width < 100 || *args.Width > 20000) {
+		return nil, fmt.Errorf("width must be between 100 and 20000")
+	}
+	if args.Height != nil && (*args.Height < 100 || *args.Height > 20000) {
+		return nil, fmt.Errorf("height must be between 100 and 20000")
+	}
+	if args.GridSize != nil && (*args.GridSize < 5 || *args.GridSize > 500) {
+		return nil, fmt.Errorf("grid_size must be between 5 and 500")
 	}
 	gridUnits := strings.TrimSpace(args.GridUnits)
 	if gridUnits == "" {
@@ -812,6 +858,9 @@ func (h *MCPHandler) cplCreateMapPin(ctx context.Context, userID int64, rawArgs 
 	if err != nil {
 		return nil, err
 	}
+	if !mcnIsCampaignDM(ctx, userID, m.CampaignID) {
+		return nil, fmt.Errorf("forbidden: only the campaign DM can create map pins")
+	}
 	pinType := strings.TrimSpace(args.Type)
 	if pinType == "" {
 		pinType = "poi"
@@ -840,6 +889,9 @@ func (h *MCPHandler) cplCreateMapPin(ctx context.Context, userID int64, rawArgs 
 	if args.LinkedEntityID != nil {
 		if *args.LinkedEntityID <= 0 {
 			return nil, fmt.Errorf("linked_entity_id must be a positive integer")
+		}
+		if err := mcpValidateLinkedEntity(ctx, userID, m.CampaignID, strings.TrimSpace(args.LinkedEntityType), *args.LinkedEntityID); err != nil {
+			return nil, err
 		}
 		create.SetLinkedEntityID(*args.LinkedEntityID)
 	}

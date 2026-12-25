@@ -15,6 +15,7 @@ import (
 	"villum/ent/campaignnote"
 	"villum/ent/campaignnpc"
 	"villum/models"
+	"villum/telegram"
 )
 
 // mcpCampaignNotesToolDefinitions returns the MCP tool definitions for
@@ -133,6 +134,7 @@ func mcpCampaignNotesToolDefinitions() []map[string]any {
 				"content":            map[string]any{"type": "string", "description": "Recap content."},
 				"session_start_date": map[string]any{"type": "string", "description": "Session start date (e.g. YYYY-MM-DD)."},
 				"session_end_date":   map[string]any{"type": "string", "description": "Session end date (e.g. YYYY-MM-DD)."},
+				"media_upload_ids":   map[string]any{"type": "array", "items": map[string]any{"type": "integer", "minimum": 1}, "description": "Uploaded media IDs to attach to the posted recap."},
 			}),
 		},
 	}
@@ -178,19 +180,8 @@ func mcpCampaignNotesCallTool(ctx context.Context, h *MCPHandler, userID int64, 
 // mcnIsCampaignDM reports whether userID is a DM of the campaign (site admin,
 // campaign owner, or a member with role dm).
 func mcnIsCampaignDM(ctx context.Context, userID, campaignID int64) bool {
-	var role string
-	if err := db.DB.QueryRowContext(ctx, `SELECT role FROM users WHERE id=?`, userID).Scan(&role); err == nil && role == "admin" {
-		return true
-	}
-	var ownerID int64
-	if err := db.DB.QueryRowContext(ctx, `SELECT user_id FROM campaigns WHERE id=?`, campaignID).Scan(&ownerID); err == nil && ownerID == userID {
-		return true
-	}
-	var cnt int
-	if err := db.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM campaign_members WHERE campaign_id=? AND user_id=? AND role='dm'`, campaignID, userID).Scan(&cnt); err == nil && cnt > 0 {
-		return true
-	}
-	return false
+	ok, err := isCampaignDMForUser(ctx, userID, campaignID)
+	return err == nil && ok
 }
 
 func mcnRequireCampaignArg(campaignID int64, campaign string) error {
@@ -324,6 +315,9 @@ func (h *MCPHandler) mcnCreateCampaignNote(ctx context.Context, userID int64, ra
 		SetCreatedAt(now).
 		SetUpdatedAt(now)
 	if args.LinkedID != nil {
+		if *args.LinkedID <= 0 {
+			return nil, fmt.Errorf("linked_id must be a positive integer")
+		}
 		create.SetLinkedID(*args.LinkedID)
 	}
 	n, err := create.Save(ctx)
@@ -375,10 +369,21 @@ func (h *MCPHandler) mcnListWikiPages(ctx context.Context, userID int64, rawArgs
 		return nil, fmt.Errorf("failed to query wiki pages")
 	}
 	defer rows.Close()
-	items, err := mcnReadWikiPages(rows)
+	all, err := mcnReadWikiPages(rows)
 	if err != nil {
 		log.Printf("mcp: list_wiki_pages: %v", err)
 		return nil, fmt.Errorf("failed to query wiki pages")
+	}
+	dmByCampaign := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		dmByCampaign[id] = mcnIsCampaignDM(ctx, userID, id)
+	}
+	items := make([]WikiPage, 0, len(all))
+	for _, p := range all {
+		if p.Visibility == "dm-only" && !dmByCampaign[p.CampaignID] {
+			continue
+		}
+		items = append(items, p)
 	}
 	return map[string]any{"pages": items, "count": len(items)}, nil
 }
@@ -434,9 +439,15 @@ func (h *MCPHandler) mcnCreateWikiPage(ctx context.Context, userID int64, rawArg
 	if !mcnValidWikiVisibility(visibility) {
 		return nil, fmt.Errorf("visibility must be public or dm-only")
 	}
+	if visibility == "dm-only" && !mcnIsCampaignDM(ctx, userID, ca.ID) {
+		return nil, fmt.Errorf("forbidden: only the campaign DM can create DM-only wiki pages")
+	}
 	tags := strings.TrimSpace(args.Tags)
 	if tags == "" {
 		tags = "[]"
+	}
+	if !json.Valid([]byte(tags)) {
+		return nil, fmt.Errorf("tags must be valid JSON")
 	}
 	var parentID any
 	if args.ParentID > 0 {
@@ -568,6 +579,9 @@ func (h *MCPHandler) mcnCreateCampaignNPC(ctx context.Context, userID int64, raw
 	ca, err := h.findOwnedCampaign(ctx, userID, args.CampaignID, args.Campaign)
 	if err != nil {
 		return nil, err
+	}
+	if !mcnIsCampaignDM(ctx, userID, ca.ID) {
+		return nil, fmt.Errorf("forbidden: only the campaign DM can add NPCs to a campaign")
 	}
 
 	if args.NPCID > 0 {
@@ -827,6 +841,7 @@ func (h *MCPHandler) mcnCreateCampaignRecap(ctx context.Context, userID int64, r
 		Content          string  `json:"content"`
 		SessionStartDate *string `json:"session_start_date"`
 		SessionEndDate   *string `json:"session_end_date"`
+		MediaUploadIDs   []int64 `json:"media_upload_ids"`
 	}
 	if err := decodeMCPArgs(rawArgs, &args); err != nil {
 		return nil, err
@@ -840,6 +855,9 @@ func (h *MCPHandler) mcnCreateCampaignRecap(ctx context.Context, userID int64, r
 	}
 	if !mcnIsCampaignDM(ctx, userID, ca.ID) {
 		return nil, fmt.Errorf("forbidden: only the campaign DM can create recaps")
+	}
+	if err := mcpValidateUploadIDs(ctx, userID, args.MediaUploadIDs); err != nil {
+		return nil, err
 	}
 	title := args.Title
 	if title == "" {
@@ -863,6 +881,12 @@ func (h *MCPHandler) mcnCreateCampaignRecap(ctx context.Context, userID int64, r
 	if err != nil {
 		log.Printf("mcp: create_campaign_recap: %v", err)
 		return nil, fmt.Errorf("failed to load created campaign recap")
+	}
+	NotifyCampaignRecapPublished(ca.ID, id, title)
+	if len(args.MediaUploadIDs) > 0 {
+		telegram.DeliverRecapWithMedia(id, "manual", args.MediaUploadIDs)
+	} else {
+		telegram.DeliverRecap(id, "manual")
 	}
 	return r, nil
 }

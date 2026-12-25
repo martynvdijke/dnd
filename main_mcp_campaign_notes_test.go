@@ -65,6 +65,7 @@ func TestMCPCampaignNotesCRUD(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	campID := mcnTestCampaign(t, tc, "MCP Notes Campaign")
@@ -144,6 +145,7 @@ func TestMCPCampaignWikiCRUD(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	campID := mcnTestCampaign(t, tc, "MCP Wiki Campaign")
@@ -219,6 +221,7 @@ func TestMCPCampaignNPCsCRUD(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	campID := mcnTestCampaign(t, tc, "MCP NPCs Campaign")
@@ -335,6 +338,7 @@ func TestMCPCampaignKnowledgeCRUD(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	campID := mcnTestCampaign(t, tc, "MCP Knowledge Campaign")
@@ -410,6 +414,7 @@ func TestMCPCampaignRecapsCRUD(t *testing.T) {
 	tc := newTestClient()
 	setupAdmin(t, tc)
 	t.Setenv("MCP_TOKEN", mcpTestToken)
+	t.Setenv("MCP_WRITES", "enabled")
 	t.Setenv("MCP_USER_ID", "")
 
 	campID := mcnTestCampaign(t, tc, "MCP Recaps Campaign")

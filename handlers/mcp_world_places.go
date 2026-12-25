@@ -638,6 +638,9 @@ func wpToolCreateOneShotAdventure(ctx context.Context, h *MCPHandler, userID int
 		if err != nil {
 			return nil, err
 		}
+		if !mcnIsCampaignDM(ctx, userID, ca.ID) {
+			return nil, fmt.Errorf("forbidden: only the campaign DM can create one-shot adventures in a campaign")
+		}
 		campaignID = ca.ID
 	}
 	template := strings.TrimSpace(args.Template)
@@ -744,8 +747,11 @@ func wpToolCreateCombatEntry(ctx context.Context, h *MCPHandler, userID int64, r
 	if args.MovementMax <= 0 {
 		args.MovementMax = 30
 	}
-	if args.ConditionIDs == "" {
+	if strings.TrimSpace(args.ConditionIDs) == "" {
 		args.ConditionIDs = "[]"
+	}
+	if err := mcpValidateJSONIDArray(args.ConditionIDs, "condition_ids"); err != nil {
+		return nil, err
 	}
 	now := wpNow()
 	var charArg, campArg any
