@@ -1,3 +1,10 @@
+# [3.24.0](https://github.com/martynvdijke/dnd/compare/v3.23.0...v3.24.0) (2026-12-25)
+
+
+### Features
+
+* **mcp:** add list and create tools for all content endpoints ([#321](https://github.com/martynvdijke/dnd/issues/321)) ([b08a790](https://github.com/martynvdijke/dnd/commit/b08a790da5f3eeb34c87a20d6d77e89107392a46))
+
 # [3.23.0](https://github.com/martynvdijke/dnd/compare/v3.22.0...v3.23.0) (2026-12-24)
 
 
