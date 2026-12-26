@@ -1,3 +1,10 @@
+## [3.26.3](https://github.com/martynvdijke/dnd/compare/v3.26.2...v3.26.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **play-store:** publish releases to the closed testing track by default ([e0502b4](https://github.com/martynvdijke/dnd/commit/e0502b4a45aa8295d0c6599448cbfb29e4252b67))
+
 ## [3.26.2](https://github.com/martynvdijke/dnd/compare/v3.26.1...v3.26.2) (2026-12-25)
 
 
