@@ -60,6 +60,7 @@
   <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminSettings" data-admin-tab="settings" id="tabSettingsBtn" onclick="showAdminTab('settings')"><i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>Settings</button></li>
   <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminTrmnl" data-admin-tab="trmnl" id="tabTrmnlBtn" onclick="showAdminTab('trmnl')"><i class="fa-solid fa-tablet-screen-button me-1" aria-hidden="true"></i>TRMNL</button></li>
   <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminLogs" data-admin-tab="logs" id="tabLogsBtn" onclick="showAdminTab('logs')"><i class="fa-solid fa-list me-1" aria-hidden="true"></i>Logs</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" role="tab" aria-selected="false" aria-controls="adminAudit" data-admin-tab="audit" id="tabAuditBtn" onclick="showAdminTab('audit')"><i class="fa-solid fa-shield-halved me-1" aria-hidden="true"></i>Audit Trail</button></li>
 </ul>
 
 <div id="adminUsers" role="tabpanel" aria-labelledby="tabUsersBtn">
@@ -1042,6 +1043,56 @@
       <span id="logCount">0 entries</span>
       <span id="logAutoRefresh" style="cursor:pointer" title="Toggle auto-refresh">Auto-refresh: on</span>
         <button type="button" class="btn btn-sm btn-outline-secondary" id="logExportBtn" onclick="exportLogs()"><i class="fa-solid fa-download me-1"></i>Export</button>
+    </div>
+  </div>
+</div>
+
+<div id="adminAudit" role="tabpanel" aria-labelledby="tabAuditBtn" style="display:none">
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <h2 class="h5 mb-0"><i class="fa-solid fa-shield-halved me-2" aria-hidden="true"></i>Audit Trail</h2>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <input type="text" class="form-control form-control-sm" id="auditActorFilter" placeholder="Actor" aria-label="Filter by actor" style="width:130px">
+        <input type="text" class="form-control form-control-sm" id="auditActionFilter" placeholder="Action (e.g. auth.login)" aria-label="Filter by action" style="width:180px">
+        <input type="text" class="form-control form-control-sm" id="auditEntityTypeFilter" placeholder="Entity type" aria-label="Filter by entity type" style="width:120px">
+        <input type="text" class="form-control form-control-sm" id="auditEntityIdFilter" placeholder="Entity ID" aria-label="Filter by entity ID" style="width:90px">
+        <input type="text" class="form-control form-control-sm" id="auditIpFilter" placeholder="IP" aria-label="Filter by IP" style="width:120px">
+        <select class="form-select form-select-sm" id="auditStatusFilter" aria-label="Filter by status" style="width:auto">
+          <option value="">All statuses</option>
+          <option value="success">Success</option>
+          <option value="failure">Failure</option>
+          <option value="denied">Denied</option>
+        </select>
+        <input type="date" class="form-control form-control-sm" id="auditFromFilter" aria-label="From date" style="width:auto">
+        <input type="date" class="form-control form-control-sm" id="auditToFilter" aria-label="To date" style="width:auto">
+        <button class="btn btn-outline-secondary btn-sm" onclick="clearAuditFilters()" title="Clear filters" aria-label="Clear audit filters"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+        <button class="btn btn-outline-primary btn-sm" onclick="loadAuditLog()" title="Refresh" aria-label="Refresh audit trail"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
+      </div>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive" style="max-height:65vh;overflow-y:auto">
+        <table class="table table-hover table-sm mb-0" id="auditTable">
+          <thead class="table-light sticky-top">
+            <tr>
+              <th style="width:170px">Time</th>
+              <th style="width:150px">Actor</th>
+              <th style="width:120px">IP</th>
+              <th style="width:170px">Action</th>
+              <th style="width:140px">Entity</th>
+              <th>Summary</th>
+              <th style="width:80px">Status</th>
+              <th style="width:180px">Details</th>
+            </tr>
+          </thead>
+          <tbody id="auditBody">
+            <tr><td colspan="8" class="text-muted text-center">Loading audit trail...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card-footer text-muted small d-flex justify-content-between">
+      <span id="auditCount">0 entries</span>
+      <span id="auditPageInfo"></span>
     </div>
   </div>
 </div>

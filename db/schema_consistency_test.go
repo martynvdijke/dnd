@@ -16,6 +16,7 @@ var rawOnlyTables = map[string]string{
 	"_migration_v4_check":            "migration bookkeeping table created by early migrations",
 	"_migration_v5_check":            "migration bookkeeping table created by early migrations",
 	"api_tokens":                     "raw-managed via db/migrations — API token store",
+	"audit_log":                      "raw-managed via db/migrations — append-only account/operation audit trail",
 	"app_settings":                   "raw-managed via db/migrations — app-wide settings",
 	"ai_draft_sessions":              "raw-managed via db/migrations — conversational AI generation sessions",
 	"auth_sessions":                  "raw-managed via db/migrations — session store",

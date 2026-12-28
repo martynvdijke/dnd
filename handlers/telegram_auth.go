@@ -61,11 +61,19 @@ func HandleTelegramAuthLink(c *gin.Context) {
 
 	token := strings.TrimSpace(c.Query("token"))
 	if token == "" {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.login.failure", AuthMethod: "telegram", Outcome: "failure",
+			HTTPStatus: http.StatusBadRequest, Metadata: map[string]any{"provider": "telegram", "reason": "missing_token"},
+		})
 		renderTelegramAuthPage(c, http.StatusBadRequest, "Link unavailable", "This sign-in link is invalid or has expired. Return to Telegram and send /login for a new one.")
 		return
 	}
 	t, ok := telegram.ConsumeAuthToken(telegram.HashAuthToken(token))
 	if !ok {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.login.failure", AuthMethod: "telegram", Outcome: "failure",
+			HTTPStatus: http.StatusBadRequest, Metadata: map[string]any{"provider": "telegram", "reason": "invalid_token"},
+		})
 		renderTelegramAuthPage(c, http.StatusBadRequest, "Link unavailable", "This sign-in link is invalid, already used, or expired. Return to Telegram and send /login for a new one.")
 		return
 	}
@@ -73,18 +81,36 @@ func HandleTelegramAuthLink(c *gin.Context) {
 	ctx := c.Request.Context()
 	u, err := resolveOrCreateTelegramUser(ctx, t.Email, t.Username)
 	if err != nil {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.login.failure", ActorUsername: truncateAuditValue(t.Username, 200),
+			AuthMethod: "telegram", Outcome: "failure", HTTPStatus: http.StatusForbidden,
+			Metadata: map[string]any{"provider": "telegram", "reason": "user_unavailable"},
+		})
 		renderTelegramAuthPage(c, http.StatusForbidden, "Link unavailable", "We couldn't find or create an account for that email. Ask your DM for an invite, or link from the web app.")
 		return
 	}
 
 	if err := telegram.UpsertIdentity(u.ID, t.TgUserID, t.ChatID, t.Username); err != nil {
 		middleware.LogWarn("telegram", "auth link upsert identity failed", "error", err)
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.login.failure", ActorID: formatInt64(u.ID), ActorUsername: u.Username,
+			ActorRole: u.Role, AuthMethod: "telegram", EntityType: "user", EntityID: formatInt64(u.ID),
+			Outcome: "failure", HTTPStatus: http.StatusInternalServerError,
+			Metadata: map[string]any{"provider": "telegram", "reason": "identity_upsert_failed"},
+		})
 		renderTelegramAuthPage(c, http.StatusInternalServerError, "Something went wrong", "Your account was found but the link could not be saved. Try again.")
 		return
 	}
 
 	sessionID := middleware.Store.Create(u.ID, u.Username, u.Role, c.ClientIP())
 	middleware.SetSessionCookie(c, sessionID, middleware.SessionCookieMaxAge())
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "auth.login.success", ActorID: formatInt64(u.ID), ActorUsername: u.Username,
+		ActorRole: u.Role, AuthMethod: "telegram", EntityType: "user", EntityID: formatInt64(u.ID),
+		Outcome: "success", HTTPStatus: http.StatusOK,
+		Summary:  u.Username + " signed in via Telegram",
+		Metadata: map[string]any{"provider": "telegram"},
+	})
 
 	display := u.Username
 	if display == "" {

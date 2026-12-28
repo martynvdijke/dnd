@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"villum/db"
+	"villum/middleware"
 	"villum/registry"
 )
 
@@ -52,6 +53,11 @@ func HandleImportTransfer(c *gin.Context) {
 	}
 
 	if dryRun {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "transfer.import", EntityType: "transfer", Outcome: "success", HTTPStatus: http.StatusOK,
+			Summary:  "validated a transfer import (dry run)",
+			Metadata: map[string]any{"dry_run": true, "total": len(env.Entities)},
+		})
 		c.JSON(http.StatusOK, TransferImportResult{
 			Status:  "ok",
 			DryRun:  true,
@@ -184,6 +190,12 @@ func HandleImportTransfer(c *gin.Context) {
 
 	if hasError {
 		tx.Commit() // commit what succeeded, mark as failed
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "transfer.import", EntityType: "transfer", EntityID: formatInt64(logID),
+			Outcome: "failure", HTTPStatus: http.StatusOK,
+			Summary:  "transfer import completed with errors",
+			Metadata: map[string]any{"import_id": logID, "imported": importedCount, "total": len(env.Entities)},
+		})
 		c.JSON(http.StatusOK, TransferImportResult{
 			Status:   "failed",
 			ImportID: logID,
@@ -197,6 +209,12 @@ func HandleImportTransfer(c *gin.Context) {
 		return
 	}
 
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "transfer.import", EntityType: "transfer", EntityID: formatInt64(logID),
+		Outcome: "success", HTTPStatus: http.StatusOK,
+		Summary:  "imported transfer data (" + strconv.Itoa(importedCount) + " entities)",
+		Metadata: map[string]any{"import_id": logID, "imported": importedCount, "total": len(env.Entities)},
+	})
 	c.JSON(http.StatusOK, TransferImportResult{
 		Status:   "completed",
 		ImportID: logID,

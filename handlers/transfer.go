@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 	"villum/db"
+	"villum/middleware"
 	"villum/registry"
 )
 
@@ -323,6 +324,15 @@ func doExport(c *gin.Context, req exportRequest) {
 	}
 	tx.Commit()
 
+	meta := map[string]any{"entity_count": len(env.Entities), "types": types}
+	if req.CampaignID != nil {
+		meta["campaign_id"] = *req.CampaignID
+	}
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "transfer.export", EntityType: "transfer", Outcome: "success", HTTPStatus: http.StatusOK,
+		Summary:  "exported transfer data (" + strconv.Itoa(len(env.Entities)) + " entities)",
+		Metadata: meta,
+	})
 	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="villum-export-%s.json"`, time.Now().Format("20060102-150405")))
 	c.Header("Content-Type", "application/json")
 	c.JSON(http.StatusOK, env)
