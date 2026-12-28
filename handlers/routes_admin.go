@@ -45,6 +45,9 @@ func RegisterAdminRoutes(r *gin.RouterGroup) {
 	r.GET("/otel-settings", GetOTelSettings)
 	r.POST("/otel-settings", SaveOTelSettings)
 
+	// Audit trail (account/auth + mutating operations)
+	r.GET("/audit-log", ListAuditLog)
+
 	// Application Logs
 	r.GET("/logs", ListLogs)
 	r.GET("/log-sources", ListLogSources)

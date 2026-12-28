@@ -78,6 +78,12 @@ func AdminCreateUser(c *gin.Context) {
 		c.JSON(http.StatusConflict, gin.H{"error": "username may already exist"})
 		return
 	}
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "admin.user.create", EntityType: "user", EntityID: formatInt64(u.ID),
+		Outcome: "success", HTTPStatus: http.StatusCreated,
+		Summary:  "created user " + u.Username,
+		Metadata: map[string]any{"username": u.Username, "role": req.Role, "display_name": truncateAuditValue(req.DisplayName, 100), "email": truncateAuditValue(req.Email, 200)},
+	})
 	c.JSON(http.StatusCreated, gin.H{"id": u.ID})
 }
 
@@ -99,6 +105,12 @@ func AdminUpdateUser(c *gin.Context) {
 		SetRole(req.Role).
 		SetEmail(req.Email).
 		Exec(c.Request.Context())
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "admin.user.update", EntityType: "user", EntityID: formatInt64(id),
+		Outcome: "success", HTTPStatus: http.StatusOK,
+		Summary:  "updated user #" + formatInt64(id),
+		Metadata: map[string]any{"username": req.Username, "role": req.Role, "display_name": truncateAuditValue(req.DisplayName, 100), "email": truncateAuditValue(req.Email, 200)},
+	})
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
@@ -110,6 +122,11 @@ func AdminDeleteUser(c *gin.Context) {
 		return
 	}
 	db.Client.User.DeleteOneID(id).Exec(c.Request.Context())
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "admin.user.delete", EntityType: "user", EntityID: formatInt64(id),
+		Outcome: "success", HTTPStatus: http.StatusOK,
+		Summary: "deleted user #" + formatInt64(id),
+	})
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
@@ -132,6 +149,11 @@ func AdminResetPassword(c *gin.Context) {
 		return
 	}
 	db.Client.User.UpdateOneID(id).SetPassword(string(hash)).Exec(c.Request.Context())
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "admin.user.password_reset", EntityType: "user", EntityID: formatInt64(id),
+		Outcome: "success", HTTPStatus: http.StatusOK,
+		Summary: "reset password for user #" + formatInt64(id),
+	})
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
@@ -174,18 +196,33 @@ func SaveBackupSettings(c *gin.Context) {
 		UpdateIntervalDays().
 		UpdateKeepCount().
 		Exec(c.Request.Context())
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "backup.settings.update", EntityType: "backup_settings", EntityID: "1",
+		Outcome: "success", HTTPStatus: http.StatusOK,
+		Summary:  "updated backup settings",
+		Metadata: map[string]any{"enabled": req.Enabled, "interval_days": req.IntervalDays, "keep_count": req.KeepCount},
+	})
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
 func TriggerBackup(c *gin.Context) {
 	backupPath, err := CreateBackup()
 	if err != nil {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "backup.trigger", EntityType: "backup", Outcome: "failure",
+			HTTPStatus: http.StatusInternalServerError, Metadata: map[string]any{"reason": "backup_failed"},
+		})
 		middleware.LogError("backup", "manual backup failed", "error", err)
 		InternalError(c, err)
 		return
 	}
 	middleware.LogInfo("backup", "manual backup created", "path", backupPath)
 	PruneBackups()
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "backup.trigger", EntityType: "backup", Outcome: "success",
+		HTTPStatus: http.StatusOK, Summary: "triggered a manual database backup",
+		Metadata: map[string]any{"backup": backupPath},
+	})
 	c.JSON(http.StatusOK, gin.H{"path": backupPath})
 }
 

@@ -144,6 +144,10 @@ func OIDCStatus(c *gin.Context) {
 func OIDCLogin(c *gin.Context) {
 	cfg := loadOIDCConfig()
 	if !cfg.valid() {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.oidc.login.start", AuthMethod: "oidc", Outcome: "failure",
+			HTTPStatus: http.StatusNotFound, Metadata: map[string]any{"provider": "oidc", "reason": "oidc_disabled"},
+		})
 		c.JSON(http.StatusNotFound, gin.H{"error": "oidc disabled"})
 		return
 	}
@@ -151,6 +155,10 @@ func OIDCLogin(c *gin.Context) {
 	defer cancel()
 	p, err := getOIDCProvider(ctx, cfg)
 	if err != nil {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.oidc.login.start", AuthMethod: "oidc", Outcome: "failure",
+			HTTPStatus: http.StatusBadGateway, Metadata: map[string]any{"provider": "oidc", "reason": "discovery_failed"},
+		})
 		c.JSON(http.StatusBadGateway, gin.H{"error": "oidc discovery failed"})
 		return
 	}
@@ -179,6 +187,10 @@ func OIDCLogin(c *gin.Context) {
 		oauth2.S256ChallengeOption(verifier),
 		oauth2.SetAuthURLParam("nonce", nonce),
 	)
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "auth.oidc.login.start", AuthMethod: "oidc", Outcome: "success", HTTPStatus: http.StatusFound,
+		Metadata: map[string]any{"provider": "oidc", "mobile": c.Query("mobile") == "1"},
+	})
 	c.Redirect(http.StatusFound, url)
 }
 
@@ -199,6 +211,11 @@ func clearOIDCCookies(c *gin.Context) {
 }
 
 func oidcFail(c *gin.Context, msg string) {
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "auth.login.failure", AuthMethod: "oidc", Outcome: "failure",
+		HTTPStatus: http.StatusUnauthorized,
+		Metadata:   map[string]any{"provider": "oidc", "reason": msg},
+	})
 	mobile := isMobileOIDC(c)
 	clearOIDCCookies(c)
 	c.Header("Cache-Control", "no-store")
@@ -294,23 +311,54 @@ func OIDCCallback(c *gin.Context) {
 	if mobile {
 		code, err := createMobileAuthCode(u.id)
 		if err != nil {
+			middleware.RecordAudit(c, middleware.AuditEntry{
+				Action: "auth.login.failure", ActorID: formatInt64(u.id), ActorUsername: u.username,
+				ActorRole: u.role, AuthMethod: "oidc", EntityType: "user", EntityID: formatInt64(u.id),
+				Outcome: "failure", HTTPStatus: http.StatusFound,
+				Metadata: map[string]any{"provider": "oidc", "mobile": true, "reason": "oidc_handoff"},
+			})
 			c.Redirect(http.StatusFound, mobileAuthCallbackURL+"?error="+url.QueryEscape("oidc_handoff"))
 			return
 		}
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.login.success", ActorID: formatInt64(u.id), ActorUsername: u.username,
+			ActorRole: u.role, AuthMethod: "oidc", EntityType: "user", EntityID: formatInt64(u.id),
+			Outcome: "success", HTTPStatus: http.StatusFound,
+			Summary:  u.username + " completed OIDC sign-in (mobile handoff)",
+			Metadata: map[string]any{"provider": "oidc", "mobile": true, "handoff": true},
+		})
 		c.Redirect(http.StatusFound, mobileAuthCallbackURL+"?code="+url.QueryEscape(code))
 		return
 	}
 	sessionID := middleware.Store.CreateWithAuth(u.id, u.username, u.role, c.ClientIP(), "oidc", sub)
 	middleware.SetSessionCookie(c, sessionID, middleware.SessionCookieMaxAge())
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "auth.login.success", ActorID: formatInt64(u.id), ActorUsername: u.username,
+		ActorRole: u.role, AuthMethod: "oidc", EntityType: "user", EntityID: formatInt64(u.id),
+		Outcome: "success", HTTPStatus: http.StatusFound,
+		Summary:  u.username + " signed in with OIDC",
+		Metadata: map[string]any{"provider": "oidc", "mobile": false},
+	})
 	c.Redirect(http.StatusFound, "/")
 }
 
 // OIDCLogout clears the local session (same cookie semantics as password
 // logout) and redirects to the IdP logout so SSO ends there too.
 func OIDCLogout(c *gin.Context) {
-	if sessionID, _ := c.Cookie("session"); sessionID != "" {
+	sessionID, _ := c.Cookie("session")
+	entry := middleware.AuditEntry{Action: "auth.logout", AuthMethod: "oidc", Outcome: "success", HTTPStatus: http.StatusFound}
+	if sessionID != "" {
+		if sess := middleware.Store.Get(sessionID); sess != nil {
+			entry.ActorID = formatInt64(sess.UserID)
+			entry.ActorUsername = sess.Username
+			entry.ActorRole = sess.Role
+			entry.EntityType = "user"
+			entry.EntityID = formatInt64(sess.UserID)
+			entry.Summary = sess.Username + " signed out (OIDC)"
+		}
 		middleware.Store.Delete(sessionID)
 	}
+	middleware.RecordAudit(c, entry)
 	middleware.ClearSessionCookie(c)
 	if cfg := loadOIDCConfig(); cfg.Enabled && cfg.Issuer != "" {
 		c.Redirect(http.StatusFound, cfg.LogoutURL)

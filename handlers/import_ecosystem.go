@@ -13,6 +13,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"villum/db"
+	"villum/middleware"
 	"villum/models"
 )
 
@@ -673,6 +674,16 @@ func HandleExternalImport(c *gin.Context) {
 		if logID != 0 {
 			resp["log_id"] = logID
 		}
+		outcome := "success"
+		if created == 0 && skipped > 0 {
+			outcome = "failure"
+		}
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "import.external", EntityType: "import", EntityID: formatInt64(logID),
+			Outcome: outcome, HTTPStatus: http.StatusOK,
+			Summary:  "imported " + strconv.Itoa(created) + " characters from " + req.Source,
+			Metadata: map[string]any{"source": req.Source, "kind": "character", "created": created, "skipped": skipped, "log_id": logID},
+		})
 		c.JSON(http.StatusOK, resp)
 		return
 	} else if req.Kind == "compendium" {
@@ -777,6 +788,16 @@ func HandleExternalImport(c *gin.Context) {
 		if logID != 0 {
 			resp["log_id"] = logID
 		}
+		outcome := "success"
+		if created == 0 && duplicates > 0 {
+			outcome = "failure"
+		}
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "import.external", EntityType: "import", EntityID: formatInt64(logID),
+			Outcome: outcome, HTTPStatus: http.StatusOK,
+			Summary:  "imported " + strconv.Itoa(created) + " compendium entries from " + req.Source,
+			Metadata: map[string]any{"source": req.Source, "kind": "compendium", "schema_id": req.SchemaID, "created": created, "skipped": skipped, "duplicates": duplicates, "log_id": logID},
+		})
 		c.JSON(http.StatusOK, resp)
 		return
 	}

@@ -72,10 +72,18 @@ func RequestPasswordReset(c *gin.Context) {
 	// operators see one story. Break-glass (ALLOW_PASSWORD_FALLBACK) re-enables
 	// it alongside password login.
 	if !middleware.PasswordFallbackEnabled() {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.password.reset.request", AuthMethod: "password", Outcome: "failure",
+			HTTPStatus: http.StatusForbidden, Metadata: map[string]any{"reason": "password_disabled"},
+		})
 		c.JSON(http.StatusForbidden, gin.H{"error": "password login is disabled"})
 		return
 	}
 	if rateLimited(c.ClientIP()) {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.password.reset.request", AuthMethod: "password", Outcome: "denied",
+			HTTPStatus: http.StatusTooManyRequests, Metadata: map[string]any{"reason": "rate_limited"},
+		})
 		c.JSON(http.StatusTooManyRequests, gin.H{"error": "too many requests"})
 		return
 	}
@@ -100,6 +108,10 @@ func RequestPasswordReset(c *gin.Context) {
 	} else if username != "" {
 		lookup = username
 	} else {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.password.reset.request", AuthMethod: "password", Outcome: "failure",
+			HTTPStatus: http.StatusOK, Metadata: map[string]any{"reason": "missing_identifier"},
+		})
 		respondOK()
 		return
 	}
@@ -114,6 +126,11 @@ func RequestPasswordReset(c *gin.Context) {
 		// Also try email fallback if username looks like email? Keep enumeration-safe: only one lookup.
 	}
 	if err != nil || userEmail == "" {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.password.reset.request", ActorUsername: truncateAuditValue(lookup, 200),
+			AuthMethod: "password", Outcome: "failure", HTTPStatus: http.StatusOK,
+			Metadata: map[string]any{"reason": "user_not_found"},
+		})
 		respondOK()
 		return
 	}
@@ -140,15 +157,29 @@ func RequestPasswordReset(c *gin.Context) {
 	_, err = db.DB.Exec("INSERT INTO password_reset_tokens(user_id, token_hash, expires_at, created_at) VALUES(?,?,?,?)", userID, tokenHash, expires, now)
 	if err != nil {
 		middleware.LogError("password_reset", "insert token failed", "error", err)
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.password.reset.request", ActorID: formatInt64(userID), ActorUsername: truncateAuditValue(lookup, 200),
+			AuthMethod: "password", EntityType: "user", EntityID: formatInt64(userID),
+			Outcome: "failure", HTTPStatus: http.StatusOK, Metadata: map[string]any{"reason": "token_store_failed"},
+		})
 		respondOK()
 		return
 	}
 
 	link := publicBaseURL(c) + "/reset-password?token=" + token
+	delivered := true
 	if err := SendPasswordResetEmail(userEmail, link); err != nil {
 		middleware.LogError("password_reset", "send email failed", "error", err)
+		delivered = false
 		// Still return ok to avoid enumeration; optionally delete token? Keep it so user can retry.
 	}
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "auth.password.reset.request", ActorID: formatInt64(userID), ActorUsername: truncateAuditValue(lookup, 200),
+		AuthMethod: "password", EntityType: "user", EntityID: formatInt64(userID),
+		Outcome: "success", HTTPStatus: http.StatusOK,
+		Summary:  "requested a password reset for user #" + formatInt64(userID),
+		Metadata: map[string]any{"email_sent": delivered},
+	})
 	respondOK()
 }
 
@@ -160,6 +191,10 @@ func ResetPassword(c *gin.Context) {
 	// no session is cleared for login that could never authenticate. Message
 	// matches the login gate so operators see one story.
 	if !middleware.PasswordFallbackEnabled() {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.password.reset", AuthMethod: "password", Outcome: "failure",
+			HTTPStatus: http.StatusForbidden, Metadata: map[string]any{"reason": "password_disabled"},
+		})
 		c.JSON(http.StatusForbidden, gin.H{"error": "password login is disabled"})
 		return
 	}
@@ -190,14 +225,27 @@ func ResetPassword(c *gin.Context) {
 	var usedAt *int64
 	err := db.DB.QueryRow("SELECT id, user_id, expires_at, used_at FROM password_reset_tokens WHERE token_hash=?", tokenHash).Scan(&id, &userID, &expiresAt, &usedAt)
 	if err != nil {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.password.reset", AuthMethod: "password", Outcome: "failure",
+			HTTPStatus: http.StatusBadRequest, Metadata: map[string]any{"reason": "invalid_token"},
+		})
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid or expired token"})
 		return
 	}
 	if usedAt != nil {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.password.reset", AuthMethod: "password", Outcome: "failure",
+			HTTPStatus: http.StatusBadRequest, Metadata: map[string]any{"reason": "token_used"},
+		})
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid or expired token"})
 		return
 	}
 	if time.Now().Unix() > expiresAt {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.password.reset", ActorID: formatInt64(userID), AuthMethod: "password",
+			EntityType: "user", EntityID: formatInt64(userID),
+			Outcome: "failure", HTTPStatus: http.StatusBadRequest, Metadata: map[string]any{"reason": "token_expired"},
+		})
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid or expired token"})
 		return
 	}
@@ -219,5 +267,11 @@ func ResetPassword(c *gin.Context) {
 	// Delete sessions for user
 	db.DB.Exec("DELETE FROM auth_sessions WHERE user_id=?", userID)
 
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "auth.password.reset", ActorID: formatInt64(userID), AuthMethod: "password",
+		EntityType: "user", EntityID: formatInt64(userID),
+		Outcome: "success", HTTPStatus: http.StatusOK,
+		Summary: "completed a password reset for user #" + formatInt64(userID),
+	})
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }

@@ -173,9 +173,18 @@ func HandleAccountDeleteForm(c *gin.Context) {
 		return
 	}
 	if err := deleteAccountAndSessions(c, userID); err != nil {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "account.delete", EntityType: "user", EntityID: formatInt64(userID),
+			Outcome: "failure", HTTPStatus: http.StatusBadRequest, Metadata: map[string]any{"reason": err.Error()},
+		})
 		writeAccountDeleteError(c, err)
 		return
 	}
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "account.delete", EntityType: "user", EntityID: formatInt64(userID),
+		Outcome: "success", HTTPStatus: http.StatusSeeOther,
+		Summary: username + " deleted their account",
+	})
 	middleware.ClearSessionCookie(c)
 	c.Redirect(http.StatusSeeOther, "/login?deleted=1")
 }
@@ -193,9 +202,18 @@ func HandleDeleteMe(c *gin.Context) {
 		return
 	}
 	if err := deleteAccountAndSessions(c, userID); err != nil {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "account.delete", EntityType: "user", EntityID: formatInt64(userID),
+			Outcome: "failure", HTTPStatus: http.StatusBadRequest, Metadata: map[string]any{"reason": err.Error()},
+		})
 		writeAccountDeleteError(c, err)
 		return
 	}
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "account.delete", EntityType: "user", EntityID: formatInt64(userID),
+		Outcome: "success", HTTPStatus: http.StatusOK,
+		Summary: username + " deleted their account",
+	})
 	middleware.ClearSessionCookie(c)
 	c.JSON(http.StatusOK, gin.H{"ok": true, "deleted": true})
 }

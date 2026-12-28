@@ -262,6 +262,10 @@ func Init(dbPath string) error {
 		return fmt.Errorf("ensure search index: %w", err)
 	}
 
+	// Wire the audit sink used by the Gin middleware and explicit event
+	// helpers. Kept here so middleware avoids importing db (cycle).
+	middleware.AuditSink = RecordAudit
+
 	return nil
 }
 

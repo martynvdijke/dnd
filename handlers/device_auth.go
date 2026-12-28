@@ -402,6 +402,7 @@ func DeviceAuthStart(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	ip := deviceClientIP(c)
 	if allowed, wait := deviceStartLimiter.allow("start:" + ip); !allowed {
+		auditDeviceEvent(c, nil, "auth.device.start", "denied", "", http.StatusTooManyRequests, map[string]any{"reason": "rate_limited"})
 		c.Header("Retry-After", strconv.Itoa(wait))
 		c.JSON(http.StatusTooManyRequests, gin.H{"error": "rate_limited", "error_description": "Too many pairing requests. Try again later."})
 		return
@@ -455,6 +456,8 @@ func DeviceAuthStart(c *gin.Context) {
 	}
 
 	verificationURI := strings.TrimRight(publicBaseURL(c), "/") + "/auth/device"
+	auditDeviceEvent(c, nil, "auth.device.start", "success", "started device pairing for "+deviceName,
+		http.StatusOK, map[string]any{"device_name": deviceName})
 	c.JSON(http.StatusOK, deviceStartResponse{
 		DeviceCode:              deviceCode,
 		UserCode:                userCode,
@@ -510,6 +513,8 @@ func DeviceAuthPoll(c *gin.Context) {
 		return
 	}
 	if row.DeniedAt.Valid {
+		auditDeviceEvent(c, nil, "auth.device.poll", "denied", "device pairing request was denied",
+			http.StatusBadRequest, map[string]any{"reason": "access_denied", "device_name": row.DeviceName})
 		cleanupDeviceAuthorizations(now)
 		deviceJSONError(c, "access_denied", "The pairing request was denied.", 0)
 		return
@@ -560,6 +565,9 @@ func DeviceAuthPoll(c *gin.Context) {
 		cleanupDeviceAuthorizations(now)
 		sessionID := middleware.Store.CreateWithAuth(user.ID, user.Username, user.Role, ip, "device", "")
 		middleware.SetSessionCookie(c, sessionID, middleware.SessionCookieMaxAge())
+		auditDeviceEvent(c, user,
+			"auth.device.poll", "success", user.Username+" signed in from paired device",
+			http.StatusOK, map[string]any{"device_name": row.DeviceName, "device_auth": true})
 		c.JSON(http.StatusOK, gin.H{
 			"session":     sessionID,
 			"token":       sessionID,
@@ -758,6 +766,8 @@ func DeviceApprove(c *gin.Context) {
 	}
 	if affected == 1 {
 		deviceApproveSuccess(key)
+		auditDeviceEvent(c, u, "auth.device.approve", "success", u.Username+" approved a device sign-in",
+			http.StatusSeeOther, map[string]any{"device_name": "pending"})
 		c.Redirect(http.StatusSeeOther, "/auth/device?code="+url.QueryEscape(code)+"&status=approved")
 		return
 	}
@@ -791,6 +801,8 @@ func DeviceApprove(c *gin.Context) {
 		renderDevicePage(c, http.StatusBadRequest, view)
 	case row.UserID.Valid && row.UserID.Int64 == u.ID && row.ApprovedAt.Valid:
 		deviceApproveSuccess(key)
+		auditDeviceEvent(c, u, "auth.device.approve", "success", u.Username+" re-approved their device sign-in",
+			http.StatusSeeOther, map[string]any{"device_name": row.DeviceName})
 		c.Redirect(http.StatusSeeOther, "/auth/device?code="+url.QueryEscape(code)+"&status=approved")
 	default:
 		deviceApproveFailure(key, nowTime)
@@ -803,7 +815,7 @@ func DeviceApprove(c *gin.Context) {
 // DeviceDeny marks a pending request as denied so the companion poll stops
 // with access_denied.
 func DeviceDeny(c *gin.Context) {
-	sid, _, ok := deviceSession(c)
+	sid, u, ok := deviceSession(c)
 	if !ok {
 		c.String(http.StatusUnauthorized, "Sign in required to cancel a device request.")
 		return
@@ -829,6 +841,8 @@ func DeviceDeny(c *gin.Context) {
 		return
 	}
 	if affected, _ := res.RowsAffected(); affected == 1 {
+		auditDeviceEvent(c, u, "auth.device.deny", "success", "denied a device sign-in request",
+			http.StatusSeeOther, map[string]any{"device_name": "pending"})
 		c.Redirect(http.StatusSeeOther, "/auth/device?code="+url.QueryEscape(code)+"&status=denied")
 		return
 	}
@@ -838,4 +852,35 @@ func DeviceDeny(c *gin.Context) {
 		return
 	}
 	c.Redirect(http.StatusSeeOther, "/auth/device?code="+url.QueryEscape(code))
+}
+
+// auditDeviceEvent records a device-pairing auth event. u is the signed-in
+// browser user when available (approve/deny/poll success); nil for the public
+// device start/deny-poll paths. Device and user codes are never included.
+func auditDeviceEvent(c *gin.Context, u *deviceUser, action, outcome, summary string, status int, meta map[string]any) {
+	entry := middleware.AuditEntry{
+		Action:     action,
+		EntityType: "device",
+		Outcome:    outcome,
+		HTTPStatus: status,
+		Summary:    summary,
+		Metadata:   meta,
+	}
+	if u != nil {
+		entry.ActorID = formatInt64(u.ID)
+		entry.ActorUsername = u.Username
+		entry.ActorRole = u.Role
+		if u.Role == "admin" {
+			entry.ActorType = "admin"
+		} else {
+			entry.ActorType = "user"
+		}
+		if entry.AuthMethod == "" {
+			entry.AuthMethod = "session"
+		}
+	} else {
+		entry.ActorType = "anonymous"
+		entry.AuthMethod = "device"
+	}
+	middleware.RecordAudit(c, entry)
 }

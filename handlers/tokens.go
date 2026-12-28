@@ -73,6 +73,12 @@ func CreateToken(c *gin.Context) {
 		return
 	}
 	id, _ := res.LastInsertId()
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "auth.token.create", EntityType: "token", EntityID: formatInt64(id),
+		Outcome: "success", HTTPStatus: http.StatusCreated,
+		Summary:  "created API token " + truncateAuditValue(req.Name, 100),
+		Metadata: map[string]any{"name": truncateAuditValue(req.Name, 100), "prefix": prefix, "expires_at": expiresAt},
+	})
 	c.JSON(http.StatusCreated, CreateTokenResponse{
 		TokenInfo: TokenInfo{
 			ID:        id,
@@ -137,9 +143,19 @@ func RevokeToken(c *gin.Context) {
 	}
 	n, _ := res.RowsAffected()
 	if n == 0 {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.token.revoke", EntityType: "token", EntityID: formatInt64(id),
+			Outcome: "failure", HTTPStatus: http.StatusNotFound,
+			Metadata: map[string]any{"reason": "not_found"},
+		})
 		c.JSON(http.StatusNotFound, gin.H{"error": "token not found"})
 		return
 	}
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "auth.token.revoke", EntityType: "token", EntityID: formatInt64(id),
+		Outcome: "success", HTTPStatus: http.StatusOK,
+		Summary: "revoked API token #" + formatInt64(id),
+	})
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
@@ -174,9 +190,20 @@ func RotateToken(c *gin.Context) {
 	}
 	n, _ := res.RowsAffected()
 	if n == 0 {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.token.rotate", EntityType: "token", EntityID: formatInt64(id),
+			Outcome: "failure", HTTPStatus: http.StatusNotFound,
+			Metadata: map[string]any{"reason": "not_found"},
+		})
 		c.JSON(http.StatusNotFound, gin.H{"error": "token not found"})
 		return
 	}
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "auth.token.rotate", EntityType: "token", EntityID: formatInt64(id),
+		Outcome: "success", HTTPStatus: http.StatusOK,
+		Summary:  "rotated API token #" + formatInt64(id),
+		Metadata: map[string]any{"prefix": prefix},
+	})
 	c.JSON(http.StatusOK, gin.H{"id": id, "prefix": prefix, "token": secret})
 }
 

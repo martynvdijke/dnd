@@ -20,8 +20,15 @@ import (
 func setupRouter(mediaPath string) (*gin.Engine, func()) {
 	shutdown := func() {}
 	r := gin.New()
+	// Trust X-Forwarded-For only from configured proxies (loopback by default;
+	// override with TRUSTED_PROXIES). Done before routes so ClientIP() is sane
+	// for sessions, rate limits and audit records alike.
+	middleware.ConfigureTrustedProxies(r)
 	r.Use(middleware.RequestLogger(), gin.Recovery())
 	r.Use(middleware.SecurityHeaders())
+	// Safe fallback audit for every mutating request; explicit audit calls in
+	// handlers mark the request so no duplicate fallback row is written.
+	r.Use(middleware.AuditMiddleware())
 
 	// Initialize structured application logger
 	middleware.InitAppLoggerFromEnv()

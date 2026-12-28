@@ -162,22 +162,41 @@ func MobileAuthExchange(c *gin.Context) {
 		Code string `json:"code"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Code) == "" {
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.mobile.exchange", AuthMethod: "oidc", Outcome: "failure",
+			HTTPStatus: http.StatusBadRequest, Metadata: map[string]any{"provider": "oidc", "reason": "invalid_request"},
+		})
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request"})
 		return
 	}
 	u, err := consumeMobileAuthCode(c.Request.Context(), req.Code)
 	if err != nil {
+		status := http.StatusInternalServerError
+		reason := "database_error"
 		switch {
 		case errors.Is(err, errMobileCodeInvalid):
+			status, reason = http.StatusBadRequest, "invalid_code"
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid code"})
 		case errors.Is(err, errMobileUserInactive):
+			status, reason = http.StatusUnauthorized, "inactive_user"
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid user"})
 		default:
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "database error"})
 		}
+		middleware.RecordAudit(c, middleware.AuditEntry{
+			Action: "auth.mobile.exchange", AuthMethod: "oidc", Outcome: "failure",
+			HTTPStatus: status, Metadata: map[string]any{"provider": "oidc", "reason": reason},
+		})
 		return
 	}
 	sessionID := middleware.Store.CreateWithAuth(u.id, u.username, u.role, c.ClientIP(), "oidc", u.oidcSub)
 	middleware.SetSessionCookie(c, sessionID, middleware.SessionCookieMaxAge())
+	middleware.RecordAudit(c, middleware.AuditEntry{
+		Action: "auth.mobile.exchange", ActorID: formatInt64(u.id), ActorUsername: u.username,
+		ActorRole: u.role, AuthMethod: "oidc", EntityType: "user", EntityID: formatInt64(u.id),
+		Outcome: "success", HTTPStatus: http.StatusOK,
+		Summary:  u.username + " exchanged mobile OIDC handoff code",
+		Metadata: map[string]any{"provider": "oidc"},
+	})
 	c.JSON(http.StatusOK, gin.H{"session": sessionID})
 }

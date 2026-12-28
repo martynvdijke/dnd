@@ -6,6 +6,7 @@ import './admin/api-tokens';
 import './admin/compendium';
 import './admin/entries';
 import './admin/logs';
+import './admin/audit';
 import './admin/users';
 import './admin/schemas';
 import './admin/integrations';
@@ -91,7 +92,7 @@ function showAdminTab(tab: string) {
     tabBtn.setAttribute('aria-selected', 'true');
     tabBtn.setAttribute('tabindex', '0');
   }
-  const allTabs = ['users', 'unified-compendium', 'backup', 'email', 'push', 'telegram', 'wled', 'ai-endpoints', 'analytics', 'telemetry', 'events', 'import', 'e-ink', 'settings', 'trmnl', 'logs'];
+  const allTabs = ['users', 'unified-compendium', 'backup', 'email', 'push', 'telegram', 'wled', 'ai-endpoints', 'analytics', 'telemetry', 'events', 'import', 'e-ink', 'settings', 'trmnl', 'logs', 'audit'];
   allTabs.forEach(s => {
     const el = document.getElementById(panelIdForTab(s));
     if (el) el.style.display = s === tab ? 'block' : 'none';
@@ -113,6 +114,7 @@ function showAdminTab(tab: string) {
   if (tab === 'settings') { w.loadAutoSaveSetting?.(); w.loadApiTokens?.(); w.loadAISetting?.(); }
   if (tab === 'logs') { w.startLogAutoRefresh?.(); }
   else { w.stopLogAutoRefresh?.(); }
+  if (tab === 'audit') { w.loadAuditLog?.(); }
 }
 expose('showAdminTab', showAdminTab);
 
