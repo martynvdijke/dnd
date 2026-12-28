@@ -1,3 +1,10 @@
+# [3.27.0](https://github.com/martynvdijke/dnd/compare/v3.26.6...v3.27.0) (2026-12-28)
+
+
+### Features
+
+* add account and operation audit logging ([#329](https://github.com/martynvdijke/dnd/issues/329)) ([34e619c](https://github.com/martynvdijke/dnd/commit/34e619c0d19c2a436c441954f9f25828787491fd))
+
 ## [3.26.6](https://github.com/martynvdijke/dnd/compare/v3.26.5...v3.26.6) (2026-12-27)
 
 
