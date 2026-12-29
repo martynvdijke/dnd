@@ -7,7 +7,7 @@ require (
 	github.com/SherClockHolmes/webpush-go v1.4.0
 	github.com/agext/levenshtein v1.2.3
 	github.com/coreos/go-oidc/v3 v3.22.0
-	github.com/dop251/goja v0.0.0-20261227223636-5aa26726fbbb
+	github.com/dop251/goja v0.0.0-20261229123615-bc4beeab621b
 	github.com/gin-gonic/gin v1.13.0
 	github.com/go-telegram/bot v1.32.0
 	github.com/gorilla/websocket v1.5.3
@@ -53,7 +53,7 @@ require (
 	github.com/cenkalti/backoff/v7 v7.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/cloudwego/base64x v0.1.7 // indirect
-	github.com/dlclark/regexp2/v2 v2.11.0 // indirect
+	github.com/dlclark/regexp2/v2 v2.19.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect
