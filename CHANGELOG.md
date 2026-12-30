@@ -1,3 +1,10 @@
+## [3.27.3](https://github.com/martynvdijke/dnd/compare/v3.27.2...v3.27.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([#331](https://github.com/martynvdijke/dnd/issues/331)) ([c7a745c](https://github.com/martynvdijke/dnd/commit/c7a745c36b00342bbc518e0afef82ea36453c18c))
+
 ## [3.27.2](https://github.com/martynvdijke/dnd/compare/v3.27.1...v3.27.2) (2026-12-29)
 
 
