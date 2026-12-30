@@ -9,7 +9,7 @@ require (
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/dop251/goja v0.0.0-20261229123615-bc4beeab621b
 	github.com/gin-gonic/gin v1.13.0
-	github.com/go-telegram/bot v1.32.0
+	github.com/go-telegram/bot v1.33.0
 	github.com/gorilla/websocket v1.5.3
 	github.com/prometheus/client_golang v1.25.0
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
